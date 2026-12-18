@@ -63,7 +63,7 @@ trait TransitionsOrder
                 try {
                     $event = (new TransitionOrder)($order, $to, auth()->user(), filled($data['note'] ?? null) ? trim($data['note']) : null);
                 } catch (ImportedOrderIsReadOnly $e) {
-                    Notification::make()->danger()->title(__('Статус перенесеного замовлення не змінюється'))->body($e->getMessage())->persistent()->send();
+                    Notification::make()->danger()->title(__('Статус перенесеного замовлення не змінюється'))->body($e->translated())->persistent()->send();
 
                     return;
                 }

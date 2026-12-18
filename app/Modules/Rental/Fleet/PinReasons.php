@@ -28,10 +28,10 @@ final class PinReasons
     public function whyBookingTakesNone(RentalBooking $booking): ?string
     {
         if (in_array($booking->status, [BookingStatus::Cancelled, BookingStatus::Returned], true)) {
-            return 'Бронь «'.BookingStatusLabel::label($booking->status).'»: закріплювати нема за чим.';
+            return __('Бронь «:status»: закріплювати нема за чим.', ['status' => BookingStatusLabel::label($booking->status)]);
         }
         if ($booking->product !== null && ! $booking->product->tracks_units) {
-            return 'Цю модель не ведуть поштучно: закріплювати нема що.';
+            return __('Цю модель не ведуть поштучно: закріплювати нема що.');
         }
 
         return null;
@@ -63,10 +63,10 @@ final class PinReasons
         $refused = [];
         foreach ($others as $unit) {
             $refused[$unit->id] = $unit->status !== FleetUnitStatus::Ready
-                ? "{$unit->inventory_no}: поки не готова ({$this->statusWord($unit->status)}); коли буде готова — невідомо."
+                ? __(':no: поки не готова (:status); коли буде готова — невідомо.', ['no' => $unit->inventory_no, 'status' => $this->statusWord($unit->status)])
                 : ($holders->has($unit->id)
-                    ? "{$unit->inventory_no}: зайнята — ".$this->who($booking, $holders->get($unit->id), $orderNumbers).'.'
-                    : "{$unit->inventory_no}: лежить не в пункті видачі цієї броні або в пункті, що не видає клієнтам.");
+                    ? __(':no: зайнята — :who.', ['no' => $unit->inventory_no, 'who' => $this->who($booking, $holders->get($unit->id), $orderNumbers)])
+                    : __(':no: лежить не в пункті видачі цієї броні або в пункті, що не видає клієнтам.', ['no' => $unit->inventory_no]));
         }
 
         return ['free' => $free, 'refused' => $refused];
@@ -75,11 +75,11 @@ final class PinReasons
     private function statusWord(FleetUnitStatus $status): string
     {
         return match ($status) {
-            FleetUnitStatus::Ready => 'готова',
-            FleetUnitStatus::Cleaning => 'чиститься',
-            FleetUnitStatus::Recompleting => 'доукомплектовується',
-            FleetUnitStatus::Repair => 'у ремонті',
-            FleetUnitStatus::WrittenOff => 'списана',
+            FleetUnitStatus::Ready => __('готова'),
+            FleetUnitStatus::Cleaning => __('чиститься'),
+            FleetUnitStatus::Recompleting => __('доукомплектовується'),
+            FleetUnitStatus::Repair => __('у ремонті'),
+            FleetUnitStatus::WrittenOff => __('списана'),
         };
     }
 
@@ -87,20 +87,20 @@ final class PinReasons
     {
         $parts = $rows->map(function (Occupancy $row) use ($booking, $orderNumbers): string {
             if ($row->booking_id === $booking->id) {
-                return 'уже закріплена за цією бронню';
+                return __('уже закріплена за цією бронню');
             }
             if (in_array($row->cause, OccupancyCause::transit(), true)) {
-                return $row->cause === OccupancyCause::TransitOut ? 'у дорозі до клієнта' : 'у дорозі від клієнта';
+                return $row->cause === OccupancyCause::TransitOut ? __('у дорозі до клієнта') : __('у дорозі від клієнта');
             }
             if ($row->cause !== OccupancyCause::Booking || $row->booking_id === null) {
-                return 'не під бронь (обслуговування)';
+                return __('не під бронь (обслуговування)');
             }
             $number = OrderNumber::format($orderNumbers->get($row->booking_id) !== null ? (int) $orderNumbers->get($row->booking_id) : null);
-            $state = $row->actual_from !== null ? 'видана' : 'закріплена';
+            $state = $row->actual_from !== null ? __('видана') : __('закріплена');
 
-            return "{$state} за бронню #{$row->booking_id}".($number !== null ? " (замовлення {$number})" : '');
+            return $state.' '.__('за бронню #:id', ['id' => $row->booking_id]).($number !== null ? ' ('.__('замовлення :number', ['number' => $number]).')' : '');
         });
 
-        return $parts->isEmpty() ? 'на ці дати' : $parts->unique()->implode('; ');
+        return $parts->isEmpty() ? __('на ці дати') : $parts->unique()->implode('; ');
     }
 }

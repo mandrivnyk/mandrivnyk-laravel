@@ -25,7 +25,7 @@ final class CatalogueEventsSource implements JournalSource
 
     public function tab(): string
     {
-        return 'Каталог';
+        return __('Каталог');
     }
 
     public function model(): string
@@ -45,7 +45,7 @@ final class CatalogueEventsSource implements JournalSource
 
     public function kinds(): array
     {
-        return [CatalogueEvent::CREATED => 'Створено', CatalogueEvent::UPDATED => 'Змінено', CatalogueEvent::DELETED => 'Видалено'];
+        return [CatalogueEvent::CREATED => __('Створено'), CatalogueEvent::UPDATED => __('Змінено'), CatalogueEvent::DELETED => __('Видалено')];
     }
 
     public function searchColumns(): array
@@ -63,9 +63,9 @@ final class CatalogueEventsSource implements JournalSource
         foreach ($events as $event) {
             $category = $event->subject === CatalogueEvent::CATEGORY;
             $exists = $category ? $categories->has($event->subject_id) : $products->has($event->subject_id);
-            $title = ($category ? 'Категорія ' : 'Товар ').($event->subject_label ?? '№'.$event->subject_id);
+            $title = ($category ? __('Категорія').' ' : __('Товар').' ').($event->subject_label ?? '№'.$event->subject_id);
             if (! $exists && $event->type !== CatalogueEvent::DELETED) {
-                $title .= ' (вже видалено)';
+                $title .= ' '.__('(вже видалено)');
             }
             $url = ! $exists ? null : ($category
                 ? CatalogueCategoryResource::getUrl('edit', ['record' => $event->subject_id])

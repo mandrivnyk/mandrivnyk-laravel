@@ -108,7 +108,7 @@ class ClaimsAwaiting extends Page
                 try {
                     $done = ClaimReopening::reinstate($claim, $user);
                 } catch (\DomainException $e) {
-                    Notification::make()->danger()->title($e->getMessage())->send();
+                    Notification::make()->danger()->title(__($e->getMessage()))->send();
 
                     return;
                 }
@@ -154,7 +154,7 @@ class ClaimsAwaiting extends Page
                 try {
                     $done = ClaimDecision::hand($claim, $this->actor($claim), array_map('intval', (array) ($data['clients'] ?? [])), (string) ($data['reason'] ?? ''));
                 } catch (\DomainException $e) {
-                    Notification::make()->danger()->title($e->getMessage())->send();
+                    Notification::make()->danger()->title(__($e->getMessage()))->send();
 
                     return;
                 }
@@ -175,7 +175,7 @@ class ClaimsAwaiting extends Page
                 try {
                     $done = ClaimDecision::refuse($claim, $this->actor($claim), (string) ($data['reason'] ?? ''));
                 } catch (\DomainException $e) {
-                    Notification::make()->danger()->title($e->getMessage())->send();
+                    Notification::make()->danger()->title(__($e->getMessage()))->send();
 
                     return;
                 }

@@ -110,7 +110,7 @@ final class TakeDeposit
 
     public static function kindWord(DepositKind $kind): string
     {
-        return DepositWords::kind($kind);
+        return DepositWords::kind($kind, 'uk');
     }
 
     /** What the order expects as a money deposit now; needs `items.rentalBooking` and `deposits` loaded.

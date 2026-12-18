@@ -20,7 +20,7 @@ final class ClientEventsSource implements JournalSource
 
     public function tab(): string
     {
-        return 'Клієнти';
+        return __('Клієнти');
     }
 
     public function model(): string
@@ -55,7 +55,7 @@ final class ClientEventsSource implements JournalSource
             $out[$event->id] = new JournalEntry(
                 $this->key(), $event->id, $event->occurred_at,
                 $event->actorLabel(), $event->actor !== null,
-                $event->client === null ? 'Клієнт вже видалений' : 'Клієнт '.($event->client->name ?: 'без імені'),
+                $event->client === null ? __('Клієнт вже видалений') : __('Клієнт :name', ['name' => $event->client->name ?: __('без імені')]),
                 $event->client === null ? null : ClientResource::getUrl('view', ['record' => $event->client->id]),
                 $event->sentence(), ClientEvent::FIELDS[$event->field] ?? $event->field,
             );

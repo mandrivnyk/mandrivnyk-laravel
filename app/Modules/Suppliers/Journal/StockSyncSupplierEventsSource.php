@@ -18,7 +18,7 @@ final class StockSyncSupplierEventsSource implements JournalSource
 
     public function tab(): string
     {
-        return 'Постачальники';
+        return __('Постачальники');
     }
 
     public function model(): string
@@ -39,9 +39,9 @@ final class StockSyncSupplierEventsSource implements JournalSource
     public function kinds(): array
     {
         return [
-            StockSyncSupplierEvent::REPLACED => 'Доступи замінено',
-            StockSyncSupplierEvent::ERASED => 'Доступи стерто',
-            StockSyncSupplierEvent::DELETED => 'Профіль видалено',
+            StockSyncSupplierEvent::REPLACED => __('Доступи замінено'),
+            StockSyncSupplierEvent::ERASED => __('Доступи стерто'),
+            StockSyncSupplierEvent::DELETED => __('Профіль видалено'),
         ];
     }
 
@@ -61,7 +61,7 @@ final class StockSyncSupplierEventsSource implements JournalSource
             $out[$event->id] = new JournalEntry(
                 $this->key(), $event->id, $event->occurred_at,
                 $event->actorLabel(), $event->actor !== null,
-                $profile === null ? "Профіль «{$event->profile_code}» (вже видалений)" : "Профіль «{$profile->name}»",
+                $profile === null ? __('Профіль «:name» (вже видалений)', ['name' => $event->profile_code]) : __('Профіль «:name»', ['name' => $profile->name]),
                 $profile === null ? null : StockSyncSupplierResource::getUrl('edit', ['record' => $profile]),
                 (string) $event->note,
                 $this->kinds()[$event->type] ?? $event->type,

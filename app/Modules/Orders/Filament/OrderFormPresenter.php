@@ -189,7 +189,7 @@ final class OrderFormPresenter
             ->whereIn('id', OrderItem::query()->where('order_id', $orderId)->whereKey((int) $itemId)->select('rental_booking_id'))
             ->exists();
 
-        return $inFleet ? OrderEditRefused::fleetWarning() : null;
+        return $inFleet ? __(OrderEditRefused::fleetWarning()) : null;
     }
 
     /**

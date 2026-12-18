@@ -80,6 +80,48 @@ class AdminLocaleTest extends TestCase
         $this->assertSame('uk', App::getLocale(), 'the request ran in uk, not in the en it started from');
     }
 
+    /**
+     * P-680: the panel's OWN words - not Filament's - now come from `lang/admin`, and this is the proof
+     * that the translation reaches a screen rather than only the key files. The guard
+     * `AdminStringsAreTranslatedTest` reads the three JSON files and says nothing about any page.
+     *
+     * Over HTTP `SetAdminLocale` pins the language from `users.locale`, so a user whose row says `en`
+     * must get English labels where Ukrainian was hardcoded before this card - and no Ukrainian label
+     * beside them. Product NAMES stay as they are: that is data, and data is not translated here.
+     */
+    public function test_a_screen_speaks_the_users_language_where_the_words_were_hardcoded_ukrainian(): void
+    {
+        $product = CatalogueProduct::create(['slug' => 'p680-product', 'is_rentable' => true, 'servicing_days' => 1]);
+
+        $expected = [
+            'en' => ['Article number', 'For rent', 'Category', 'Published on the site'],
+            'de' => ['Artikelnummer', 'Zu vermieten', 'Kategorie', 'Auf der Website veröffentlicht'],
+        ];
+
+        foreach ($expected as $locale => $words) {
+            $staff = $this->staff();
+            $staff->forceFill(['locale' => $locale])->save();
+
+            $html = $this->actingAs($staff)
+                ->get(CatalogueProductResource::getUrl('edit', ['record' => $product]))
+                ->assertOk()
+                ->getContent();
+            $seen = $this->whatTheEyeSees($html);
+
+            $this->assertStringContainsString('lang="'.$locale.'"', $html);
+            foreach ($words as $word) {
+                $this->assertStringContainsString($word, $seen, "'{$word}' is missing from the product screen in {$locale}");
+            }
+            foreach (['Артикул', 'Здається в прокат', 'Опублікований на сайті'] as $ukrainian) {
+                $this->assertStringNotContainsString($ukrainian, $seen, "'{$ukrainian}' is still Ukrainian on the product screen in {$locale}");
+            }
+        }
+
+        // ...and the same screen in the default language is unchanged.
+        $html = $this->actingAs($this->staff())->get(CatalogueProductResource::getUrl('edit', ['record' => $product]))->assertOk()->getContent();
+        $this->assertStringContainsString('Артикул', $this->whatTheEyeSees($html));
+    }
+
     public function test_the_storefront_locale_is_untouched(): void
     {
         $this->assertSame('en', App::getLocale());

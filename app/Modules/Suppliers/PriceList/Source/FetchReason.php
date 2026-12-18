@@ -60,4 +60,13 @@ enum FetchReason: string
             self::CannotSave => 'Не вдалося зберегти завантажений файл.',
         };
     }
+
+    /**
+     * P-680: the sentence in the panel's language. {@see self::sentence()} stays Ukrainian on purpose: a failed run
+     * writes it into its own row (`ApplyRun`), and a stored sentence must not depend on who pressed the button.
+     */
+    public function translated(): string
+    {
+        return __($this->sentence());
+    }
 }

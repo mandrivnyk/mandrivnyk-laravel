@@ -83,7 +83,7 @@ final class DepositActions
                         isset($data['amount']) && $data['amount'] !== '' ? (float) $data['amount'] : null,
                         $data['document_kind'] ?? null);
                 } catch (DepositRefused $e) {
-                    Notification::make()->danger()->title(__('Заставу не взято'))->body($e->getMessage())->persistent()->send();
+                    Notification::make()->danger()->title(__('Заставу не взято'))->body($e->translated())->persistent()->send();
 
                     return;
                 }
@@ -118,7 +118,7 @@ final class DepositActions
                 try {
                     (new ReturnWholeDeposit)($o, auth()->user());
                 } catch (DepositRefused $e) {
-                    Notification::make()->danger()->title(__('Заставу не повернуто'))->body($e->getMessage())->persistent()->send();
+                    Notification::make()->danger()->title(__('Заставу не повернуто'))->body($e->translated())->persistent()->send();
 
                     return;
                 }
@@ -148,7 +148,7 @@ final class DepositActions
                 try {
                     (new ReturnDeposit)($deposit, auth()->user());
                 } catch (DepositRefused $e) {
-                    Notification::make()->danger()->title(__('Заставу не повернуто'))->body($e->getMessage())->persistent()->send();
+                    Notification::make()->danger()->title(__('Заставу не повернуто'))->body($e->translated())->persistent()->send();
 
                     return;
                 }
@@ -191,7 +191,7 @@ final class DepositActions
                 try {
                     (new WithholdDeposit)($deposit, auth()->user(), (float) $data['returned_amount'], $data['reason'] ?? null, FleetUnit::query()->find($data['unit_id'] ?? null));
                 } catch (DepositRefused $e) {
-                    Notification::make()->danger()->title(__('Заставу не утримано'))->body($e->getMessage())->persistent()->send();
+                    Notification::make()->danger()->title(__('Заставу не утримано'))->body($e->translated())->persistent()->send();
 
                     return;
                 }

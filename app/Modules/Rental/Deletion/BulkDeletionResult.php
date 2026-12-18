@@ -26,7 +26,7 @@ final class BulkDeletionResult
 
     public function sentence(): string
     {
-        $sentence = "Видалено: {$this->deleted}. Пропущено: {$this->skipped}.";
+        $sentence = __('Видалено: :deleted. Пропущено: :skipped.', ['deleted' => $this->deleted, 'skipped' => $this->skipped]);
 
         if ($this->skippedByReason === []) {
             return $sentence;
@@ -36,6 +36,6 @@ final class BulkDeletionResult
             ->map(fn (array $reason): string => "{$reason['label']} — {$reason['count']}")
             ->implode(', ');
 
-        return "{$sentence} Причина: {$reasons}.";
+        return $sentence.' '.__('Причина: :reasons.', ['reasons' => $reasons]);
     }
 }

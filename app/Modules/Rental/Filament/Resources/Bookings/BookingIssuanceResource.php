@@ -261,7 +261,7 @@ class BookingIssuanceResource extends SentenceCaseResource
                 try {
                     $done = app(ExtendBooking::class)($record, $data['date_to'], auth()->user(), $data['reason']);
                 } catch (BookingNotExtendable|OrderEditRefused $e) {
-                    Notification::make()->title(__('Не продовжено'))->body($e->getMessage())->danger()->send();
+                    Notification::make()->title(__('Не продовжено'))->body(OrderEditRefused::shown($e))->danger()->send();
 
                     return;
                 }
@@ -361,7 +361,7 @@ class BookingIssuanceResource extends SentenceCaseResource
                     $unit = FleetUnit::query()->findOrFail($data['unit_id']);
                     app(CancelIssue::class)($record, $unit, auth()->user(), $data['reason']);
                 } catch (IssueCancelRefused $e) {
-                    Notification::make()->title(__('Видачу не скасовано'))->body($e->getMessage())->danger()->send();
+                    Notification::make()->title(__('Видачу не скасовано'))->body($e->translated())->danger()->send();
 
                     return;
                 }
@@ -387,7 +387,7 @@ class BookingIssuanceResource extends SentenceCaseResource
             ->modalCancelActionLabel(__('Закрити'))
             ->schema(fn (RentalBooking $record): array => [
                 ...array_map(fn (string $line) => Text::make($line), BookingHistory::lines($record)),
-                Text::make(BookingHistory::ELSEWHERE),
+                Text::make(__(BookingHistory::ELSEWHERE)),
             ]);
     }
 
@@ -417,7 +417,7 @@ class BookingIssuanceResource extends SentenceCaseResource
                 try {
                     app(OfferReplacement::class)($record, auth()->user(), $data['offered']);
                 } catch (RefundRefused $e) {
-                    Notification::make()->title(__('Не записано'))->body($e->getMessage())->danger()->send();
+                    Notification::make()->title(__('Не записано'))->body($e->translated())->danger()->send();
 
                     return;
                 }
@@ -469,7 +469,7 @@ class BookingIssuanceResource extends SentenceCaseResource
                         empty($data['replacement_id']) || empty($data['new_date_to']) ? null : Carbon::parse($data['new_date_to']),
                     );
                 } catch (RefundRefused|BookingNotCancellable|ReplacementRefused|OrderEditRefused $e) {
-                    Notification::make()->title(__('Не записано'))->body($e->getMessage())->danger()->send();
+                    Notification::make()->title(__('Не записано'))->body(OrderEditRefused::shown($e))->danger()->send();
 
                     return;
                 }
@@ -500,7 +500,7 @@ class BookingIssuanceResource extends SentenceCaseResource
                 try {
                     app(RefundBooking::class)($record, auth()->user(), (float) $data['amount'], $data['note'] ?? null, (bool) ($data['another_part'] ?? false));
                 } catch (RefundRefused $e) {
-                    Notification::make()->title(__('Не записано'))->body($e->getMessage())->danger()->send();
+                    Notification::make()->title(__('Не записано'))->body($e->translated())->danger()->send();
 
                     return;
                 }

@@ -23,15 +23,15 @@
 <div class="fi-rental-catalogue-variants__category-image">
     <div class="fi-rental-catalogue-gallery__toolbar">
         @if ($image === null)
-            <button type="button" class="fi-rental-catalogue-gallery__button" wire:click="mountAction('uploadCategoryImage')">Завантажити зображення</button>
+            <button type="button" class="fi-rental-catalogue-gallery__button" wire:click="mountAction('uploadCategoryImage')">{{ __('Завантажити зображення') }}</button>
         @else
-            <button type="button" class="fi-rental-catalogue-gallery__button" wire:click="mountAction('replaceCategoryImage')">Замінити</button>
-            <button type="button" class="fi-rental-catalogue-gallery__button" wire:click="mountAction('deleteCategoryImage')">Прибрати</button>
+            <button type="button" class="fi-rental-catalogue-gallery__button" wire:click="mountAction('replaceCategoryImage')">{{ __('Замінити') }}</button>
+            <button type="button" class="fi-rental-catalogue-gallery__button" wire:click="mountAction('deleteCategoryImage')">{{ __('Прибрати') }}</button>
         @endif
     </div>
 
     @if ($image === null)
-        <p class="fi-rental-catalogue-variants__empty">У категорії немає зображення.</p>
+        <p class="fi-rental-catalogue-variants__empty">{{ __('У категорії немає зображення.') }}</p>
     @else
         <img
             class="fi-rental-catalogue-variants__category-image-img"
@@ -46,7 +46,7 @@
         <p class="fi-rental-catalogue-variants__muted">
             {{ $image->original_filename }}@if ($image->width && $image->height), {{ $image->width }}×{{ $image->height }} px @endif
             @if ($image->source === \App\Modules\Rental\Models\CatalogueCategoryImage::SOURCE_DERIVATIVE)
-                <span class="fi-rental-catalogue-variants__viewer-note">— оригінал втрачено, це збережена копія</span>
+                <span class="fi-rental-catalogue-variants__viewer-note">{{ __('— оригінал втрачено, це збережена копія') }}</span>
             @endif
         </p>
     @endif

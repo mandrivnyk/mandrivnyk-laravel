@@ -12,13 +12,13 @@
 @endphp
 
 @if ($order->events->isEmpty())
-    <p class="fi-orders-muted">Подій немає.</p>
+    <p class="fi-orders-muted">{{ __('Подій немає.') }}</p>
 @else
     <div class="adm-rows">
     <div class="adm-ord-journal">
     <table class="fi-orders-table">
         <thead>
-            <tr><th>Коли</th><th>Що</th><th>Хто</th><th>Примітка</th></tr>
+            <tr><th>{{ __('Коли') }}</th><th>{{ __('Що') }}</th><th>{{ __('Хто') }}</th><th>{{ __('Примітка') }}</th></tr>
         </thead>
         <tbody>
             @foreach ($order->events->sortBy([['occurred_at', 'asc'], ['id', 'asc']]) as $event)
@@ -28,7 +28,7 @@
                         @if ($event->to_status === null)
                             {{ P::eventTypeLabel($event->type) }}
                         @elseif ($event->from_status === null)
-                            Створено зі статусом «{{ P::statusLabel($event->to_status) }}»
+                            {{ __('Створено зі статусом «:status»', ['status' => P::statusLabel($event->to_status)]) }}
                         @else
                             {{ P::statusLabel($event->from_status) }} → {{ P::statusLabel($event->to_status) }}
                         @endif
@@ -60,11 +60,11 @@
     <div class="adm-ord-journal-note" wire:key="order-note-{{ $order->id }}" x-data="{ open: false, text: '' }" x-on:order-note-saved.window="open = false; text = ''">
         <button type="button" class="adm-ord-journal-note__button" data-leave-note x-on:click="open = true; $nextTick(() => $refs.note.focus())" x-bind:aria-expanded="open.toString()" aria-expanded="false">{{ __(P::NOTE_BUTTON) }}</button>
         <div class="adm-ord-journal-note__field" data-note-field x-show="open" x-cloak>
-            <textarea class="adm-ord-journal-note__text" data-note-text x-ref="note" x-model="text" rows="3" maxlength="{{ \App\Modules\Orders\Actions\LeaveOrderNote::MAX_LENGTH }}" aria-label="Запис"></textarea>
-            <p class="adm-ord-journal-note__hint">Потрапить у журнал із вашим імʼям і часом. Змінити чи видалити запис не можна: помилилися — напишіть наступний.</p>
+            <textarea class="adm-ord-journal-note__text" data-note-text x-ref="note" x-model="text" rows="3" maxlength="{{ \App\Modules\Orders\Actions\LeaveOrderNote::MAX_LENGTH }}" aria-label="{{ __('Запис') }}"></textarea>
+            <p class="adm-ord-journal-note__hint">{{ __('Потрапить у журнал із вашим імʼям і часом. Змінити чи видалити запис не можна: помилилися — напишіть наступний.') }}</p>
             <div class="adm-ord-journal-note__buttons">
-                <button type="button" class="adm-ord-journal-note__button" data-note-save x-bind:disabled="text.trim() === ''" disabled x-on:click="$wire.mountAction('leaveNote', { text: text })">Записати</button>
-                <button type="button" class="adm-ord-journal-note__button adm-ord-journal-note__button--quiet" data-note-cancel x-on:click="open = false; text = ''">Скасувати</button>
+                <button type="button" class="adm-ord-journal-note__button" data-note-save x-bind:disabled="text.trim() === ''" disabled x-on:click="$wire.mountAction('leaveNote', { text: text })">{{ __('Записати') }}</button>
+                <button type="button" class="adm-ord-journal-note__button adm-ord-journal-note__button--quiet" data-note-cancel x-on:click="open = false; text = ''">{{ __('Скасувати') }}</button>
             </div>
         </div>
     </div>

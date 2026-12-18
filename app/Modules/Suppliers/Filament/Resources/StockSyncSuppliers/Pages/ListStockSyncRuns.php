@@ -68,7 +68,7 @@ class ListStockSyncRuns extends Page implements HasTable
                 TextColumn::make('mode')->label(fn () => __('Режим'))->toggleable()
                     ->formatStateUsing(fn (StockSyncRunMode $state): string => self::modeLabel($state)),
                 TextColumn::make('source_type')->label(fn () => __('Джерело'))->toggleable()
-                    ->formatStateUsing(fn ($state): string => SupplierProfileForm::sourceTypes()[$state?->value] ?? ''),
+                    ->formatStateUsing(fn ($state): string => SupplierProfileForm::translated(SupplierProfileForm::sourceTypes())[$state?->value] ?? ''),
                 TextColumn::make('file_name')->label(fn () => __('Файл'))->toggleable(),
                 TextColumn::make('status')->label(fn () => __('Стан'))->badge()->toggleable()
                     ->formatStateUsing(fn (StockSyncRunStatus $state): string => self::statusLabel($state))
@@ -176,7 +176,7 @@ class ListStockSyncRuns extends Page implements HasTable
 
             $result = ApplyRun::of($supplier, userId: auth()->id());
         } catch (FetchFailure $failure) {
-            Notification::make()->danger()->title(__('Прогін не почався'))->body($failure->getMessage())->send();
+            Notification::make()->danger()->title(__('Прогін не почався'))->body($failure->translated())->send();
 
             return;
         } catch (Throwable $other) {

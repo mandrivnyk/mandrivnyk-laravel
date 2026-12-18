@@ -90,7 +90,7 @@ class DepositResource extends SentenceCaseResource
             ->columns([
                 TextColumn::make('order.number')
                     ->label(fn () => __('Замовлення'))
-                    ->state(fn (Deposit $record): string => OrderNumber::format($record->order?->number) ?? OrderCardPresenter::NUMBER_NONE)
+                    ->state(fn (Deposit $record): string => OrderNumber::format($record->order?->number) ?? __(OrderCardPresenter::NUMBER_NONE))
                     ->url(fn (Deposit $record): string => OrderResource::getUrl('view', ['record' => $record->order_id])),
                 TextColumn::make('order.customer.name')->label(fn () => __('Клієнт'))->placeholder('—')->toggleable(),
                 TextColumn::make('kind')->label(fn () => __('Що на руках'))->state(fn (Deposit $record): string => DepositWords::what($record))

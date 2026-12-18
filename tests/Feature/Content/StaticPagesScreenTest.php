@@ -33,6 +33,16 @@ class StaticPagesScreenTest extends TestCase
     use CreatesStorefrontRecords;
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // P-680: the words come from `__()` now, and a test that builds the panel or calls the class
+        // directly never passes `SetAdminLocale`, so `app.locale` - `en` - would answer. Over HTTP the
+        // panel pins the user's language, defaulting to `locales.default` (P-671/P-672); same pin here.
+        app()->setLocale((string) config('locales.default'));
+    }
+
     /** A fragment with what the card names: a table and links, plus the things an editor would "tidy". */
     private const HTML = "<table class=\"t\">\r\n<tr><td>Застава</td><td><a href=\"/ru/kontakt/?a=1&amp;b=2\" target=_blank>тут</a></td></tr>\r\n</table>\r\n<p>Ñandu &amp; Nandu <br> <b>  як є  </b></p>\n<!-- ✓ -->  \n";
 

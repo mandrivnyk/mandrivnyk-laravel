@@ -72,14 +72,14 @@
                 {{-- Headers never break inside a word (P-20): the `th` rule
                      in the stylesheet keeps them on one line. --}}
                 <tr>
-                    <th>Варіант</th>
-                    <th>Артикул</th>
-                    <th>Штрихкод</th>
-                    <th class="fi-rental-catalogue-variants__cell--number">Ціна</th>
-                    <th>Доступність</th>
-                    <th>У постачальника</th>
-                    <th>Зображення</th>
-                    <th>Дії</th>
+                    <th>{{ __('Варіант') }}</th>
+                    <th>{{ __('Артикул') }}</th>
+                    <th>{{ __('Штрихкод') }}</th>
+                    <th class="fi-rental-catalogue-variants__cell--number">{{ __('Ціна') }}</th>
+                    <th>{{ __('Доступність') }}</th>
+                    <th>{{ __('У постачальника') }}</th>
+                    <th>{{ __('Зображення') }}</th>
+                    <th>{{ __('Дії') }}</th>
                 </tr>
             </thead>
             <tbody>
@@ -101,16 +101,16 @@
                         <td class="fi-rental-catalogue-variants__cell--atomic">{{ $variant->article ?? '—' }}</td>
                         <td class="fi-rental-catalogue-variants__cell--atomic">{{ $variant->barcode ?? '—' }}</td>
                         <td class="fi-rental-catalogue-variants__cell--number fi-rental-catalogue-variants__cell--atomic">
-                            {{ $variant->price !== null ? number_format((float) $variant->price, 0, ',', ' ').' грн' : '—' }}
+                            {{ $variant->price !== null ? number_format((float) $variant->price, 0, ',', ' ').' '.__('грн') : '—' }}
                         </td>
                         <td class="fi-rental-catalogue-variants__cell--atomic">
                             <span class="fi-rental-catalogue-variants__badge {{ $variant->is_available ? 'fi-rental-catalogue-variants__badge--available' : 'fi-rental-catalogue-variants__badge--unavailable' }}">
-                                {{ $variant->is_available ? 'Доступний' : 'Недоступний' }}
+                                {{ $variant->is_available ? __('Доступний') : __('Недоступний') }}
                             </span>
                         </td>
                         <td class="fi-rental-catalogue-variants__cell--stock">
                             @if ($stocks->isEmpty())
-                                <span class="fi-rental-catalogue-variants__muted">даних немає</span>
+                                <span class="fi-rental-catalogue-variants__muted">{{ __('даних немає') }}</span>
                             @else
                                 <ul class="fi-rental-catalogue-variants__stocks">
                                     @foreach ($stocks as $stock)
@@ -125,7 +125,7 @@
                                      being empty, not "no photo exists" — the
                                      product's gallery (shown once, in
                                      "Зображення") may well have some. --}}
-                                <span class="fi-rental-catalogue-variants__muted">як у товару</span>
+                                <span class="fi-rental-catalogue-variants__muted">{{ __('як у товару') }}</span>
                             @else
                                 @include('filament.rental.catalogue.image-viewer', [
                                     'images' => $images,
@@ -140,19 +140,19 @@
                                      the Livewire action re-checks it. The
                                      badge sits here, not in the name cell,
                                      so the name stays exactly the name. --}}
-                                <span class="fi-rental-catalogue-variants__badge fi-rental-catalogue-variants__badge--manual">створено вручну</span>
+                                <span class="fi-rental-catalogue-variants__badge fi-rental-catalogue-variants__badge--manual">{{ __('створено вручну') }}</span>
                                 <button
                                     type="button"
                                     class="fi-rental-catalogue-gallery__button"
                                     wire:click="mountAction('editVariant', { variant: {{ $variant->id }} })"
-                                >Змінити</button>
+                                >{{ __('Змінити') }}</button>
                                 <button
                                     type="button"
                                     class="fi-rental-catalogue-gallery__button"
                                     wire:click="mountAction('deleteVariant', { variant: {{ $variant->id }} })"
-                                >Видалити</button>
+                                >{{ __('Видалити') }}</button>
                             @else
-                                <span class="fi-rental-catalogue-variants__muted">з ETL, лише перегляд до перемикання</span>
+                                <span class="fi-rental-catalogue-variants__muted">{{ __('з ETL, лише перегляд до перемикання') }}</span>
                             @endif
                         </td>
                     </tr>

@@ -28,7 +28,7 @@ final class OrderEventsSource implements JournalSource
 
     public function tab(): string
     {
-        return 'Замовлення';
+        return __('Замовлення');
     }
 
     public function model(): string
@@ -67,7 +67,7 @@ final class OrderEventsSource implements JournalSource
         foreach (OrderEvent::query()->with(['actor', 'order:id,number,customer_id,channel,legacy_id', 'order.customer:id,name'])->whereKey($ids)->get() as $event) {
             $text = match (true) {
                 $event->to_status === null => P::eventTypeLabel($event->type),
-                $event->from_status === null => 'Створено зі статусом «'.P::statusLabel($event->to_status).'»',
+                $event->from_status === null => __('Створено зі статусом «:status»', ['status' => P::statusLabel($event->to_status)]),
                 default => P::statusLabel($event->from_status).' → '.P::statusLabel($event->to_status),
             };
             if ($event->note !== null && $event->note !== '') {
@@ -108,10 +108,10 @@ final class OrderEventsSource implements JournalSource
     public static function subject(?Order $order): string
     {
         if ($order === null) {
-            return 'Замовлення вже видалене';
+            return __('Замовлення вже видалене');
         }
         $number = P::numberLabel($order->number, long: false);
 
-        return $number !== null ? 'Замовлення '.$number : 'Замовлення без номера'.($order->customer?->name ? ' · '.$order->customer->name : '');
+        return $number !== null ? __('Замовлення :number', ['number' => $number]) : __('Замовлення без номера').($order->customer?->name ? ' · '.$order->customer->name : '');
     }
 }

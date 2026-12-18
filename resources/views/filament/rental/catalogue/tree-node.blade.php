@@ -26,8 +26,8 @@
         <span
             class="adm-rental-catalogue-tree-node__handle"
             draggable="true"
-            title="Потягніть, щоб змінити порядок серед сестер"
-            aria-label="Змінити порядок"
+            title="{{ __('Потягніть, щоб змінити порядок серед сестер') }}"
+            aria-label="{{ __('Змінити порядок') }}"
         >&#8942;&#8942;</span>
 
         @if (count($node->children))
@@ -53,7 +53,7 @@
 
         <span
             class="adm-rental-catalogue-tree-node__counters"
-            title="Власних / з підкатегоріями (різні товари, без урахування повторів)"
+            title="{{ __('Власних / з підкатегоріями (різні товари, без урахування повторів)') }}"
         >
             {{ $node->ownCount }} / {{ $node->subtreeCount }}
         </span>
@@ -72,16 +72,16 @@
         @if ($isHidden)
             <span
                 class="fi-badge adm-rental-catalogue-tree-node__badge adm-rental-catalogue-tree-node__badge--hidden"
-                title="Прихована категорія (is_active = false)"
+                title="{{ __('Прихована категорія (is_active = false)') }}"
             >
-                прихована
+                {{ __('прихована') }}
             </span>
         @endif
 
         @unless ($hasUk)
             <span
                 class="fi-badge adm-rental-catalogue-tree-node__badge adm-rental-catalogue-tree-node__badge--warning"
-                title="Немає рядка перекладу locale=uk"
+                title="{{ __('Немає рядка перекладу locale=uk') }}"
             >
                 uk?
             </span>

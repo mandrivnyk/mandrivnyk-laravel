@@ -8,22 +8,20 @@
 @php($empty = count(array_filter($rows, fn ($r) => $r['capacity'] === null)))
 <x-filament-panels::page>
     <div style="font-size: 0.875rem; margin-bottom: 1rem;" data-cap="notice">
-        Моделі без поштучного обліку й без одиниць: порожні — угорі, ті, де число вже введено, — нижче, з цим числом у полі, і його можна виправити.
-        «В історії до» — найбільше, що було заброньовано одночасно: це підказка «щонайменше стільки колись було», а не наявність, і в поле вона не підставляється.
-        Порожнє поле нічого не пише й не стирає збереженого: воно означає «невідомо». Нуль — окреме твердження «жодної штуки», і він зберігається. Спосіб обліку тут не міняється: це робиться на картці товару.
+        {{ __('Моделі без поштучного обліку й без одиниць: порожні — угорі, ті, де число вже введено, — нижче, з цим числом у полі, і його можна виправити. «В історії до» — найбільше, що було заброньовано одночасно: це підказка «щонайменше стільки колись було», а не наявність, і в поле вона не підставляється. Порожнє поле нічого не пише й не стирає збереженого: воно означає «невідомо». Нуль — окреме твердження «жодної штуки», і він зберігається. Спосіб обліку тут не міняється: це робиться на картці товару.') }}
     </div>
     @if ($rows === [])
-        <div data-cap="empty">Моделей без поштучного обліку немає.</div>
+        <div data-cap="empty">{{ __('Моделей без поштучного обліку немає.') }}</div>
     @else
-        <div data-cap="count" style="margin-bottom: 0.5rem;">Моделей без місткості: <strong>{{ $empty }}</strong> з {{ count($rows) }}</div>
+        <div data-cap="count" style="margin-bottom: 0.5rem;">{{ __('Моделей без місткості:') }} <strong>{{ $empty }}</strong> {{ __('з :v1', ['v1' => count($rows)]) }}</div>
         <form wire:submit="save">
             <table class="adm-cap-table" data-cap="table">
                 <thead>
                     <tr>
-                        <th scope="col">Товар</th>
-                        <th scope="col">Модель</th>
-                        <th scope="col">Скільки є, од.</th>
-                        <th scope="col">В історії до, од.</th>
+                        <th scope="col">{{ __('Товар') }}</th>
+                        <th scope="col">{{ __('Модель') }}</th>
+                        <th scope="col">{{ __('Скільки є, од.') }}</th>
+                        <th scope="col">{{ __('В історії до, од.') }}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -33,16 +31,16 @@
                             <th scope="row" class="adm-cap-name" id="cap-name-{{ $row['id'] }}"><label for="cap-input-{{ $row['id'] }}">{{ $row['name'] }}</label></th>
                             <td class="adm-cap-input">
                                 <x-filament::input.wrapper>
-                                    <x-filament::input id="cap-input-{{ $row['id'] }}" type="number" min="0" step="1" placeholder="невідомо" aria-labelledby="cap-name-{{ $row['id'] }}" :value="$row['capacity']" wire:model="values.{{ $row['id'] }}" />
+                                    <x-filament::input id="cap-input-{{ $row['id'] }}" type="number" min="0" step="1" placeholder="{{ __('невідомо') }}" aria-labelledby="cap-name-{{ $row['id'] }}" :value="$row['capacity']" wire:model="values.{{ $row['id'] }}" />
                                 </x-filament::input.wrapper>
                             </td>
-                            <td class="adm-cap-peak" data-cap-peak="{{ $row['id'] }}">{{ $row['peak'] ?? 'немає' }}</td>
+                            <td class="adm-cap-peak" data-cap-peak="{{ $row['id'] }}">{{ $row['peak'] ?? __('немає') }}</td>
                         </tr>
                     @endforeach
                 </tbody>
             </table>
             <div style="margin-top: 1rem;">
-                <x-filament::button type="submit">Зберегти введене</x-filament::button>
+                <x-filament::button type="submit">{{ __('Зберегти введене') }}</x-filament::button>
             </div>
         </form>
     @endif

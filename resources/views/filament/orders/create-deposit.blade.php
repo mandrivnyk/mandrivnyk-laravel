@@ -7,18 +7,18 @@
     under each line (create-line), not repeated here.
 --}}
 @if ($deposit['full'] === null)
-    <p class="fi-orders-muted">Оберіть товар і дати: тут зʼявиться застава за правилом.</p>
+    <p class="fi-orders-muted">{{ __('Оберіть товар і дати: тут зʼявиться застава за правилом.') }}</p>
 @else
     <dl class="fi-orders-facts" data-order-deposit-preview>
-        <div><dt>{{ $edit ? 'Застава замовлення' : 'Застава за правилом' }}</dt><dd data-deposit-full>{{ $deposit['full'] }}</dd></div>
+        <div><dt>{{ $edit ? __('Застава замовлення') : __('Застава за правилом') }}</dt><dd data-deposit-full>{{ $deposit['full'] }}</dd></div>
         @if ($deposit['today_full'] !== null)
-            <div><dt>За правилом сьогодні вийшло б</dt><dd data-deposit-today>{{ $deposit['today_full'] }}</dd></div>
+            <div><dt>{{ __('За правилом сьогодні вийшло б') }}</dt><dd data-deposit-today>{{ $deposit['today_full'] }}</dd></div>
         @endif
-        <div><dt>З документом ({{ $deposit['percent'] }}%)</dt><dd>{{ $deposit['with_document'] }}</dd></div>
-        <div><dt>Документи</dt><dd>{{ implode(', ', $deposit['documents']) }}</dd></div>
-        <div><dt>Форми внеску</dt><dd>{{ implode(', ', $deposit['forms']) }}</dd></div>
+        <div><dt>{{ __('З документом (:p%)', ['p' => $deposit['percent']]) }}</dt><dd>{{ $deposit['with_document'] }}</dd></div>
+        <div><dt>{{ __('Документи') }}</dt><dd>{{ implode(', ', $deposit['documents']) }}</dd></div>
+        <div><dt>{{ __('Форми внеску') }}</dt><dd>{{ implode(', ', $deposit['forms']) }}</dd></div>
     </dl>
 @endif
 @if ($edit)
-    <p class="fi-orders-muted" data-deposit-edit-note>Збережені позиції показують заставу, записану в замовленні, і зберігання її не міняє. Нові й змінені позиції рахуються за правилом на сьогодні: саме їх буде записано.{{ $deposit['own_terms'] ? ' Частка й переліки документів та форм — ті, з якими замовлення створено.' : ' Для цього замовлення умови не записані, тому частка й переліки — за правилом на сьогодні.' }}</p>
+    <p class="fi-orders-muted" data-deposit-edit-note>{{ __('Збережені позиції показують заставу, записану в замовленні, і зберігання її не міняє. Нові й змінені позиції рахуються за правилом на сьогодні: саме їх буде записано.') }}{{ $deposit['own_terms'] ? ' '.__('Частка й переліки документів та форм — ті, з якими замовлення створено.') : ' '.__('Для цього замовлення умови не записані, тому частка й переліки — за правилом на сьогодні.') }}</p>
 @endif

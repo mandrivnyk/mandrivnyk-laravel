@@ -178,16 +178,16 @@ class VariantsBlockPresenter
     public static function variantLabel(CatalogueProductVariant $variant): string
     {
         $facts = [
-            $variant->condition === VariantCondition::Used ? 'Б/в' : 'Новий',
-            self::variantColumnLabel($variant) ?? 'без назви',
+            $variant->condition === VariantCondition::Used ? __('Б/в') : __('Новий'),
+            self::variantColumnLabel($variant) ?? __('без назви'),
         ];
 
         if ($variant->article !== null && trim($variant->article) !== '') {
-            $facts[] = 'арт. '.$variant->article;
+            $facts[] = __('арт. :article', ['article' => $variant->article]);
         }
 
         if ($variant->barcode !== null && trim($variant->barcode) !== '') {
-            $facts[] = 'ШК '.$variant->barcode;
+            $facts[] = __('ШК :barcode', ['barcode' => $variant->barcode]);
         }
 
         // `price` is a decimal string or null. Null is "no price", a fact to
@@ -195,7 +195,7 @@ class VariantsBlockPresenter
         // Whole hryvnias (CLAUDE.md, owner 2026-10-02): display only, the
         // stored decimal keeps its kopecks.
         if ($variant->price !== null) {
-            $facts[] = number_format((float) $variant->price, 0, ',', ' ').' грн';
+            $facts[] = number_format((float) $variant->price, 0, ',', ' ').' '.__('грн');
         }
 
         return implode(' · ', $facts);
@@ -415,7 +415,7 @@ class VariantsBlockPresenter
      */
     private static function fileSizeLabel(int $bytes): string
     {
-        $units = ['Б', 'КБ', 'МБ', 'ГБ'];
+        $units = [__('Б'), __('КБ'), __('МБ'), __('ГБ')];
         $unit = 0;
         $value = (float) $bytes;
 

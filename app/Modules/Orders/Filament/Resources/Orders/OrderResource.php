@@ -321,7 +321,7 @@ class OrderResource extends SentenceCaseResource
                 TextColumn::make('number')
                     ->label('№')
                     ->state(fn (Order $record): ?string => OrderCardPresenter::numberLabel($record->number, false))
-                    ->placeholder(OrderCardPresenter::NUMBER_NONE),
+                    ->placeholder(fn () => __(OrderCardPresenter::NUMBER_NONE)),
                 // P-71: short date, no time and a two-digit year, to leave the
                 // width to the name and the sum. The sort still uses the full value.
                 TextColumn::make('created_at')

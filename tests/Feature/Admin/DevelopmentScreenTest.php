@@ -33,6 +33,11 @@ class DevelopmentScreenTest extends TestCase
     {
         parent::setUp();
 
+        // P-680: the screen's words come from `__()` now, and a Livewire test builds the page WITHOUT
+        // its middleware, so nothing pins the language and `app.locale` - `en` - answers. Over HTTP
+        // `SetAdminLocale` pins it from the user, defaulting to `locales.default` (P-671/P-672).
+        app()->setLocale((string) config('locales.default'));
+
         $this->dir = sys_get_temp_dir().'/dev-screen-'.bin2hex(random_bytes(6));
         mkdir($this->dir);
         foreach (glob(self::FIXTURES.'/*.md') as $file) {

@@ -12,6 +12,6 @@ class ListBoardMarks extends ListRecords
 
     public function getSubheading(): string
     {
-        return BoardMarksAreFixed::MESSAGE;
+        return __(BoardMarksAreFixed::MESSAGE);
     }
 }

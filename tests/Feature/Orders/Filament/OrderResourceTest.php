@@ -43,6 +43,16 @@ class OrderResourceTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // P-680: the words come from `__()` now, and a test that builds the panel or calls the class
+        // directly never passes `SetAdminLocale`, so `app.locale` - `en` - would answer. Over HTTP the
+        // panel pins the user's language, defaulting to `locales.default` (P-671/P-672); same pin here.
+        app()->setLocale((string) config('locales.default'));
+    }
+
     private function client(string $name = 'Іван Петренко', string $phone = '+38 (067) 123-45-67'): Client
     {
         return Client::create([

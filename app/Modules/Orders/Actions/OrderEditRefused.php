@@ -2,7 +2,9 @@
 
 namespace App\Modules\Orders\Actions;
 
+use App\Support\PanelMessage;
 use InvalidArgumentException;
+use Throwable;
 
 /**
  * P-132: an edit {@see EditOrder} will not write. The screen's form stops most
@@ -13,6 +15,39 @@ final class OrderEditRefused extends InvalidArgumentException
     /** P-239: where to go instead; the form's warning under a line of such a booking says the same words ({@see fleetWarning()}). */
     public const FLEET_WAYS = 'Дату повернення посуньте на екрані «Видача й повернення» дією «Продовжити» '
         .'(поки річ на руках у клієнта). Якщо видали помилково — там само «Скасувати видачу»: після цього позицію знову можна змінювати тут.';
+
+    /**
+     * P-680: the message stays Ukrainian whatever the locale is (tests, logs and the order journal read it), and
+     * {@see self::translated()} is what a screen of the panel says. `$key` is the Ukrainian sentence with `:name`
+     * holes, exactly as `lang/admin/uk.json` keys it.
+     *
+     * @param  array<string, string>  $replace
+     */
+    private function __construct(private readonly string $key, private readonly array $replace = [])
+    {
+        parent::__construct(__($key, $replace, 'uk'));
+    }
+
+    /** P-680: the sentence in the panel's language. A refused action (`:action`) is itself a sentence of the panel. */
+    public function translated(): string
+    {
+        $replace = $this->replace;
+        if (isset($replace['action'])) {
+            $replace['action'] = __($replace['action']);
+        }
+
+        return __($this->key, $replace);
+    }
+
+    /**
+     * P-680: what a catch block in the panel puts on the screen. A refusal that carries `translated()` - the
+     * {@see PanelMessage} trait - speaks the panel's language; any other exception keeps its own
+     * words, which is what we want for one that comes from somewhere else entirely.
+     */
+    public static function shown(Throwable $e): string
+    {
+        return method_exists($e, 'translated') ? $e->translated() : $e->getMessage();
+    }
 
     /** P-239: shown under a line whose booking has fleet history, before anything is typed or saved. */
     public static function fleetWarning(): string
@@ -37,13 +72,13 @@ final class OrderEditRefused extends InvalidArgumentException
 
     public static function discountAboveSum(string $itemsSum, string $discount): self
     {
-        return new self("Знижка {$discount} грн більша за суму позицій {$itemsSum} грн: замовлення не може коштувати менше за нуль. Знижка не зберігається — зменште її (рівна сумі — можна).");
+        return new self('Знижка :discount грн більша за суму позицій :sum грн: замовлення не може коштувати менше за нуль. Знижка не зберігається — зменште її (рівна сумі — можна).', ['discount' => $discount, 'sum' => $itemsSum]);
     }
 
     /** P-205: {@see OrderTotal::set()}; $action names what was being done, the figures are in hryvnias as the person reads them. */
     public static function totalBelowZero(string $action, string $was, string $would): self
     {
-        return new self("{$action}: замовлення не може коштувати менше за нуль. Сума була б {$would} грн (було {$was} грн). Нічого не змінено; зменште знижку, а тоді міняйте.");
+        return new self(':action: замовлення не може коштувати менше за нуль. Сума була б :would грн (було :was грн). Нічого не змінено; зменште знижку, а тоді міняйте.', ['action' => $action, 'would' => $would, 'was' => $was]);
     }
 
     public static function unknownReason(): self

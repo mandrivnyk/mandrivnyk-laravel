@@ -46,7 +46,7 @@ final class TakeOrderDeposit
             Order::query()->lockForUpdate()->findOrFail($order->getKey());
             $taken = Deposit::query()->where('order_id', $order->getKey())->orderBy('id')->get();
             if ($taken->isNotEmpty()) {
-                throw DepositRefused::alreadyTaken($taken->map(fn (Deposit $d): string => DepositWords::what($d).' ('.mb_strtolower(DepositWords::status($d->status)).')')->implode(', '));
+                throw DepositRefused::alreadyTaken($taken->map(fn (Deposit $d): string => DepositWords::what($d, 'uk').' ('.mb_strtolower(DepositWords::status($d->status, 'uk')).')')->implode(', '));
             }
 
             $at = now();

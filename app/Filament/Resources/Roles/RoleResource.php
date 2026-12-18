@@ -76,7 +76,7 @@ class RoleResource extends SentenceCaseResource
     /** @return array<string, string> power code => the owner's words */
     public static function powerOptions(): array
     {
-        return array_combine(Power::values(), array_map(fn (Power $p) => $p->label(), Power::cases()));
+        return array_combine(Power::values(), array_map(fn (Power $p) => $p->translated(), Power::cases()));
     }
 
     /**
@@ -91,7 +91,7 @@ class RoleResource extends SentenceCaseResource
         foreach (Power::cases() as $power) {
             $screens = PowerMenu::screensOf($power);
             $out[$power->value] = $screens === []
-                ? __('Не відкриває жодного екрана: поки що нічого не стереже, тож екрани «:power» бачить кожен працівник — з цією галочкою й без неї.', ['power' => $power->label()])
+                ? __('Не відкриває жодного екрана: поки що нічого не стереже, тож екрани «:power» бачить кожен працівник — з цією галочкою й без неї.', ['power' => $power->translated()])
                 : __('Відкриває: :screens.', ['screens' => implode(', ', $screens)]);
         }
 
@@ -143,7 +143,7 @@ class RoleResource extends SentenceCaseResource
                             return __('Усі повноваження');
                         }
                         $held = array_filter(explode(',', (string) $role->getAttribute('power_codes')));
-                        $labels = array_map(fn (Power $p) => $p->label(), array_values(array_filter(Power::cases(), fn (Power $p) => in_array($p->value, $held, true))));
+                        $labels = array_map(fn (Power $p) => $p->translated(), array_values(array_filter(Power::cases(), fn (Power $p) => in_array($p->value, $held, true))));
 
                         return $labels === [] ? __('Жодного') : implode(', ', $labels);
                     }),

@@ -6,17 +6,17 @@
 --}}
 @php($lines = $journal['lines'])
 @if ($lines->isEmpty())
-    <p class="fi-clients-muted" data-catalogue-journal-empty>Записів поки немає: до появи журналу зміни каталогу ніде не записувалися, і задню історію ми не вигадуємо. Імпорт з легасі сюди не пише.</p>
+    <p class="fi-clients-muted" data-catalogue-journal-empty>{{ __('Записів поки немає: до появи журналу зміни каталогу ніде не записувалися, і задню історію ми не вигадуємо. Імпорт з легасі сюди не пише.') }}</p>
 @else
     <table class="fi-clients-table adm-rows" data-catalogue-journal>
         <thead>
             <tr>
-                <th>Коли</th>
-                <th>Хто</th>
+                <th>{{ __('Коли') }}</th>
+                <th>{{ __('Хто') }}</th>
                 @if ($journal['withSubject'])
-                    <th>Що змінено</th>
+                    <th>{{ __('Що змінено') }}</th>
                 @endif
-                <th>Що саме</th>
+                <th>{{ __('Що саме') }}</th>
             </tr>
         </thead>
         <tbody>
@@ -33,6 +33,6 @@
         </tbody>
     </table>
     @if ($journal['more'] > 0)
-        <p class="fi-clients-muted">і ще {{ $journal['more'] }} старіших записів</p>
+        <p class="fi-clients-muted">{{ __('і ще :v1 старіших записів', ['v1' => $journal['more']]) }}</p>
     @endif
 @endif

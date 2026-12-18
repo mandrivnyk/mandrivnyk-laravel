@@ -43,10 +43,10 @@ final class Overdue
     {
         $last = $days % 10;
         $tens = $days % 100;
-        $word = $tens >= 11 && $tens <= 14 ? 'днів' : match (true) {
-            $last === 1 => 'день',
-            $last >= 2 && $last <= 4 => 'дні',
-            default => 'днів',
+        $word = $tens >= 11 && $tens <= 14 ? __('днів') : match (true) {
+            $last === 1 => __('день'),
+            $last >= 2 && $last <= 4 => __('дні'),
+            default => __('днів'),
         };
 
         return "{$days} {$word}";

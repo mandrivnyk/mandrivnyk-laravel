@@ -39,7 +39,7 @@ final class BookingHistory
         $events = $booking->events;
 
         if ($events->isEmpty()) {
-            return [$booking->legacy_id !== null ? self::EMPTY_MIGRATED : self::EMPTY_OWN];
+            return [__($booking->legacy_id !== null ? self::EMPTY_MIGRATED : self::EMPTY_OWN)];
         }
 
         return $events->sortBy(fn (RentalBookingEvent $e) => [$e->occurred_at?->getTimestamp(), $e->id])
@@ -51,8 +51,8 @@ final class BookingHistory
         $change = self::change($event);
 
         $parts = [
-            ShopTime::format($event->occurred_at) ?? 'час не записано',
-            $event->actor?->name ?? self::NO_ACTOR,
+            ShopTime::format($event->occurred_at) ?? __('час не записано'),
+            $event->actor?->name ?? __(self::NO_ACTOR),
             $change,
         ];
         if ($event->note !== null && $event->note !== '') {
@@ -69,7 +69,7 @@ final class BookingHistory
 
         return match (true) {
             $event->from_status === null => self::NO_STATE.' → '.$to,
-            $event->from_status === $event->to_status => self::SAME_STATE.$to,
+            $event->from_status === $event->to_status => __('стан не змінився').': '.$to,
             default => BookingStatusLabel::label($event->from_status).' → '.$to,
         };
     }

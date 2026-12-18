@@ -12,6 +12,6 @@ class ListOrderStatusLabels extends ListRecords
 
     public function getSubheading(): string
     {
-        return OrderStatusesAreFixed::MESSAGE;
+        return OrderStatusesAreFixed::translated();
     }
 }

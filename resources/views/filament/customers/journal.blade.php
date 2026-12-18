@@ -11,11 +11,11 @@
 @endphp
 
 @if ($lines->isEmpty())
-    <p class="fi-clients-muted" data-client-journal-empty>Виправлень немає. Журнал ведеться з появою цієї таблиці, і про давніші правки ми не знаємо.</p>
+    <p class="fi-clients-muted" data-client-journal-empty>{{ __('Виправлень немає. Журнал ведеться з появою цієї таблиці, і про давніші правки ми не знаємо.') }}</p>
 @else
     <table class="fi-clients-table adm-rows" data-client-journal>
         <thead>
-            <tr><th>Коли</th><th>Хто</th><th>Що виправлено</th><th>Із замовлення</th></tr>
+            <tr><th>{{ __('Коли') }}</th><th>{{ __('Хто') }}</th><th>{{ __('Що виправлено') }}</th><th>{{ __('Із замовлення') }}</th></tr>
         </thead>
         <tbody>
             @foreach ($lines as $line)
@@ -25,9 +25,9 @@
                     <td>{{ $line->sentence() }}</td>
                     <td>
                         @if ($line->order === null)
-                            <span class="fi-clients-muted">замовлення вилучено</span>
+                            <span class="fi-clients-muted">{{ __('замовлення вилучено') }}</span>
                         @else
-                            <a href="{{ OrderResource::getUrl('view', ['record' => $line->order]) }}">{{ O::numberLabel($line->order->number, long: false) ?? O::NUMBER_NONE }}</a>
+                            <a href="{{ OrderResource::getUrl('view', ['record' => $line->order]) }}">{{ O::numberLabel($line->order->number, long: false) ?? __(O::NUMBER_NONE) }}</a>
                         @endif
                     </td>
                 </tr>
@@ -35,6 +35,6 @@
         </tbody>
     </table>
     @if ($journal['more'] > 0)
-        <p class="fi-clients-muted">і ще {{ $journal['more'] }} старіших записів</p>
+        <p class="fi-clients-muted">{{ __('і ще :count старіших записів', ['count' => $journal['more']]) }}</p>
     @endif
 @endif

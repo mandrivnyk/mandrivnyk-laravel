@@ -40,6 +40,11 @@ class AvailabilityByPointTest extends TestCase
     {
         parent::setUp();
 
+        // P-680: the words come from `__()` now, and a test that builds the panel or calls the class
+        // directly never passes `SetAdminLocale`, so `app.locale` - `en` - would answer. Over HTTP the
+        // panel pins the user's language, defaulting to `locales.default` (P-671/P-672); same pin here.
+        app()->setLocale((string) config('locales.default'));
+
         $this->shop = Location::create(['code' => 'shop', 'name' => 'Магазин', 'role' => LocationRole::Customer, 'address' => 'Kyiv', 'is_active' => true]);
         $this->depot = Location::create(['code' => 'depot', 'name' => 'Склад', 'role' => LocationRole::Storage, 'address' => 'Brovary', 'is_active' => true]);
         $this->manager = User::factory()->fullAccess()->create();

@@ -167,7 +167,7 @@ class ListOrders extends ListRecords
                 Group::make([View::make('filament.orders.notices')->viewData(fn (): array => ['standing' => NoticeLedger::standing()]), EmbeddedTable::make(), View::make('filament.orders.list-edge')])->extraAttributes(['class' => 'fi-orders-col fi-orders-col-list']),
                 Group::make([
                     View::make('filament.orders.empty')->visible(fn (): bool => ! $has())
-                        ->viewData(fn (): array => ['message' => OrderCardPresenter::EMPTY_SELECTION]),
+                        ->viewData(fn (): array => ['message' => __(OrderCardPresenter::EMPTY_SELECTION)]),
                     Section::make(__('Позиції'))->visible($has)->schema([
                         View::make('filament.orders.items')->viewData(fn (): array => [
                             'groups' => $this->selectedOrder() ? OrderCardPresenter::itemGroups($this->selectedOrder()) : null,

@@ -33,11 +33,11 @@ final class CategoryBulkWarnings
         $parts = [];
 
         if ($this->blockedCount > 0) {
-            $parts[] = "Категорій, які видалити не вдасться (є канонічні товари або підкатегорії): {$this->blockedCount}";
+            $parts[] = __('Категорій, які видалити не вдасться (є канонічні товари або підкатегорії): :count', ['count' => $this->blockedCount]);
         }
 
         if ($this->pivotLinksTotal > 0) {
-            $parts[] = "Звʼязків із товарами буде розірвано: {$this->pivotLinksTotal}";
+            $parts[] = __('Звʼязків із товарами буде розірвано: :count', ['count' => $this->pivotLinksTotal]);
         }
 
         if ($parts === []) {

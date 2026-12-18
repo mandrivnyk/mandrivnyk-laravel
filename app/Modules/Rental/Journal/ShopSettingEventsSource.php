@@ -17,7 +17,7 @@ final class ShopSettingEventsSource implements JournalSource
 
     public function tab(): string
     {
-        return 'Налаштування';
+        return __('Налаштування');
     }
 
     public function model(): string
@@ -52,7 +52,7 @@ final class ShopSettingEventsSource implements JournalSource
             $out[$event->id] = new JournalEntry(
                 $this->key(), $event->id, $event->occurred_at,
                 $event->actorLabel(), $event->actor !== null,
-                'Налаштування прокату', ShopSettings::getUrl(), (string) $event->note, '—',
+                __('Налаштування прокату'), ShopSettings::getUrl(), (string) $event->note, '—',
             );
         }
 

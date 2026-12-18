@@ -12,7 +12,7 @@
     $color = P::statusColor($status);
     $icon = P::statusIcon($status);
 @endphp
-@component('filament.orders.block-heading', ['block' => 'order', 'title' => $number === null ? 'Замовлення' : 'Замовлення '.$number])
+@component('filament.orders.block-heading', ['block' => 'order', 'title' => $number === null ? __('Замовлення') : __('Замовлення').' '.$number])
     <span class="adm-ord-heading__status fi-orders-status{{ $color ? ' fi-orders-status--'.$color : '' }}" data-order-heading-status @if ($steps !== null) aria-current="step" data-order-current-step @endif>
         @if ($icon)<x-filament::icon :icon="$icon" class="adm-ord-heading__icon" data-order-heading-icon />@endif
         {{ P::statusLabel($status) }}

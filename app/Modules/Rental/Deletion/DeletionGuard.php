@@ -37,9 +37,9 @@ final class DeletionGuard
     public static function forProduct(CatalogueProduct $product): DeletionCheck
     {
         return new DeletionCheck(blockers: [
-            new DeletionReason('fleet_units', 'Одиниць парку', $product->fleetUnits()->count()),
-            new DeletionReason('bookings', 'Бронювань', $product->bookings()->count()),
-            new DeletionReason('occupancies', 'Записів зайнятості', $product->occupancies()->count()),
+            new DeletionReason('fleet_units', __('Одиниць парку'), $product->fleetUnits()->count()),
+            new DeletionReason('bookings', __('Бронювань'), $product->bookings()->count()),
+            new DeletionReason('occupancies', __('Записів зайнятості'), $product->occupancies()->count()),
         ]);
     }
 
@@ -55,7 +55,7 @@ final class DeletionGuard
         return new DeletionCheck(blockers: [
             new DeletionReason(
                 'order_items',
-                'Позицій у замовленнях',
+                __('Позицій у замовленнях'),
                 DB::table('order_items')->where('catalogue_product_variant_id', $variant->id)->count(),
             ),
         ]);
@@ -86,11 +86,11 @@ final class DeletionGuard
 
         return new DeletionCheck(
             blockers: [
-                new DeletionReason('canonical_products', 'Товарів, для яких ця категорія канонічна', $canonicalProducts),
-                new DeletionReason('children', 'Підкатегорій усередині', $children),
+                new DeletionReason('canonical_products', __('Товарів, для яких ця категорія канонічна'), $canonicalProducts),
+                new DeletionReason('children', __('Підкатегорій усередині'), $children),
             ],
             warnings: [
-                new DeletionReason('pivot_links', 'Звʼязків із товарами буде розірвано', $pivotLinks),
+                new DeletionReason('pivot_links', __('Звʼязків із товарами буде розірвано'), $pivotLinks),
             ],
         );
     }
@@ -108,21 +108,21 @@ final class DeletionGuard
         return new DeletionCheck(blockers: [
             new DeletionReason(
                 'variant_stocks',
-                'Запасів варіантів товарів на цій локації',
+                __('Запасів варіантів товарів на цій локації'),
                 DB::table('catalogue_variant_stocks')->where('location_id', $location->id)->count(),
             ),
-            new DeletionReason('fleet_units', 'Одиниць парку', $location->fleetUnits()->count()),
+            new DeletionReason('fleet_units', __('Одиниць парку'), $location->fleetUnits()->count()),
             new DeletionReason(
                 'fleet_unit_events',
-                'Подій одиниць парку',
+                __('Подій одиниць парку'),
                 DB::table('fleet_unit_events')->where('location_id', $location->id)->count(),
             ),
-            new DeletionReason('occupancies', 'Записів зайнятості', $location->occupancies()->count()),
-            new DeletionReason('pickup_bookings', 'Бронювань із видачею тут', $location->pickupBookings()->count()),
-            new DeletionReason('return_bookings', 'Бронювань із поверненням сюди', $location->returnBookings()->count()),
+            new DeletionReason('occupancies', __('Записів зайнятості'), $location->occupancies()->count()),
+            new DeletionReason('pickup_bookings', __('Бронювань із видачею тут'), $location->pickupBookings()->count()),
+            new DeletionReason('return_bookings', __('Бронювань із поверненням сюди'), $location->returnBookings()->count()),
             new DeletionReason(
                 'booking_events',
-                'Подій бронювань на цій локації',
+                __('Подій бронювань на цій локації'),
                 DB::table('rental_booking_events')->where('location_id', $location->id)->count(),
             ),
         ]);

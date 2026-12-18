@@ -12,6 +12,6 @@ class EditBoardMark extends EditRecord
 
     public function getSubheading(): string
     {
-        return BoardMarksAreFixed::MESSAGE;
+        return __(BoardMarksAreFixed::MESSAGE);
     }
 }

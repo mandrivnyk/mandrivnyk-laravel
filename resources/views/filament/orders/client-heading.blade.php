@@ -8,9 +8,9 @@
 @php
     use App\Modules\Orders\Filament\OrderCardPresenter as P;
 @endphp
-@component('filament.orders.block-heading', ['block' => 'client', 'title' => 'Клієнт'])
+@component('filament.orders.block-heading', ['block' => 'client', 'title' => __('Клієнт')])
     @if ($order->customer === null)
-        <span class="adm-ord-heading__fact fi-orders-muted" data-heading-fact="no-client">Клієнта із цим номером у базі немає.</span>
+        <span class="adm-ord-heading__fact fi-orders-muted" data-heading-fact="no-client">{{ __('Клієнта із цим номером у базі немає.') }}</span>
     @else
         @if (P::isNewClient($order))
             <span class="adm-ord-heading__fact fi-orders-badge-new" data-heading-fact="new-client">{{ __(P::NEW_CLIENT) }}</span>

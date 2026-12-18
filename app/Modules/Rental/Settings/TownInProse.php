@@ -33,9 +33,8 @@ final class TownInProse
     public static function sentence(array $keys = self::KEYS): string
     {
         return $keys === []
-            ? 'Перелік порожній: жоден текст у lang/ більше не названий переліком. Перевірте, чи це навмисно.'
-            : 'Місто названо словами (у відмінку) в таких текстах lang/, з даних вони не підставляються. Перекладіть їх вручну: '
-                .implode('; ', $keys).'.';
+            ? __('Перелік порожній: жоден текст у lang/ більше не названий переліком. Перевірте, чи це навмисно.')
+            : __('Місто названо словами (у відмінку) в таких текстах lang/, з даних вони не підставляються. Перекладіть їх вручну: :keys.', ['keys' => implode('; ', $keys)]);
     }
 
     /** Sent when the town of the pickup place differs between the two readings, even if one of them is none. */
@@ -48,7 +47,7 @@ final class TownInProse
         Notification::make()
             ->warning()
             ->persistent()
-            ->title('Місто пункту видачі змінилось: «'.($before ?? 'не вказано').'» → «'.($after ?? 'не вказано').'»')
+            ->title(__('Місто пункту видачі змінилось: «:before» → «:after»', ['before' => $before ?? __('не вказано'), 'after' => $after ?? __('не вказано')]))
             ->body(self::sentence())
             ->send();
     }

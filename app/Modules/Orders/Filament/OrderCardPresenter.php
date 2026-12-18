@@ -417,7 +417,7 @@ final class OrderCardPresenter
      */
     public static function transitionRefusal(Order $order): ?string
     {
-        return $order->legacy_id === null ? null : ImportedOrderIsReadOnly::make()->getMessage();
+        return $order->legacy_id === null ? null : ImportedOrderIsReadOnly::make()->translated();
     }
 
     /**
@@ -426,7 +426,7 @@ final class OrderCardPresenter
      */
     public static function editRefusal(Order $order): ?string
     {
-        return $order->legacy_id === null ? null : ImportedOrderIsReadOnly::forEdit()->getMessage();
+        return $order->legacy_id === null ? null : ImportedOrderIsReadOnly::forEdit()->translated();
     }
 
     /** P-221: the channels as the create form offers them: code => words. */

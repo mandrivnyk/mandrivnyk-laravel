@@ -17,4 +17,10 @@ final class OrderStatusesAreFixed extends RuntimeException
     {
         return new self(self::MESSAGE);
     }
+
+    /** P-680: what the screens of the panel say; the constant stays Ukrainian (a test and the page read it). */
+    public static function translated(): string
+    {
+        return __(self::MESSAGE);
+    }
 }

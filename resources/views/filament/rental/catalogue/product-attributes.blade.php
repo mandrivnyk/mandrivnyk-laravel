@@ -9,23 +9,22 @@
 <div class="fi-rental-catalogue-variants">
     <p class="fi-rental-catalogue-variants__price-note">
         @if ($block['hasType'])
-            Тип товару: <strong>{{ $block['typeName'] }}</strong>.
-            У типу {{ $block['typeAttributes'] }} {{ $block['typeAttributes'] === 1 ? 'характеристика' : 'характеристик' }}; не заповнено: {{ $block['unfilled'] }}.
+            {{ __('Тип товару:') }} <strong>{{ $block['typeName'] }}</strong>{{ __('. У типу :v1', ['v1' => $block['typeAttributes']]) }} {{ $block['typeAttributes'] === 1 ? __('характеристика') : __('характеристик') }}{{ __('; не заповнено: :v1.', ['v1' => $block['unfilled']]) }}
         @else
-            Тип товару не вказано, тож набір характеристик невідомий.
+            {{ __('Тип товару не вказано, тож набір характеристик невідомий.') }}
         @endif
     </p>
 
     @if (count($block['rows']) === 0)
         <p class="fi-rental-catalogue-variants__empty">
-            У цього товару немає жодного значення характеристики.
+            {{ __('У цього товару немає жодного значення характеристики.') }}
         </p>
     @else
         <table class="fi-rental-catalogue-variants__table adm-rows">
             <thead>
                 <tr>
-                    <th>Характеристика</th>
-                    <th>Значення</th>
+                    <th>{{ __('Характеристика') }}</th>
+                    <th>{{ __('Значення') }}</th>
                 </tr>
             </thead>
             <tbody>
@@ -34,7 +33,7 @@
                         <td class="fi-rental-catalogue-variants__cell--name">
                             {{ $row['name'] }}
                             @if ($row['outsideType'])
-                                <span class="fi-rental-catalogue-variants__badge fi-rental-catalogue-variants__badge--unavailable">поза набором типу</span>
+                                <span class="fi-rental-catalogue-variants__badge fi-rental-catalogue-variants__badge--unavailable">{{ __('поза набором типу') }}</span>
                             @endif
                         </td>
                         <td>
@@ -42,7 +41,7 @@
                                 <div data-attribute-value>
                                     {{ $entry['text'] }}
                                     @if ($entry['variant'] !== null)
-                                        <span class="fi-rental-catalogue-variants__badge fi-rental-catalogue-variants__badge--manual" data-variant-value>лише варіант: {{ $entry['variant'] }}</span>
+                                        <span class="fi-rental-catalogue-variants__badge fi-rental-catalogue-variants__badge--manual" data-variant-value>{{ __('лише варіант: :v1', ['v1' => $entry['variant']]) }}</span>
                                     @endif
                                 </div>
                             @endforeach
@@ -54,12 +53,9 @@
     @endif
 
     <div class="fi-rental-catalogue-variants__readonly-note">
-        <p class="fi-rental-catalogue-variants__readonly-note-title">Чому характеристики тут не редагуються</p>
+        <p class="fi-rental-catalogue-variants__readonly-note-title">{{ __('Чому характеристики тут не редагуються') }}</p>
         <p>
-            Це копія зі старої адмінки, яка поки лишається системою обліку: прокат досі працює на ній.
-            Наступний імпорт звіряє значення зі старою базою (updateOrCreate) і видаляє ті, яких там
-            немає, тож правка тут зникла б при наступному імпорті. Щоб змінити значення, відкрийте
-            цей товар у старій адмінці (Webasyst) прокату: нове значення приїде сюди наступним імпортом.
+            {{ __('Це копія зі старої адмінки, яка поки лишається системою обліку: прокат досі працює на ній. Наступний імпорт звіряє значення зі старою базою (updateOrCreate) і видаляє ті, яких там немає, тож правка тут зникла б при наступному імпорті. Щоб змінити значення, відкрийте цей товар у старій адмінці (Webasyst) прокату: нове значення приїде сюди наступним імпортом.') }}
         </p>
     </div>
 </div>

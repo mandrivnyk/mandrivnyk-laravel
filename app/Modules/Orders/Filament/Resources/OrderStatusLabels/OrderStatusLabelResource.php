@@ -80,8 +80,8 @@ class OrderStatusLabelResource extends SentenceCaseResource
                 ->helperText(__('Порожня — покажеться код.')),
             TextInput::make('name_ru')->label(fn () => __('Назва російською'))->maxLength(255)
                 ->helperText(__('Порожня — покажеться код.')),
-            Select::make('color')->label(fn () => __('Колір'))->options(OrderStatusLabels::COLORS)->native(false),
-            Select::make('icon')->label(fn () => __('Іконка'))->options(OrderStatusLabels::ICONS)->native(false),
+            Select::make('color')->label(fn () => __('Колір'))->options(array_map(fn (string $w): string => __($w), OrderStatusLabels::COLORS))->native(false),
+            Select::make('icon')->label(fn () => __('Іконка'))->options(array_map(fn (string $w): string => __($w), OrderStatusLabels::ICONS))->native(false),
             TextInput::make('sort_order')->label(fn () => __('Порядок'))->numeric()->integer()->minValue(0)->maxValue(65535)->required()
                 ->helperText(__('Лише для ока: порядок кнопок і списків. Нічого не дозволяє й не забороняє.')),
         ]);

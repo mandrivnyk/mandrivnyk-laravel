@@ -29,8 +29,7 @@ class VariantLanguageGap
     /** P-556: beside the variant field, how many used rows the list leaves out because they have no label. */
     public static function unnamedSentence(int $count): string
     {
-        return $count <= 0 ? '' : 'У списку немає б/в-рядків без назви ('.$count.'): їх неможливо прочитати. '
-            .'Назвіть їх на картці товару, у блоці варіантів, — тоді вони зʼявляться тут.';
+        return $count <= 0 ? '' : __('У списку немає б/в-рядків без назви (:count): їх неможливо прочитати. Назвіть їх на картці товару, у блоці варіантів, — тоді вони зʼявляться тут.', ['count' => $count]);
     }
 
     /**
@@ -114,7 +113,7 @@ class VariantLanguageGap
 
         return implode('; ', array_map(
             fn (CatalogueProductVariant $v): string => '#'.$v->getKey().' '
-                .($v->condition === VariantCondition::Used ? 'б/в' : 'новий').' — назви немає зовсім',
+                .($v->condition === VariantCondition::Used ? __('б/в') : __('новий')).' — '.__('назви немає зовсім'),
             $rows,
         ));
     }
@@ -140,14 +139,16 @@ class VariantLanguageGap
 
         $lacking = $used->filter(fn (CatalogueProductVariant $v): bool => self::lacks($v));
         if ($lacking->isEmpty()) {
-            return 'Усі б/в-варіанти ('.$used->count().') мають українську назву.';
+            return __('Усі б/в-варіанти (:count) мають українську назву.', ['count' => $used->count()]);
         }
 
         $labels = FleetUnitResource::labelsFor($used);
 
-        return 'Українська назва відсутня у б/в-варіантів: '.$lacking->count().' з '.$used->count()
-            .' ('.$lacking->map(fn (CatalogueProductVariant $v): string => $labels[$v->id])->implode('; ').'). '
-            .'Клієнт побачить їх підпис російською; переклад не вигадується, його вводить людина.';
+        return __('Українська назва відсутня у б/в-варіантів: :lacking з :used (:labels). Клієнт побачить їх підпис російською; переклад не вигадується, його вводить людина.', [
+            'lacking' => $lacking->count(),
+            'used' => $used->count(),
+            'labels' => $lacking->map(fn (CatalogueProductVariant $v): string => $labels[$v->id])->implode('; '),
+        ]);
     }
 
     /** The unit card: the same about the variant the unit names, whatever its state. */
@@ -158,7 +159,7 @@ class VariantLanguageGap
         }
         $variant->loadMissing('translations');
         if (! RentalChoiceSource::isNamed($variant)) {
-            return self::UNNAMED_VARIANT;
+            return __(self::UNNAMED_VARIANT);
         }
         if (! self::lacks($variant)) {
             return '';
@@ -166,7 +167,8 @@ class VariantLanguageGap
 
         $label = VariantsBlockPresenter::variantColumnLabel($variant, 'uk');
 
-        return 'У цього варіанта немає української назви'.($label !== null ? ': клієнт побачить його підпис російською («'.$label.'»)' : '')
-            .'. Переклад не вигадується, його вводить людина на картці товару.';
+        return $label !== null
+            ? __('У цього варіанта немає української назви: клієнт побачить його підпис російською («:label»). Переклад не вигадується, його вводить людина на картці товару.', ['label' => $label])
+            : __('У цього варіанта немає української назви. Переклад не вигадується, його вводить людина на картці товару.');
     }
 }

@@ -22,7 +22,18 @@ class BoardNotesTest extends TestCase
 
     private const NOT_SHOWN_SHA1 = 'afeb5d84503c724d474183627741b8877361f2e7';
 
-    private const HOW_TO_READ_SHA1 = '7a4e46fd17f3eb1fdd1e4adcbdccd43a182d6ce7';
+    /**
+     * P-680: the sha of the paragraph with every run of whitespace squeezed to one space.
+     *
+     * It used to be the sha of the text line by line, and the translation broke it without losing a
+     * word: the seven sentences were seven source lines and are now one `__()` key, so the text that
+     * reaches the page is the same and its NEWLINES are not. The hash now says what the guard always
+     * meant - this paragraph, word for word - and no longer pins where the Blade file wraps.
+     *
+     * Computed from the text as it stood before the translation (commit df862831), so a word lost in
+     * the move still turns this red.
+     */
+    private const HOW_TO_READ_SHA1 = '9ef9563bee53a6a308344b6c668a20e092e1fd19';
 
     private const LABEL = 'Чого дошка не показує і як її читати';
 
@@ -85,7 +96,8 @@ class BoardNotesTest extends TestCase
         $this->assertStringContainsString('data-occ="notes" data-open="1"', $html);
         $this->assertSame(self::NOT_SHOWN_SHA1, sha1(OccupancyBoard::NOT_SHOWN));
         $this->assertSame(OccupancyBoard::NOT_SHOWN."\n", $this->textOf($html, 'not-shown'));
-        $this->assertSame(self::HOW_TO_READ_SHA1, sha1($this->textOf($html, 'how-to-read')));
+        $squeezed = trim((string) preg_replace('/\s+/u', ' ', $this->textOf($html, 'how-to-read')));
+        $this->assertSame(self::HOW_TO_READ_SHA1, sha1($squeezed));
     }
 
     public function test_the_toggle_unfolds_and_folds_and_the_choice_is_remembered(): void

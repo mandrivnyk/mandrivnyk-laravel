@@ -18,7 +18,7 @@
 @else
     @can('update', $order)
         <p class="adm-ord-edit">
-            <a class="adm-ord-edit__button" data-order-edit href="{{ \App\Modules\Orders\Filament\Resources\Orders\OrderResource::getUrl('edit', ['record' => $order]) }}">Редагувати замовлення</a>
+            <a class="adm-ord-edit__button" data-order-edit href="{{ \App\Modules\Orders\Filament\Resources\Orders\OrderResource::getUrl('edit', ['record' => $order]) }}">{{ __('Редагувати замовлення') }}</a>
         </p>
     @endcan
 @endif
@@ -29,17 +29,17 @@
 @endif
 
 <dl class="fi-orders-facts">
-    <div><dt>Дата</dt><dd>{{ \App\Modules\Rental\ShopTime::format($order->created_at) ?? '—' }}</dd></div>
+    <div><dt>{{ __('Дата') }}</dt><dd>{{ \App\Modules\Rental\ShopTime::format($order->created_at) ?? '—' }}</dd></div>
     @if (($issuedLine = \App\Modules\Orders\Filament\OrderDepositPresenter::issuedLine($order)) !== null)
-        <div><dt>Видача речей</dt><dd data-order-issued-items>{{ $issuedLine }}</dd></div>
+        <div><dt>{{ __('Видача речей') }}</dt><dd data-order-issued-items>{{ $issuedLine }}</dd></div>
     @endif
-    <div><dt>Канал</dt><dd>{{ P::channelLabel($order->channel) }}</dd></div>
+    <div><dt>{{ __('Канал') }}</dt><dd>{{ P::channelLabel($order->channel) }}</dd></div>
     {{-- P-199: the total is what the client pays, the discount already taken off; the card says so. --}}
-    <div><dt>Разом до сплати</dt><dd>{{ P::money($order->total_amount) }}{{ P::discountIsOff($order) ? ' (знижку вже віднято)' : '' }}</dd></div>
-    <div><dt>Знижка</dt><dd>{{ P::money($order->discount_amount) }}{{ P::discountIsOff($order) ? ' (входить у «Разом до сплати», окремо не додається)' : '' }}</dd></div>
+    <div><dt>{{ __('Разом до сплати') }}</dt><dd>{{ P::money($order->total_amount) }}{{ P::discountIsOff($order) ? ' ('.__('знижку вже віднято').')' : '' }}</dd></div>
+    <div><dt>{{ __('Знижка') }}</dt><dd>{{ P::money($order->discount_amount) }}{{ P::discountIsOff($order) ? ' ('.__('входить у «Разом до сплати», окремо не додається').')' : '' }}</dd></div>
     {{-- P-199: the recipient pays the carrier; "0 грн" here would read as free delivery. --}}
-    <div><dt>Оплата доставки</dt><dd>Одержувач платить перевізникові; у суму не входить</dd></div>
-    <div><dt>Коментар</dt><dd>{{ $order->comment ?: '—' }}</dd></div>
+    <div><dt>{{ __('Оплата доставки') }}</dt><dd>{{ __('Одержувач платить перевізникові; у суму не входить') }}</dd></div>
+    <div><dt>{{ __('Коментар') }}</dt><dd>{{ $order->comment ?: '—' }}</dd></div>
 </dl>
 
 {{--

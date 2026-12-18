@@ -216,7 +216,7 @@
                 <div class="fi-rental-catalogue-gallery__item" data-image-id="{{ $image->id }}">
                     <span
                         class="fi-rental-catalogue-gallery__handle"
-                        title="Перетягніть, щоб змінити порядок"
+                        title="{{ __('Перетягніть, щоб змінити порядок') }}"
                         aria-hidden="true"
                     >⠿</span>
                     {{-- P-41: the whole answer is "this photo is assigned to at
@@ -229,7 +229,7 @@
                         <span
                             class="fi-rental-catalogue-gallery__assigned"
                             role="img"
-                            aria-label="Призначено варіанту"
+                            aria-label="{{ __('Призначено варіанту') }}"
                         ></span>
                     @endif
             @endif
@@ -255,18 +255,18 @@
                             type="button"
                             class="fi-rental-catalogue-gallery__action"
                             wire:click="mountAction('replaceImage', { image: {{ $image->id }} })"
-                        >Замінити</button>
+                        >{{ __('Замінити') }}</button>
                         <button
                             type="button"
                             class="fi-rental-catalogue-gallery__action fi-rental-catalogue-gallery__action--danger"
                             wire:click="mountAction('deleteImage', { image: {{ $image->id }} })"
-                        >Прибрати</button>
+                        >{{ __('Прибрати') }}</button>
                         @if ($hasVariants)
                             <button
                                 type="button"
                                 class="fi-rental-catalogue-gallery__action"
                                 wire:click="mountAction('assignVariants', { image: {{ $image->id }} })"
-                            >Варіанти</button>
+                            >{{ __('Варіанти') }}</button>
                         @endif
                     </div>
                 </div>
@@ -277,7 +277,7 @@
                 class="fi-rental-catalogue-variants__thumbs-more"
                 tabindex="-1"
                 x-on:click="open({{ $visibleImages->count() }}, $event)"
-            >ще {{ $hiddenImagesCount }}</span>
+            >{{ __('ще :v1', ['v1' => $hiddenImagesCount]) }}</span>
         @endif
     </div>
 
@@ -329,7 +329,7 @@
                     type="button"
                     class="fi-rental-catalogue-variants__viewer-close"
                     x-on:click="close()"
-                    aria-label="Закрити"
+                    aria-label="{{ __('Закрити') }}"
                 >&times;</button>
 
                 <button
@@ -337,7 +337,7 @@
                     x-show="index > 0"
                     class="fi-rental-catalogue-variants__viewer-nav fi-rental-catalogue-variants__viewer-nav--prev"
                     x-on:click="prev()"
-                    aria-label="Попереднє зображення"
+                    aria-label="{{ __('Попереднє зображення') }}"
                 >&lsaquo;</button>
 
                 <button
@@ -345,7 +345,7 @@
                     x-show="index < images.length - 1"
                     class="fi-rental-catalogue-variants__viewer-nav fi-rental-catalogue-variants__viewer-nav--next"
                     x-on:click="next()"
-                    aria-label="Наступне зображення"
+                    aria-label="{{ __('Наступне зображення') }}"
                 >&rsaquo;</button>
 
                 <figure class="fi-rental-catalogue-variants__viewer-figure">
@@ -380,7 +380,7 @@
                         <span
                             x-show="images[index].isDerivative"
                             class="fi-rental-catalogue-variants__viewer-note"
-                        >Копія зі старого сайту — оригінал утрачено</span>
+                        >{{ __('Копія зі старого сайту — оригінал утрачено') }}</span>
                     </figcaption>
                 </figure>
             </div>

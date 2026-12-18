@@ -5,7 +5,7 @@
             <li class="adm-arch-fact" data-fact="{{ $fact['key'] }}">
                 <span class="adm-arch-fact-label">{{ $fact['label'] }}</span>
                 <strong class="adm-arch-fact-value" data-fact-value>{{ $fact['value'] }}</strong>
-                <span class="adm-arch-fact-source">прочитано з: {{ $fact['source'] }}</span>
+                <span class="adm-arch-fact-source">{{ __('прочитано з: :source', ['source' => $fact['source']]) }}</span>
             </li>
         @endforeach
     </ul>

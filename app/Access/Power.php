@@ -37,6 +37,12 @@ enum Power: string
         };
     }
 
+    /** P-680: the same words in the language of the panel; {@see label()} stays Ukrainian (the access journal writes it into the database). */
+    public function translated(): string
+    {
+        return __($this->label());
+    }
+
     /** @return list<string> */
     public static function values(): array
     {

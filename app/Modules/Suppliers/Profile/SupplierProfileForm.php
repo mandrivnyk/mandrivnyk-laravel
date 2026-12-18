@@ -45,6 +45,23 @@ class SupplierProfileForm
     public const SHORT_SIDE_ALWAYS = 'always';
 
     /** @return array<string, string> */
+    /**
+     * P-680: the label maps above stay in Ukrainian, and THAT is deliberate. `sanitize()` reads them
+     * to decide whether a stored value is a known one (`isset(self::sourceTypes()[...])`), and it runs
+     * where there is no application at all - `tests/Unit/SupplierProfileRulesTest` is plain PHPUnit on
+     * plain arrays, and `__()` there dies with «Target class [translator] does not exist».
+     *
+     * So the words are translated where they are SHOWN, by this one helper, and the rules keep reading
+     * raw keys. Same split as `FetchReason::sentence()`/`translated()`.
+     *
+     * @param  array<string, string>  $map
+     * @return array<string, string>
+     */
+    public static function translated(array $map): array
+    {
+        return array_map(static fn (string $text): string => __($text), $map);
+    }
+
     public static function shortSideModes(): array
     {
         return [

@@ -20,7 +20,7 @@ final class FleetUnitEventsSource implements JournalSource
 
     public function tab(): string
     {
-        return 'Парк';
+        return __('Парк');
     }
 
     public function model(): string
@@ -68,7 +68,7 @@ final class FleetUnitEventsSource implements JournalSource
             $out[$event->id] = new JournalEntry(
                 $this->key(), $event->id, $event->occurred_at,
                 $event->actor?->name ?? self::NO_ACTOR, $event->actor !== null,
-                $event->fleetUnit === null ? 'Одиниця вже видалена' : 'Одиниця '.$event->fleetUnit->inventory_no,
+                $event->fleetUnit === null ? __('Одиниця вже видалена') : __('Одиниця :no', ['no' => $event->fleetUnit->inventory_no]),
                 $event->fleetUnit === null ? null : FleetUnitResource::getUrl('edit', ['record' => $event->fleetUnit->id]),
                 $text, $event->type->label(),
             );

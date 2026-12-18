@@ -17,7 +17,7 @@ final class StaticPageEventsSource implements JournalSource
 
     public function tab(): string
     {
-        return 'Сторінки';
+        return __('Сторінки');
     }
 
     public function model(): string
@@ -37,7 +37,7 @@ final class StaticPageEventsSource implements JournalSource
 
     public function kinds(): array
     {
-        return [StaticPageEvent::EDITED => 'Сторінку змінено'];
+        return [StaticPageEvent::EDITED => __('Сторінку змінено')];
     }
 
     public function searchColumns(): array
@@ -52,7 +52,7 @@ final class StaticPageEventsSource implements JournalSource
             $out[$event->id] = new JournalEntry(
                 $this->key(), $event->id, $event->occurred_at,
                 $event->actorLabel(), $event->actor !== null,
-                $event->page === null ? "Сторінка «{$event->page_label}» (вже видалена)" : "Сторінка «{$event->page_label}»",
+                $event->page === null ? __('Сторінка «:label» (вже видалена)', ['label' => $event->page_label]) : __('Сторінка «:label»', ['label' => $event->page_label]),
                 $event->page === null ? null : StaticPageResource::getUrl('edit', ['record' => $event->page]),
                 (string) $event->note,
                 $this->kinds()[$event->type] ?? $event->type,

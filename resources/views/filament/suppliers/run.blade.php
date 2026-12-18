@@ -12,7 +12,7 @@
     </p>
 
     @if ($run->error !== null && $run->error !== '')
-        <p data-run="error"><strong>Причина:</strong> {{ $run->error }}</p>
+        <p data-run="error"><strong>{{ __('Причина:') }}</strong> {{ $run->error }}</p>
     @endif
 
     {{ $this->table }}

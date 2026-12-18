@@ -43,7 +43,7 @@ class VariantPriceImpact
      */
     public static function currentSentence(CatalogueProduct $product): string
     {
-        return 'Ціна товару на сайті: '.self::describe(self::state($product)).'.';
+        return __('Ціна товару на сайті: :price.', ['price' => self::describe(self::state($product))]);
     }
 
     /**
@@ -58,7 +58,7 @@ class VariantPriceImpact
 
         $condition = VariantCondition::tryFrom((string) ($values['condition'] ?? ''));
         if ($condition === null) {
-            return 'Зараз: '.self::describe($before).'. Оберіть стан — тоді буде видно, як зміниться ціна товару.';
+            return __('Зараз: :now. Оберіть стан — тоді буде видно, як зміниться ціна товару.', ['now' => self::describe($before)]);
         }
 
         $price = $values['price'] ?? null;
@@ -77,13 +77,13 @@ class VariantPriceImpact
 
         $after = self::state($product, self::withVariant($product->variants, $hypothetical));
 
-        $text = 'Зараз: '.self::describe($before).'. Після збереження: '.self::describe($after).'.';
+        $text = __('Зараз: :now. Після збереження: :after.', ['now' => self::describe($before), 'after' => self::describe($after)]);
 
         if (self::describe($before) === self::describe($after)) {
-            return $text.' Ціна й артикул товару не зміняться.';
+            return $text.' '.__('Ціна й артикул товару не зміняться.');
         }
 
-        return $text.' Ціна товару на сайті зміниться одразу.';
+        return $text.' '.__('Ціна товару на сайті зміниться одразу.');
     }
 
     /**
@@ -94,11 +94,11 @@ class VariantPriceImpact
         $before = self::state($product);
         $after = self::state($product, $product->variants->reject(fn (CatalogueProductVariant $v) => $v->id === $variant->id));
 
-        $text = 'Зараз: '.self::describe($before).'. Після видалення: '.self::describe($after).'.';
+        $text = __('Зараз: :now. Після видалення: :after.', ['now' => self::describe($before), 'after' => self::describe($after)]);
 
         return self::describe($before) === self::describe($after)
-            ? $text.' Ціна й артикул товару не зміняться.'
-            : $text.' Ціна товару на сайті зміниться одразу.';
+            ? $text.' '.__('Ціна й артикул товару не зміняться.')
+            : $text.' '.__('Ціна товару на сайті зміниться одразу.');
     }
 
     /**
@@ -107,18 +107,18 @@ class VariantPriceImpact
     public static function describe(array $state): string
     {
         if ($state['source'] === null) {
-            return 'ціни немає (у товару немає жодного варіанта)';
+            return __('ціни немає (у товару немає жодного варіанта)');
         }
 
         $from = $state['source']->condition === VariantCondition::Used
-            ? 'з б/в-варіанта'
-            : 'з першого нового варіанта (б/в-варіанта немає)';
+            ? __('з б/в-варіанта')
+            : __('з першого нового варіанта (б/в-варіанта немає)');
 
         $price = $state['price'] === null
-            ? 'ціна порожня'
+            ? __('ціна порожня')
             : self::money($state['price']);
 
-        $article = $state['article'] === null ? 'артикула немає' : 'артикул '.$state['article'];
+        $article = $state['article'] === null ? __('артикула немає') : __('артикул :article', ['article' => $state['article']]);
 
         return "{$price} {$from}, {$article}";
     }
@@ -129,7 +129,7 @@ class VariantPriceImpact
      */
     public static function money(string|float|int $value): string
     {
-        return number_format((float) $value, 0, ',', ' ').' грн';
+        return number_format((float) $value, 0, ',', ' ').' '.__('грн');
     }
 
     private static function withVariant(Collection $variants, CatalogueProductVariant $variant): Collection

@@ -543,6 +543,7 @@ class CatalogueProductResource extends SentenceCaseResource
                 TextColumn::make('choice_source')
                     ->label(fn () => __('Перелік з'))
                     ->state(fn (CatalogueProduct $record): string => RentalChoiceSource::listWord($record, (int) $record->live_units_count))
+                    ->formatStateUsing(fn (string $state): string => __($state))
                     ->badge()
                     ->color(fn (string $state): string => match ($state) {
                         'Парк' => 'success',

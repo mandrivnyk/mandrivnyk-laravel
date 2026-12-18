@@ -59,11 +59,11 @@
             type="button"
             class="fi-rental-catalogue-gallery__button"
             wire:click="mountAction('uploadImages')"
-        >Завантажити фото</button>
+        >{{ __('Завантажити фото') }}</button>
     </div>
 
     @if ($images->isEmpty())
-        <p class="fi-rental-catalogue-variants__group-empty">У товару немає зображень.</p>
+        <p class="fi-rental-catalogue-variants__group-empty">{{ __('У товару немає зображень.') }}</p>
     @else
         @php
             $alt = \App\Modules\Rental\Catalogue\VariantsBlockPresenter::productDisplayName($product);

@@ -26,15 +26,15 @@ final class AttributeDictionary
     public static function typeLabel(AttributeValueType $type): string
     {
         return match ($type) {
-            AttributeValueType::Varchar => 'текст',
-            AttributeValueType::Boolean => 'так / ні',
-            AttributeValueType::Color => 'колір',
-            AttributeValueType::Double => 'число',
-            AttributeValueType::DimensionLength => 'довжина',
-            AttributeValueType::DimensionWeight => 'вага',
-            AttributeValueType::DimensionVolume => 'обʼєм',
-            AttributeValueType::Dimension2dLength => 'складена: 2 довжини',
-            AttributeValueType::Dimension3dLength => 'складена: 3 довжини',
+            AttributeValueType::Varchar => __('текст'),
+            AttributeValueType::Boolean => __('так / ні'),
+            AttributeValueType::Color => __('колір'),
+            AttributeValueType::Double => __('число'),
+            AttributeValueType::DimensionLength => __('довжина'),
+            AttributeValueType::DimensionWeight => __('вага'),
+            AttributeValueType::DimensionVolume => __('обʼєм'),
+            AttributeValueType::Dimension2dLength => __('складена: 2 довжини'),
+            AttributeValueType::Dimension3dLength => __('складена: 3 довжини'),
         };
     }
 

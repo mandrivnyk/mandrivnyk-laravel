@@ -28,7 +28,7 @@ final class BookingEventsSource implements JournalSource
 
     public function tab(): string
     {
-        return 'Прокат';
+        return __('Прокат');
     }
 
     public function model(): string
@@ -50,7 +50,7 @@ final class BookingEventsSource implements JournalSource
     {
         $kinds = [];
         foreach (BookingStatus::cases() as $status) {
-            $kinds[$status->value] = 'Бронь стала: '.mb_strtolower(BookingStatusLabel::label($status));
+            $kinds[$status->value] = __('Бронь стала: :status', ['status' => mb_strtolower(BookingStatusLabel::label($status))]);
         }
 
         return $kinds;
@@ -78,7 +78,7 @@ final class BookingEventsSource implements JournalSource
             $out[$event->id] = new JournalEntry(
                 $this->key(), $event->id, $event->occurred_at,
                 $event->actor?->name ?? BookingHistory::NO_ACTOR, $event->actor !== null,
-                'Бронь '.$event->booking_id.($order === null ? '' : ' · '.OrderEventsSource::subject($order)),
+                __('Бронь :id', ['id' => $event->booking_id]).($order === null ? '' : ' · '.OrderEventsSource::subject($order)),
                 $order === null ? null : OrderResource::getUrl('view', ['record' => $order->id]),
                 $text, $this->kinds()[$event->to_status->value] ?? $event->to_status->value,
             );

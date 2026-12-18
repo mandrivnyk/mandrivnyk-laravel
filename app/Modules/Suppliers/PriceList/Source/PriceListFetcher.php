@@ -71,7 +71,7 @@ class PriceListFetcher
     {
         $result = ['ok' => false, 'reason' => '', 'message' => '', 'name' => '', 'size' => 0, 'sheets' => []];
         if ($supplier->source_type === StockSyncSource::Upload && SavedPriceFile::get($supplier) === null) {
-            $result['message'] = 'Джерело — завантаження файлу руками, і збереженого файлу ще немає.';
+            $result['message'] = __('Джерело — завантаження файлу руками, і збереженого файлу ще немає.');
             $result['reason'] = FetchReason::NoSavedUpload->value;
 
             return $result;
@@ -84,10 +84,10 @@ class PriceListFetcher
             $result['size'] = $file->size();
             $result['sheets'] = SheetReader::open($file->path)->sheetNames();
             $result['ok'] = true;
-            $result['message'] = 'Файл прочитано.';
+            $result['message'] = __('Файл прочитано.');
         } catch (FetchFailure $failure) {
             $result['reason'] = $failure->reason->value;
-            $result['message'] = $failure->getMessage();
+            $result['message'] = $failure->translated();
         } catch (Throwable $other) {
             // A reader's own complaint (a damaged archive, no workbook.xml): the file arrived, so this
             // is not a fetch reason, and the sentence is the reader's.

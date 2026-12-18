@@ -2,6 +2,7 @@
 
 namespace App\Modules\Rental\Exceptions;
 
+use App\Support\PanelMessage;
 use DomainException;
 
 /**
@@ -10,6 +11,8 @@ use DomainException;
  */
 final class DepositRefused extends DomainException
 {
+    use PanelMessage;
+
     public static function importedOrder(): self
     {
         return new self('Заставу перенесеного замовлення тут не беруть і не повертають. Це копія зі старої адмінки, яка до перемикання лишається системою обліку (ADR 0029).');
@@ -57,7 +60,7 @@ final class DepositRefused extends DomainException
 
     public static function reasonTooLong(int $max): self
     {
-        return new self("Причина довша за {$max} знаків.");
+        return new self('Причина довша за :max знаків.', ['max' => $max]);
     }
 
     public static function unitMissing(): self
@@ -73,7 +76,7 @@ final class DepositRefused extends DomainException
     /** P-270: the second taking on one order is refused, and the refusal says what is already there. */
     public static function alreadyTaken(string $what): self
     {
-        return new self("За цим замовленням уже взято: {$what}. Другий раз заставу на те саме замовлення не беруть; зайве закрийте поверненням чи утриманням.");
+        return new self('За цим замовленням уже взято: :what. Другий раз заставу на те саме замовлення не беруть; зайве закрийте поверненням чи утриманням.', ['what' => $what]);
     }
 
     public static function nothingHeld(): self

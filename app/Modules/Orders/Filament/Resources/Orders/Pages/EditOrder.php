@@ -72,7 +72,7 @@ class EditOrder extends EditRecord
 
         if ($order->legacy_id !== null) {
             Notification::make()->title(__('Перенесене замовлення не редагується'))
-                ->body(ImportedOrderIsReadOnly::forEdit()->getMessage())->danger()->persistent()->send();
+                ->body(ImportedOrderIsReadOnly::forEdit()->translated())->danger()->persistent()->send();
 
             throw new HttpResponseException(redirect()->to(OrderResource::getUrl('view', ['record' => $order])));
         }
@@ -92,7 +92,7 @@ class EditOrder extends EditRecord
                 Radio::make('client_mode')
                     ->label(fn () => __('Клієнт'))
                     ->options(fn (?Order $record): array => self::clientModes($record))
-                    ->helperText(fn (?Order $record): ?string => $record !== null && self::clientIsImported($record) ? OrderEditRefused::importedClient()->getMessage() : null)
+                    ->helperText(fn (?Order $record): ?string => $record !== null && self::clientIsImported($record) ? OrderEditRefused::importedClient()->translated() : null)
                     ->default('keep')
                     ->live()
                     ->required(),
@@ -297,7 +297,7 @@ class EditOrder extends EditRecord
                 ),
             );
         } catch (OrderLineRefused|OrderEditRefused|ImportedOrderIsReadOnly $e) {
-            Notification::make()->title(__('Замовлення не збережено'))->body($e->getMessage())->danger()->persistent()->send();
+            Notification::make()->title(__('Замовлення не збережено'))->body(OrderEditRefused::shown($e))->danger()->persistent()->send();
 
             throw new Halt;
         }

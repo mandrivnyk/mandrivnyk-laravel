@@ -12,6 +12,6 @@ class EditOrderStatusLabel extends EditRecord
 
     public function getSubheading(): string
     {
-        return OrderStatusesAreFixed::MESSAGE;
+        return OrderStatusesAreFixed::translated();
     }
 }

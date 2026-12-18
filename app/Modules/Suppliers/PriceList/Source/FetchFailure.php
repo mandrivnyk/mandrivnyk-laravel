@@ -15,4 +15,10 @@ class FetchFailure extends PriceListException
     {
         parent::__construct(trim($reason->sentence().' '.$detail));
     }
+
+    /** P-680: what the panel says: the reason in its language, the detail (a path, a status code) as it is. */
+    public function translated(): string
+    {
+        return trim($this->reason->translated().' '.$this->detail);
+    }
 }

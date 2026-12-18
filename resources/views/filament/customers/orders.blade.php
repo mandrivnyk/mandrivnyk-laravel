@@ -10,11 +10,11 @@
 @endphp
 
 @if ($client->orders->isEmpty())
-    <p class="fi-clients-muted">Замовлень немає.</p>
+    <p class="fi-clients-muted">{{ __('Замовлень немає.') }}</p>
 @else
     <table class="fi-clients-table adm-rows">
         <thead>
-            <tr><th>№</th><th>Сайт</th><th>Дата</th><th>Статус</th><th class="fi-clients-num">Сума</th></tr>
+            <tr><th>№</th><th>{{ __('Сайт') }}</th><th>{{ __('Дата') }}</th><th>{{ __('Статус') }}</th><th class="fi-clients-num">{{ __('Сума') }}</th></tr>
         </thead>
         <tbody>
             @foreach ($client->orders as $order)

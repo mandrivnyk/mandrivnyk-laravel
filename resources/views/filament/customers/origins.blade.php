@@ -7,10 +7,10 @@
 @endphp
 
 @if ($client->legacyLinks->isEmpty())
-    <p class="fi-clients-muted">Походження не записано.</p>
+    <p class="fi-clients-muted">{{ __('Походження не записано.') }}</p>
 @else
     <p class="fi-clients-origins">{{ P::origins($client->legacyLinks) }}</p>
     @if ($client->legacyLinks->count() > 1)
-        <p class="fi-clients-muted">Склеєно з кількох контактів легасі.</p>
+        <p class="fi-clients-muted">{{ __('Склеєно з кількох контактів легасі.') }}</p>
     @endif
 @endif

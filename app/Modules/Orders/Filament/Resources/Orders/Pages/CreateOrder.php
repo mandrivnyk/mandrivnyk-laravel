@@ -47,7 +47,7 @@ class CreateOrder extends CreateRecord
                 OrderChannel::tryFrom((string) ($data['channel'] ?? '')),
             );
         } catch (OrderLineRefused|OrderEditRefused $e) {
-            Notification::make()->title(__('Замовлення не збережено'))->body($e->getMessage())->danger()->persistent()->send();
+            Notification::make()->title(__('Замовлення не збережено'))->body(OrderEditRefused::shown($e))->danger()->persistent()->send();
 
             throw new Halt;
         }

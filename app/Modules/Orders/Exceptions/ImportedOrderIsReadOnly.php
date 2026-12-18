@@ -11,6 +11,20 @@ use DomainException;
  */
 final class ImportedOrderIsReadOnly extends DomainException
 {
+    /**
+     * P-680: the message stays Ukrainian whatever the locale is (tests and the order journal read it); a screen of
+     * the panel says {@see self::translated()}.
+     */
+    private function __construct(private readonly string $key)
+    {
+        parent::__construct(__($key, [], 'uk'));
+    }
+
+    public function translated(): string
+    {
+        return __($this->key);
+    }
+
     public static function make(): self
     {
         return new self(

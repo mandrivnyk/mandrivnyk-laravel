@@ -71,7 +71,7 @@
             wire:click="resetCategory"
             class="adm-rental-catalogue-tree__reset {{ $selectedCategoryId === null ? 'adm-rental-catalogue-tree__reset--active' : '' }}"
         >
-            Усі товари
+            {{ __('Усі товари') }}
         </button>
 
         {{-- docs/tasks/P-11-catalogue-polish.md item 4 / ADR 0019 (uточнення
@@ -79,7 +79,7 @@
              this screen, so it takes Filament's own `fi-checkbox-input`. --}}
         <label class="adm-rental-catalogue-tree__toggle-descendants">
             <input type="checkbox" wire:model.live="includeDescendants" class="fi-checkbox-input adm-rental-catalogue-tree__checkbox" />
-            включно з підкатегоріями
+            {{ __('включно з підкатегоріями') }}
         </label>
     </div>
 
@@ -89,11 +89,9 @@
          tree itself down by six lines of text. The counters also carry this
          text (shortened) as a `title` tooltip — see tree-node.blade.php. --}}
     <details class="adm-rental-catalogue-tree__legend">
-        <summary class="adm-rental-catalogue-tree__legend-summary">Про лічильники</summary>
+        <summary class="adm-rental-catalogue-tree__legend-summary">{{ __('Про лічильники') }}</summary>
         <p class="adm-rental-catalogue-tree__legend-body">
-            Лічильники — «власних» / «з підкатегоріями» — рахують різні товари, не суму зв'язків:
-            те саме дерево в старій адмінці Webasyst показувало більше, бо додавало товар стільки
-            разів, у скількох категоріях піддерева він лежить.
+            {{ __('Лічильники — «власних» / «з підкатегоріями» — рахують різні товари, не суму зв\'язків: те саме дерево в старій адмінці Webasyst показувало більше, бо додавало товар стільки разів, у скількох категоріях піддерева він лежить.') }}
         </p>
     </details>
 

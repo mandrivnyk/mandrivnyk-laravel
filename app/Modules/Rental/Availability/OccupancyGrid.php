@@ -186,7 +186,7 @@ final class OccupancyGrid
             usort($group['models'], fn (array $a, array $b) => [$a['board_sort'] ?? PHP_INT_MAX, mb_strtolower($a['name']), $a['product_id']] <=> [$b['board_sort'] ?? PHP_INT_MAX, mb_strtolower($b['name']), $b['product_id']]);
             $result[] = [
                 'category_id' => $catId === 0 ? null : $catId,
-                'name' => $catId === 0 ? 'Без категорії' : ($categoryNames[$catId] ?? "#{$catId}"),
+                'name' => $catId === 0 ? __('Без категорії') : ($categoryNames[$catId] ?? "#{$catId}"),
                 'sort' => $catId === 0 ? PHP_INT_MAX : (int) ($order[$catId] ?? 0),
                 'models' => $group['models'],
             ];
@@ -222,7 +222,7 @@ final class OccupancyGrid
             }
         }
         $tabs = array_values($tabs);
-        $tabs[] = ['key' => self::OTHER, 'name' => 'Все інше', 'declared' => false];
+        $tabs[] = ['key' => self::OTHER, 'name' => __('Все інше'), 'declared' => false];
 
         return [$tabs, $tabOf];
     }
@@ -326,7 +326,7 @@ final class OccupancyGrid
             $busy = $busy || $cells !== [];
             $columns[] = [
                 'named' => false, 'seat' => $seat + 1, 'unit_id' => null, 'inventory_no' => null,
-                'status' => 'seat', 'muted' => false, 'reason' => 'Безіменне місце '.($seat + 1).': річ не обліковується поштучно', 'cells' => $cells,
+                'status' => 'seat', 'muted' => false, 'reason' => __('Безіменне місце :n: річ не обліковується поштучно', ['n' => $seat + 1]), 'cells' => $cells,
             ];
         }
 
@@ -343,11 +343,11 @@ final class OccupancyGrid
                         continue;
                     }
                     if (isset($cells[$date])) {
-                        $cells[$date]['title'] .= '; також: '.$reason;
+                        $cells[$date]['title'] .= '; '.__('також').': '.$reason;
                     } else {
                         $cells[$date] = [
                             'kind' => 'state', 'state' => $state->value, 'word' => $state->short(),
-                            'title' => $unit->inventory_no.': '.$reason.' (з '.$paintedFrom.')',
+                            'title' => $unit->inventory_no.': '.$reason.' ('.__('з').' '.$paintedFrom.')',
                         ];
                     }
                 }
@@ -391,10 +391,10 @@ final class OccupancyGrid
             'board_sort' => $product?->board_sort === null ? null : (int) $product->board_sort,
             'units' => $available,
             'mode' => $tracked ? 'tracked' : 'counted',
-            'lane_label' => $tracked ? 'не призн.' : ($capacity === null ? 'невідомо' : 'понад'),
+            'lane_label' => $tracked ? __('не призн.') : ($capacity === null ? __('невідомо') : __('понад')),
             'lane_title' => $tracked
-                ? 'Бронювання, під які ще не видано жодної речі'
-                : ($capacity === null ? 'Кількість моделі невідома: усі бронювання тут, бо місць немає' : 'Бронювання понад місткість моделі: безіменних місць на них не вистачило'),
+                ? __('Бронювання, під які ще не видано жодної речі')
+                : ($capacity === null ? __('Кількість моделі невідома: усі бронювання тут, бо місць немає') : __('Бронювання понад місткість моделі: безіменних місць на них не вистачило')),
             'columns' => $columns,
             'lane' => $laneCells,
             'busy' => $busy,
@@ -445,7 +445,7 @@ final class OccupancyGrid
                     'start' => $date === $first,
                     'end' => $date === $last,
                     'pinned' => $pinned[$b->id] ?? false,
-                    'title' => (($pinned[$b->id] ?? false) ? 'Закріплено, ще не видано: ' : '')."Бронь #{$b->id}, {$b->status->value}, {$first} – {$last}",
+                    'title' => (($pinned[$b->id] ?? false) ? __('Закріплено, ще не видано').': ' : '').__('Бронь #:id', ['id' => $b->id]).", {$b->status->value}, {$first} – {$last}",
                 ];
             }
         }
@@ -468,17 +468,17 @@ final class OccupancyGrid
             $out = $road->cause === OccupancyCause::TransitOut;
             $first = $road->actual_from->toDateString();
             $last = $road->actual_to?->toDateString();
-            $text = $inventoryNo.': '.($out ? 'відправлено клієнту Новою Поштою' : 'повертається від клієнта Новою Поштою').' (з '.$first
-                .($last === null ? ', прибуття не підтверджене)' : ', прибуло '.$last.')');
+            $text = $inventoryNo.': '.($out ? __('відправлено клієнту Новою Поштою') : __('повертається від клієнта Новою Поштою')).' ('.__('з').' '.$first
+                .($last === null ? ', '.__('прибуття не підтверджене').')' : ', '.__('прибуло').' '.$last.')');
             foreach ($dates as $date) {
                 if ($date < $first || ($last !== null && $date > $last)) {
                     continue;
                 }
                 if (isset($cells[$date])) {
-                    $cells[$date]['title'] .= '; також: '.($out ? 'у дорозі до клієнта' : 'у дорозі від клієнта');
+                    $cells[$date]['title'] .= '; '.__('також').': '.($out ? __('у дорозі до клієнта') : __('у дорозі від клієнта'));
                 } else {
                     $cells[$date] = [
-                        'kind' => 'transit', 'transit' => $road->cause->value, 'word' => $out ? 'ВІДПР' : 'НАЗАД',
+                        'kind' => 'transit', 'transit' => $road->cause->value, 'word' => $out ? __('ВІДПР') : __('НАЗАД'),
                         'title' => $text, 'open' => $last === null,
                     ];
                 }

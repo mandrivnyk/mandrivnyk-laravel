@@ -21,7 +21,7 @@
     order, so another order brings a new element and the open state does not follow the reader to it.
 --}}
 <div class="fi-orders-groups" x-data="{ info: false }" wire:key="order-items-{{ $orderId ?? 'none' }}">
-    @foreach (['rental' => 'Оренда', 'sale' => 'Продаж'] as $key => $title)
+    @foreach (['rental' => __('Оренда'), 'sale' => __('Продаж')] as $key => $title)
         @php
             $items = $groups[$key] ?? collect();
             $cols = OrderItemColumn::forGroup($columns, $key === 'rental');
@@ -37,7 +37,7 @@
             <h3 class="fi-orders-group-title">{{ $title }} <span class="fi-orders-muted">({{ $items->count() }})</span>@if ($sharedTerm !== null) <span data-group-term>· {{ \App\Modules\Rental\ShopTime::span($sharedTerm[0], $sharedTerm[1], null, false) }}</span>@endif</h3>
 
             @if ($items->isEmpty())
-                <p class="fi-orders-muted">Позицій немає.</p>
+                <p class="fi-orders-muted">{{ __('Позицій немає.') }}</p>
             @else
                 @php
                     // P-285: the head carries the year only when ONE year is every date of this table (and the owner chose it so).
@@ -63,7 +63,7 @@
                             <th class="fi-orders-num adm-ord-numhead">№</th>
                             <th class="fi-orders-thumb-head"></th>
                             @foreach ($cols as $col)
-                                {!! $col->numeric() ? '<th class="fi-orders-num">' : ($col->value === 'name' ? '<th class="adm-ord-name">' : '<th>') !!}{!! $reorderable ? '<span class="adm-ord-colgrip" aria-hidden="true"></span>' : '' !!}{{ $col->title() }}{{ $col->value === 'term' && $headYear !== null ? ', '.$headYear : '' }}</th>
+                                {!! $col->numeric() ? '<th class="fi-orders-num">' : ($col->value === 'name' ? '<th class="adm-ord-name">' : '<th>') !!}{!! $reorderable ? '<span class="adm-ord-colgrip" aria-hidden="true"></span>' : '' !!}{{ __($col->title()) }}{{ $col->value === 'term' && $headYear !== null ? ', '.$headYear : '' }}</th>
                             @endforeach
                         </tr>
                     </thead>
@@ -109,7 +109,7 @@
                                                 @elseif (! filled($item->name_snapshot) || P::nameDiffers($item))
                                                     {{-- P-71: shown only when it differs from the snapshot; equal names say nothing twice. No "changed" mark (P-69 decision). --}}
                                                     <div class="fi-orders-current">
-                                                        <span class="fi-orders-current-label">Актуальна назва:</span> {{ $current }}
+                                                        <span class="fi-orders-current-label">{{ __('Актуальна назва:') }}</span> {{ $current }}
                                                     </div>
                                                 @endif
                                                 {{-- P-543, widened by P-573: the variant CHOSEN on the line (the line's role, not the variant's state) and what is left for the dates. The word comes with the fact - this view neither names the roles nor picks between them. --}}
@@ -143,7 +143,7 @@
                                             <td @if ($termClass !== '') class="{{ $termClass }}" @endif><span class="adm-ord-term-dates">{{ \App\Modules\Rental\ShopTime::span($booking->date_from, $booking->date_to, null, $headYear !== null) }}</span> <span class="fi-orders-muted adm-ord-term-days{{ $daysPlace === 'inline' ? '' : ' adm-ord-term-days--under' }}">({{ P::days((int) $booking->billed_days) }})</span></td>
                                             @break
                                         @case('weekend')
-                                            <td>{{ $booking->is_weekend ? 'так' : 'ні' }}</td>
+                                            <td>{{ $booking->is_weekend ? __('так') : __('ні') }}</td>
                                             @break
                                         @case('prepay')
                                             <td class="fi-orders-num fi-orders-prepay">
@@ -164,7 +164,7 @@
                                             </td>
                                             @break
                                         @default
-                                            <td colspan="{{ $cell['span'] }}"><span class="fi-orders-muted">бронювання немає</span></td>
+                                            <td colspan="{{ $cell['span'] }}"><span class="fi-orders-muted">{{ __('бронювання немає') }}</span></td>
                                     @endswitch
                                 @endforeach
                             </tr>
@@ -180,7 +180,7 @@
                                 @foreach ($cols as $col)
                                     @switch($col->value)
                                         @case('name')
-                                            <td class="adm-ord-name">Разом</td>
+                                            <td class="adm-ord-name">{{ __('Разом') }}</td>
                                             @break
                                         @case('quantity')
                                             <td class="fi-orders-num" data-total="quantity">{{ $total['quantity'] }}</td>
@@ -204,7 +204,7 @@
                                                 @else
                                                     {{ $total['prepay'] }}
                                                     @if ($total['prepay_state'] === 'partial')
-                                                        <span class="fi-orders-muted">({{ $total['prepay_missing'] }} без суми)</span>
+                                                        <span class="fi-orders-muted">({{ __(':n без суми', ['n' => $total['prepay_missing']]) }})</span>
                                                     @endif
                                                 @endif
                                             </td>
@@ -216,7 +216,7 @@
                                                 @else
                                                     {{ $total['deposit'] }}
                                                     @if ($total['deposit_state'] === 'partial')
-                                                        <span class="fi-orders-muted">({{ $total['deposit_missing'] }} без застави)</span>
+                                                        <span class="fi-orders-muted">({{ __(':n без застави', ['n' => $total['deposit_missing']]) }})</span>
                                                     @endif
                                                 @endif
                                             </td>
@@ -229,10 +229,10 @@
                 </table>
                 @if ($key === 'rental')
                     <div class="adm-ord-info">
-                        <button type="button" class="adm-ord-info__link" data-order-items-info x-on:click="info = ! info" aria-expanded="false" x-bind:aria-expanded="info.toString()">Інфо</button>
+                        <button type="button" class="adm-ord-info__link" data-order-items-info x-on:click="info = ! info" aria-expanded="false" x-bind:aria-expanded="info.toString()">{{ __('Інфо') }}</button>
                         <div class="adm-ord-info__panel" data-order-items-info-panel x-show="info" x-cloak>
                             <p class="fi-orders-muted fi-orders-note-prepay">{{ __(P::PREPAYMENT_NOTE) }}</p>
-                            <p class="fi-orders-muted">Застава «невідомо»: {{ __(P::DEPOSIT_UNKNOWN_HINT) }}</p>
+                            <p class="fi-orders-muted">{{ __('Застава «невідомо»:') }} {{ __(P::DEPOSIT_UNKNOWN_HINT) }}</p>
                         </div>
                     </div>
                 @endif

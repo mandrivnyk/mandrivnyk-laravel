@@ -22,7 +22,7 @@ class AccessEventsSource implements JournalSource
 
     public function tab(): string
     {
-        return 'Доступ';
+        return __('Доступ');
     }
 
     public function model(): string
@@ -43,11 +43,11 @@ class AccessEventsSource implements JournalSource
     public function kinds(): array
     {
         return [
-            AccessEventType::RoleCreated->value => 'Роль створено',
-            AccessEventType::RoleUpdated->value => 'Роль змінено',
-            AccessEventType::RoleDeleted->value => 'Роль видалено',
-            AccessEventType::Granted->value => 'Доступ надано',
-            AccessEventType::Revoked->value => 'Доступ відкликано',
+            AccessEventType::RoleCreated->value => __('Роль створено'),
+            AccessEventType::RoleUpdated->value => __('Роль змінено'),
+            AccessEventType::RoleDeleted->value => __('Роль видалено'),
+            AccessEventType::Granted->value => __('Доступ надано'),
+            AccessEventType::Revoked->value => __('Доступ відкликано'),
         ];
     }
 
@@ -66,11 +66,11 @@ class AccessEventsSource implements JournalSource
         foreach ($events as $event) {
             if ($event->role_code !== null) {
                 $role = $roles[$event->role_code] ?? null;
-                $subject = $role === null ? "Роль «{$event->role_code}» (вже видалена)" : "Роль «{$role->name}»";
+                $subject = $role === null ? __('Роль «:name» (вже видалена)', ['name' => $event->role_code]) : __('Роль «:name»', ['name' => $role->name]);
                 $url = $role === null ? null : RoleResource::getUrl('edit', ['record' => $role->code]);
             } else {
                 $user = $users[$event->user_id] ?? null;
-                $subject = 'Користувач '.($user?->name ?? 'вже видалений');
+                $subject = __('Користувач :name', ['name' => $user?->name ?? __('вже видалений')]);
                 $url = UserResource::getUrl('index');
             }
 

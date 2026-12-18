@@ -13,7 +13,7 @@
         @endif
     </p>
 
-    <h4>Бренди профілю</h4>
+    <h4>{{ __('Бренди профілю') }}</h4>
     @if (count($brands))
         <ul>
             @foreach ($brands as $brand)
@@ -21,14 +21,14 @@
             @endforeach
         </ul>
     @else
-        <p><em>брендів не додано</em></p>
+        <p><em>{{ __('брендів не додано') }}</em></p>
     @endif
 
-    <h4>Загальні правила профілю</h4>
-    <p>Синоніми кольорів: @if ($aliases !== '') {{ $aliases }} @else <em>не задано</em> @endif</p>
-    <p>Режим сторони L/R: <strong>{{ $sideLabel }}</strong></p>
+    <h4>{{ __('Загальні правила профілю') }}</h4>
+    <p>{{ __('Синоніми кольорів:') }} @if ($aliases !== '') {{ $aliases }} @else <em>{{ __('не задано') }}</em> @endif</p>
+    <p>{{ __('Режим сторони L/R:') }} <strong>{{ $sideLabel }}</strong></p>
 
-    <h4>Перевизначення по бренду</h4>
+    <h4>{{ __('Перевизначення по бренду') }}</h4>
     @if (count($overrides))
         <ul>
             @foreach ($overrides as $override)
@@ -36,6 +36,6 @@
             @endforeach
         </ul>
     @else
-        <p><em>перевизначень по бренду немає</em></p>
+        <p><em>{{ __('перевизначень по бренду немає') }}</em></p>
     @endif
 </div>
