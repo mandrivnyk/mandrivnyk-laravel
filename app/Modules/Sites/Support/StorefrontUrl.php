@@ -51,6 +51,23 @@ final class StorefrontUrl
     }
 
     /**
+     * P-677: the same page in the languages given - what a record is advertised in
+     * ({@see ContentLocale::advertisedIn()}).
+     *
+     * @param  list<string>  $locales
+     * @return array<string, string>
+     */
+    public static function inLocales(array $locales, string $tail = ''): array
+    {
+        $paths = [];
+        foreach ($locales as $locale) {
+            $paths[$locale] = self::path($locale, $tail);
+        }
+
+        return $paths;
+    }
+
+    /**
      * P-676: every language with pages of ITS OWN - which after that card is not every served
      * language. de and en answer, and are not listed here: this is what hreflang, the language
      * switcher and the sitemap are built from, and a borrowing language advertised as a German

@@ -21,10 +21,17 @@ abstract class StorefrontController extends Controller
      * @param  array<string, mixed>  $data
      * @param  string  $suffix  appended to every address of the page - the canonical, the hreflang set
      *                          and the language switch alike (P-305: `?page=2` on a category page)
+     * @param  list<string>|null  $locales  P-677: the languages this page is advertised in; null = those with pages of their own
      */
-    protected function page(Request $request, string $view, string $tail, array $data, string $suffix = ''): Response
+    protected function page(Request $request, string $view, string $tail, array $data, string $suffix = '', ?array $locales = null): Response
     {
-        $paths = array_map(static fn (string $path) => $path.$suffix, StorefrontUrl::inEveryLocale($tail));
+        // P-677: `$locales` is what THIS page is advertised in - a catalogue record hands over its
+        // own set, which holds de or en when there is a real translation. A page that belongs to no
+        // record (the home page, the cart, the search) takes the languages with pages of their own.
+        $paths = array_map(
+            static fn (string $path) => $path.$suffix,
+            $locales === null ? StorefrontUrl::inEveryLocale($tail) : StorefrontUrl::inLocales($locales, $tail),
+        );
 
         return $this->pageAt($request, $view, $paths, $data);
     }
@@ -50,8 +57,10 @@ abstract class StorefrontController extends Controller
         // canonical is the page in the language it actually serves, the default one. This is the
         // «canonical на uk» the card of P-677 expects to inherit; P-677 may change what these pages
         // say to an index, and nothing else here depends on the choice.
-        $canonicalOf = ContentLocale::borrows($locale) ? ContentLocale::default() : $locale;
-        $canonical = $paths[$canonicalOf] ?? $paths[$locale] ?? reset($paths);
+        // P-677: a page advertised in this language is its own canonical; one that is only borrowing
+        // the default language's words points at the page those words belong to, so the two addresses
+        // are not offered to an index as two pages.
+        $canonical = $paths[$locale] ?? $paths[ContentLocale::default()] ?? reset($paths);
 
         return response()->view($view, $data + [
             'socialImage' => SocialCard::imageUrl($picture, $root),

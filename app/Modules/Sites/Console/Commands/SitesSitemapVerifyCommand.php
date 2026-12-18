@@ -3,6 +3,7 @@
 namespace App\Modules\Sites\Console\Commands;
 
 use App\Modules\Seo\Baseline\Snapshot;
+use App\Modules\Sites\Support\ContentLocale;
 use Illuminate\Console\Command;
 use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Http\Request;
@@ -16,6 +17,10 @@ use Illuminate\Http\Request;
  * - the addresses are exactly the 200 pages of the snapshot (not its 301s and not the probe that answers 404):
  *   a record the snapshot lacks, or a page of the snapshot the sitemap lacks, is named and fails;
  * - the `hreflang` set of each record equals the one the snapshot recorded for that page.
+ *
+ * P-677: the snapshot is of a TWO-language site. Addresses under a prefix added after it (de, en) are
+ * counted and named apart - they are the new work, not drift - and the languages it never saw are left
+ * out of every hreflang comparison. What the command still holds still is uk and ru, exactly as before.
  *
  * Reads the database the application is configured with and writes nothing. Exits non-zero on any of these.
  */
@@ -102,8 +107,33 @@ class SitesSitemapVerifyCommand extends Command
         }
         $this->line('pages of the snapshot: '.count($snapshot->pages).'; 200: '.count($expected)." (not a 200 page, so not in the sitemap: {$others})");
 
-        $missing = array_values(array_diff($expected, $ours));
-        $extra = array_values(array_diff($ours, $expected));
+        // P-677: the snapshot was taken of a two-language site, so an address under a prefix it never
+        // had cannot be «missing» from it or «extra» in us - it is the new work itself. Those are
+        // counted and named, and compared against nothing; the uk and ru addresses, which are what
+        // this command exists to hold still, are compared exactly as before.
+        $newLanguages = array_values(array_filter(
+            ContentLocale::served(),
+            static fn (string $locale) => ContentLocale::borrows($locale),
+        ));
+        $isNew = static function (string $path) use ($newLanguages): bool {
+            foreach ($newLanguages as $locale) {
+                $prefix = (string) config("sites.locales.{$locale}");
+                if ($prefix !== '' && str_starts_with($path, '/'.$prefix.'/')) {
+                    return true;
+                }
+            }
+
+            return false;
+        };
+        $ofNewLanguages = array_values(array_filter($ours, $isNew));
+        $oursOld = array_values(array_filter($ours, static fn (string $path) => ! $isNew($path)));
+        $this->line('addresses of the languages added after the snapshot ('.implode(', ', $newLanguages).'): '.count($ofNewLanguages).' - they are translated pages, not drift');
+        foreach ($ofNewLanguages as $path) {
+            $this->line("  NEW LANGUAGE {$path}");
+        }
+
+        $missing = array_values(array_diff($expected, $oursOld));
+        $extra = array_values(array_diff($oursOld, $expected));
         $this->line('in the snapshot and not in the sitemap: '.count($missing).'; in the sitemap and not in the snapshot: '.count($extra));
         foreach ($missing as $path) {
             $this->line("  MISSING {$path}");
@@ -117,8 +147,10 @@ class SitesSitemapVerifyCommand extends Command
         $differ = [];
         foreach ($ours as $path) {
             $sets[$path] === [] ? $bare++ : $withSet++;
-            if (isset($hreflang[$path])) {
-                $a = $sets[$path];
+            // A record the snapshot knows may now carry a de or en alternate it could not have had;
+            // such a set is compared without the languages the snapshot never saw.
+            if (isset($hreflang[$path]) && ! $isNew($path)) {
+                $a = array_diff_key($sets[$path], array_flip($newLanguages));
                 $b = $hreflang[$path];
                 ksort($a);
                 ksort($b);

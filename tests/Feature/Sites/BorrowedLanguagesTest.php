@@ -152,4 +152,90 @@ class BorrowedLanguagesTest extends TestCase
         // The borrowing language does take it - that is the owner's decision of 18.12.
         $this->get($this->at('/de/product/texts/'))->assertOk()->assertSee('Опис українською', false);
     }
+
+    public function test_a_product_with_a_real_german_name_is_advertised_in_german_and_canonicalises_itself(): void
+    {
+        $product = $this->sellable('echt-deutsch');
+        $product->translations()->create(['locale' => 'de', 'name' => 'Zelt Alfa']);
+
+        $body = $this->get($this->at('/de/product/echt-deutsch/'))->assertOk()->getContent();
+        $host = 'http://'.config('sites.prokat.host');
+
+        // P-677: this IS a German page now - it has German words of its own - so it says so and is
+        // its own canonical. The three it stands beside are unchanged.
+        $this->assertStringContainsString('hreflang="de" href="'.$host.'/de/product/echt-deutsch/"', $body);
+        $this->assertStringContainsString('hreflang="uk" href="'.$host.'/product/echt-deutsch/"', $body);
+        $this->assertStringContainsString('hreflang="ru" href="'.$host.'/ru/product/echt-deutsch/"', $body);
+        $this->assertStringNotContainsString('hreflang="en"', $body, 'and English is still only borrowing');
+        $this->assertStringContainsString('hreflang="x-default" href="'.$host.'/product/echt-deutsch/"', $body);
+        $this->assertStringContainsString('<link rel="canonical" href="'.$host.'/de/product/echt-deutsch/"', $body);
+    }
+
+    public function test_the_ukrainian_page_of_a_translated_product_names_the_german_one_too(): void
+    {
+        $product = $this->sellable('both-ways');
+        $product->translations()->create(['locale' => 'de', 'name' => 'Zelt']);
+
+        $body = $this->get($this->at('/product/both-ways/'))->assertOk()->getContent();
+
+        $this->assertStringContainsString('hreflang="de"', $body, 'the set is the page\'s, not the prefix\'s');
+        $this->assertStringContainsString('<link rel="canonical" href="http://'.config('sites.prokat.host').'/product/both-ways/"', $body);
+    }
+
+    public function test_an_empty_german_name_advertises_nothing(): void
+    {
+        $product = $this->sellable('blank-de');
+        $product->translations()->create(['locale' => 'de', 'name' => '   ']);
+
+        $body = $this->get($this->at('/de/product/blank-de/'))->assertOk()->getContent();
+
+        // A blank name is the same gap as no row - LanguageReadiness counts it so, and the index
+        // must not be told there is a German page where there are no German words.
+        $this->assertStringNotContainsString('hreflang="de"', $body);
+        $this->assertStringContainsString('<link rel="canonical" href="http://'.config('sites.prokat.host').'/product/blank-de/"', $body);
+    }
+
+    public function test_the_sitemap_holds_the_translated_german_address_and_no_other(): void
+    {
+        $translated = $this->sellable('in-german');
+        $translated->translations()->create(['locale' => 'de', 'name' => 'Zelt']);
+        $this->sellable('not-in-german');
+
+        $xml = $this->get($this->at('/sitemap.xml'))->assertOk()->getContent();
+
+        $this->assertStringContainsString('<loc>http://'.config('sites.prokat.host').'/de/product/in-german/</loc>', $xml);
+        $this->assertStringNotContainsString('/de/product/not-in-german/', $xml);
+        $this->assertStringNotContainsString('/en/product/', $xml, 'nothing is translated into English yet');
+    }
+
+    public function test_a_category_is_advertised_in_the_languages_it_is_really_translated_into(): void
+    {
+        $category = $this->category('zelte');
+        $category->translations()->create(['locale' => 'de', 'name' => 'Zelte']);
+
+        $body = $this->get($this->at('/de/category/zelte/'))->assertOk()->getContent();
+        $xml = $this->get($this->at('/sitemap.xml'))->getContent();
+
+        $this->assertStringContainsString('hreflang="de" href="http://'.config('sites.prokat.host').'/de/category/zelte/"', $body);
+        $this->assertStringContainsString('/de/category/zelte/', $xml);
+    }
+
+    public function test_a_static_page_written_in_german_gets_its_own_address_and_the_borrowed_one_points_at_ukrainian(): void
+    {
+        $page = StaticPage::create(['is_published' => true]);
+        $page->translations()->create(['locale' => 'uk', 'slug' => 'pro-nas/', 'name' => 'Про нас', 'content' => '<p>Ми</p>']);
+        $page->translations()->create(['locale' => 'de', 'slug' => 'ueber-uns/', 'name' => 'Über uns', 'content' => '<p>Wir</p>']);
+
+        $german = $this->get($this->at('/de/ueber-uns/'))->assertOk();
+        $german->assertSee('Über uns');
+        $this->assertStringContainsString('hreflang="de" href="http://'.config('sites.prokat.host').'/de/ueber-uns/"', $german->getContent());
+
+        $xml = $this->get($this->at('/sitemap.xml'))->getContent();
+        $this->assertStringContainsString('/de/ueber-uns/', $xml);
+
+        // And a page with no German of its own stays out of the map under that prefix.
+        $other = StaticPage::create(['is_published' => true]);
+        $other->translations()->create(['locale' => 'uk', 'slug' => 'dostavka/', 'name' => 'Доставка', 'content' => '<p>Нова пошта</p>']);
+        $this->assertStringNotContainsString('/de/dostavka/', $this->get($this->at('/sitemap.xml'))->getContent());
+    }
 }

@@ -11,6 +11,7 @@ use App\Modules\Sites\Catalogue\ProductCards;
 use App\Modules\Sites\Catalogue\RentalPriceTable;
 use App\Modules\Sites\Seo\CatalogueJsonLd;
 use App\Modules\Sites\Seo\PageMeta;
+use App\Modules\Sites\Support\ContentLocale;
 use App\Modules\Sites\Support\PageLinks;
 use App\Modules\Sites\Support\SolarLinks;
 use App\Modules\Sites\Support\StorefrontUrl;
@@ -207,6 +208,6 @@ class CategoryController extends CatalogueRecordController
             'narrowedToNothing' => $narrowed && $products === [],
             'pageLinks' => PageLinks::for($pages, $page, StorefrontUrl::catalogue($locale, 'category', $record->slug), $request->query->all()),
             'noindex' => $rawQuery !== '' && preg_match('/^page=[2-9][0-9]*$/', $rawQuery) !== 1 ? 'noindex,follow' : false,
-        ], $page > 1 && ! $narrowed ? '?page='.$page : '');
+        ], $page > 1 && ! $narrowed ? '?page='.$page : '', ContentLocale::advertisedIn($record->translations));
     }
 }

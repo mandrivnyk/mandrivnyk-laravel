@@ -53,19 +53,22 @@ final class Sitemap
             $add($paths);
         }
 
-        foreach (self::visibleCategories() as $slug) {
-            $add(StorefrontUrl::inEveryLocale('category/'.$slug));
+        // P-677: a catalogue record is listed in the languages it is REALLY translated into - uk and
+        // ru always (the language guard keeps them so), de and en only where a name exists. An
+        // address that merely borrows Ukrainian words is not offered to an index as a page.
+        foreach (self::visibleCategories() as $category) {
+            $add(StorefrontUrl::inLocales(ContentLocale::advertisedIn($category->translations), 'category/'.$category->slug));
         }
 
-        foreach (CatalogueProduct::query()->where('is_published', true)->orderBy('id')->pluck('slug') as $slug) {
-            $add(StorefrontUrl::inEveryLocale('product/'.$slug));
+        foreach (CatalogueProduct::query()->where('is_published', true)->orderBy('id')->with('translations')->get() as $product) {
+            $add(StorefrontUrl::inLocales(ContentLocale::advertisedIn($product->translations), 'product/'.$product->slug));
         }
 
         foreach (StaticPage::query()->where('is_published', true)->orderBy('id')->with('translations')->get() as $page) {
             $paths = [];
-            foreach (ContentLocale::withOwnPages() as $locale) {
+            foreach (ContentLocale::served() as $locale) {
                 $own = $page->translations->firstWhere('locale', $locale);
-                if ($own !== null) {
+                if ($own !== null && trim((string) $own->name) !== '') {
                     $paths[$locale] = StorefrontUrl::path($locale, rtrim($own->slug, '/'));
                 }
             }
@@ -99,13 +102,16 @@ final class Sitemap
      * Slugs of the categories the storefront shows: the rule of CategoryController (active with every
      * ancestor active; the two closed ones answer 301 to their parent).
      *
-     * @return list<string>
+     * P-677: the rows themselves now, not their slugs - the sitemap needs each one's translations to
+     * know which languages it is a page in.
+     *
+     * @return list<CatalogueCategory>
      */
     private static function visibleCategories(): array
     {
-        $all = CatalogueCategory::query()->orderBy('id')->get(['id', 'parent_id', 'slug', 'is_active'])->keyBy('id');
+        $all = CatalogueCategory::query()->orderBy('id')->with('translations')->get()->keyBy('id');
         $closed = CategoryListing::closedSlugs();
-        $slugs = [];
+        $visibleOnes = [];
         foreach ($all as $category) {
             if (in_array($category->slug, $closed, true)) {
                 continue;
@@ -118,11 +124,11 @@ final class Sitemap
                 }
             }
             if ($visible) {
-                $slugs[] = $category->slug;
+                $visibleOnes[] = $category;
             }
         }
 
-        return $slugs;
+        return $visibleOnes;
     }
 
     /**

@@ -64,6 +64,35 @@ final class ContentLocale
     }
 
     /**
+     * P-677: the languages THIS page is advertised in - its hreflang set and its entries in the
+     * sitemap. Not a property of the site but of the record, which is the whole point of the card:
+     * `/de/product/alfa/` is a German page when there is a German name for it and a Ukrainian page
+     * wearing a German address when there is not, and an index must be told which.
+     *
+     * The languages with pages of their own are always in it. That is not an oversight: the guard
+     * `rental:catalogue:language-guard` fails on an ACTIVE record missing a name in one of them, so
+     * «always» and «where there is a real translation» are the same set there - and writing it this
+     * way keeps the 473 live addresses of uk and ru byte for byte, whatever the data does.
+     *
+     * @param  iterable<object>|null  $translations
+     * @return list<string>
+     */
+    public static function advertisedIn(?iterable $translations): array
+    {
+        $named = [];
+        foreach ($translations ?? [] as $row) {
+            if (trim((string) ($row->name ?? '')) !== '') {
+                $named[(string) ($row->locale ?? '')] = true;
+            }
+        }
+
+        return array_values(array_filter(
+            self::served(),
+            fn (string $locale) => ! self::borrows($locale) || isset($named[$locale]),
+        ));
+    }
+
+    /**
      * The translation row a page reads, for texts that must exist - a name, a title.
      *
      * The last resort (any row at all) is what the storefront already did before this card, spelled

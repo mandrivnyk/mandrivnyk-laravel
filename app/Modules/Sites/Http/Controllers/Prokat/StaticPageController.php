@@ -77,10 +77,13 @@ class StaticPageController extends StorefrontController
             );
         }
 
+        // P-677: the languages this page really exists in - every served one with a row of its own,
+        // including de and en when somebody has written them. The row found above may belong to the
+        // default language (the chain), and then this language is simply not among them.
         $paths = [];
-        foreach (ContentLocale::withOwnPages() as $other) {
-            $own = $other === $locale ? $translation : $translation->page->translations()->where('locale', $other)->first();
-            if ($own !== null) {
+        foreach (ContentLocale::served() as $other) {
+            $own = $other === $translation->locale ? $translation : $translation->page->translations()->where('locale', $other)->first();
+            if ($own !== null && trim((string) $own->name) !== '') {
                 $paths[$other] = StorefrontUrl::path($other, rtrim($own->slug, '/'));
             }
         }

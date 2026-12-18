@@ -16,6 +16,7 @@ use App\Modules\Sites\Catalogue\RentalVariants;
 use App\Modules\Sites\Catalogue\SaleOffers;
 use App\Modules\Sites\Seo\CatalogueJsonLd;
 use App\Modules\Sites\Seo\PageMeta;
+use App\Modules\Sites\Support\ContentLocale;
 use App\Modules\Sites\Support\GuestLists;
 use App\Modules\Sites\Support\RetiredHiddenProductAddresses;
 use App\Modules\Sites\Support\SocialCard;
@@ -165,7 +166,7 @@ class ProductController extends CatalogueRecordController
             'kit' => $page->kit(),
             'guide' => ProductGuide::for($category?->slug, $locale),
             'related' => $page->related(),
-        ]);
+        ], '', ContentLocale::advertisedIn($record->translations));
     }
 
     /**
