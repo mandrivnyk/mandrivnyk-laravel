@@ -740,6 +740,7 @@
 | P-684 | [Пошук у прогоні постачальника](P-684-stocksync-run-rows-search.md) | porter | review |
 | P-685 | [Денні числа завмерли](P-685-daily-numbers-stale.md) | porter | todo |
 | P-686 | [Характеристики Tramp у атрибути](P-686-tramp-write-attributes.md) | porter | todo |
+| P-687 | [Унікальний опис товару постачальника](P-687-supplier-product-unique-description.md) | основна сесія | todo |
 
 ## Порядок роботи
 
