@@ -13,8 +13,14 @@ final class EnrichedRow
     /**
      * @param  list<string>  $images  absolute http(s) urls, in the source's order, without repeats
      * @param  list<array{name: string, value: string}>  $attributes
+     * @param  ?string  $description  P-687: the offer's own `<description>`, raw - a REFERENCE for whoever writes
+     *                                our text, never a text to publish. `null` when the offer has none.
      */
-    public function __construct(public readonly array $images, public readonly array $attributes) {}
+    public function __construct(
+        public readonly array $images,
+        public readonly array $attributes,
+        public readonly ?string $description = null,
+    ) {}
 
     /** The window's lines about this row, HTML with every word escaped (the page does not count anything itself). */
     public function windowHtml(): string

@@ -95,10 +95,15 @@ class TrampEnricher implements SupplierEnricher
             }
         }
 
-        if ($images === [] && $attributes === []) {
-            throw new EnrichmentFailed('Офер «'.$code.'» є, але ні фото, ні характеристик у ньому немає.');
+        // P-687: the supplier's words, raw, as a reference. The CDATA is read as it stands; only the ends are trimmed.
+        // Read BEFORE the guard below, and counted by it: an offer carrying a description and nothing else is not
+        // «nothing found» - the description is the very thing a person needs to write ours from.
+        $description = trim((string) $offer->description);
+
+        if ($images === [] && $attributes === [] && $description === '') {
+            throw new EnrichmentFailed('Офер «'.$code.'» є, але ні фото, ні характеристик, ні опису в ньому немає.');
         }
 
-        return new EnrichedRow($images, $attributes);
+        return new EnrichedRow($images, $attributes, $description === '' ? null : $description);
     }
 }

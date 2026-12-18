@@ -222,7 +222,14 @@ class ViewStockSyncRun extends Page implements HasTable
                     return null;
                 }
 
-                $product = $maker->create($item, CatalogueCategory::findOrFail($data['categoryId']));
+                // P-687: the supplier's own description rides along as a reference, whatever the photo toggle says
+                // (the toggle is about photos); a source with no answer gives none.
+                $found = self::enrichment($item);
+                $product = $maker->create(
+                    $item,
+                    CatalogueCategory::findOrFail($data['categoryId']),
+                    $found instanceof EnrichedRow ? $found->description : null,
+                );
 
                 Notification::make()->title(__('Створено чернетку товару з рядка прайса'))->success()->send();
 

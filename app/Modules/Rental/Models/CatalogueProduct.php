@@ -75,7 +75,7 @@ use RuntimeException;
     'catalogue_category_id', 'catalogue_product_type_id', 'slug', 'short_name', 'video_url',
     'is_rentable', 'is_published',
     'min_rental_days', 'servicing_days', 'tracks_units', 'fleet_capacity', 'deposit_amount',
-    'main_variant_id', 'legacy_id',
+    'main_variant_id', 'supplier_description', 'legacy_id',
 ])]
 class CatalogueProduct extends Model
 {

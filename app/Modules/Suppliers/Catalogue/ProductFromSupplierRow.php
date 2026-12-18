@@ -110,9 +110,14 @@ class ProductFromSupplierRow
         return null;
     }
 
-    public function create(StockSyncItem $item, CatalogueCategory $category): CatalogueProduct
+    /**
+     * @param  ?string  $reference  P-687: the supplier's raw description (the enricher's). It goes into
+     *                              `supplier_description` ONLY - not into any translation's `description`,
+     *                              whole or in part: it is the supplier's word and the draft stays unpublished.
+     */
+    public function create(StockSyncItem $item, CatalogueCategory $category, ?string $reference = null): CatalogueProduct
     {
-        return DB::transaction(function () use ($item, $category): CatalogueProduct {
+        return DB::transaction(function () use ($item, $category, $reference): CatalogueProduct {
             $name = trim((string) $item->name);
             $key = $this->key($item);
 
@@ -125,6 +130,7 @@ class ProductFromSupplierRow
                 // the catalogue holds 0 (measured 16.12), so a draft starts there and the owner says
                 // otherwise in the form.
                 'servicing_days' => 0,
+                'supplier_description' => ($reference = trim((string) $reference)) === '' ? null : $reference,
             ]);
 
             // ADR 0016: the canonical category is a pivot row as well, and `CategoryMembership` is what

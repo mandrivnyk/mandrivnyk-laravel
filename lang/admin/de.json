@@ -2263,5 +2263,7 @@
     "Видачу скасовано": "Ausgabe storniert",
     "Правка картки": "Karte bearbeitet",
     "Скасування потребує причини словами.": "Eine Stornierung braucht eine Begründung in Worten.",
-    "Бронь у статусі «:status» не скасовується: видана повертається поверненням, а повернена вже історія.": "Eine Buchung im Status «:status» wird nicht storniert: eine ausgegebene kommt per Rückgabe zurück, eine zurückgegebene ist Geschichte."
+    "Бронь у статусі «:status» не скасовується: видана повертається поверненням, а повернена вже історія.": "Eine Buchung im Status «:status» wird nicht storniert: eine ausgegebene kommt per Rückgabe zurück, eine zurückgegebene ist Geschichte.",
+    "Опис постачальника (довідка)": "Beschreibung des Lieferanten (Referenz)",
+    "Це слово постачальника. Воно не публікується й на сайті не показується — з нього пишуть власний опис.": "Das ist der Wortlaut des Lieferanten. Er wird nicht veröffentlicht und auf der Website nicht angezeigt - schreiben Sie daraus eine eigene Beschreibung."
 }

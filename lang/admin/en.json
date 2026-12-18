@@ -2263,5 +2263,7 @@
     "Видачу скасовано": "Issue cancelled",
     "Правка картки": "Card edited",
     "Скасування потребує причини словами.": "A cancellation needs a reason in words.",
-    "Бронь у статусі «:status» не скасовується: видана повертається поверненням, а повернена вже історія.": "A booking in status «:status» is not cancelled: once issued it comes back by a return, and a returned one is history."
+    "Бронь у статусі «:status» не скасовується: видана повертається поверненням, а повернена вже історія.": "A booking in status «:status» is not cancelled: once issued it comes back by a return, and a returned one is history.",
+    "Опис постачальника (довідка)": "Supplier's description (reference)",
+    "Це слово постачальника. Воно не публікується й на сайті не показується — з нього пишуть власний опис.": "This is the supplier's own wording. It is not published and is not shown on the site - write our own description from it."
 }

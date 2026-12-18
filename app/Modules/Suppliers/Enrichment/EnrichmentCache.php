@@ -21,12 +21,13 @@ final class EnrichmentCache
         $key = 'supplier-enrich:'.$item->getKey().':'.md5(trim((string) $item->vendor_code));
 
         $stored = Cache::get($key);
-        if (is_array($stored) && isset($stored['images'], $stored['attributes'])) {
-            return new EnrichedRow($stored['images'], $stored['attributes']);
+        // P-687: an entry written before the description existed has no such key, and is asked again.
+        if (is_array($stored) && isset($stored['images'], $stored['attributes']) && array_key_exists('description', $stored)) {
+            return new EnrichedRow($stored['images'], $stored['attributes'], $stored['description']);
         }
 
         $row = $make();
-        Cache::put($key, ['images' => $row->images, 'attributes' => $row->attributes], now()->addMinutes(self::MINUTES));
+        Cache::put($key, ['images' => $row->images, 'attributes' => $row->attributes, 'description' => $row->description], now()->addMinutes(self::MINUTES));
 
         return $row;
     }

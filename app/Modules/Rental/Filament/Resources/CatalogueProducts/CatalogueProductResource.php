@@ -180,6 +180,15 @@ class CatalogueProductResource extends SentenceCaseResource
                             ->helperText(__('Похідне: артикул головного варіанта (як у легасі; без головного — першого за порядком). Він може бути не з того варіанта, що ціна. Змінюється на варіанті, не тут.'))
                             ->disabled()
                             ->dehydrated(false),
+                        // P-687: the supplier's own words, for whoever writes ours. Read-only and never saved back
+                        // from the form; the storefront does not read this column.
+                        Textarea::make('supplier_description')
+                            ->label(fn () => __('Опис постачальника (довідка)'))
+                            ->helperText(__('Це слово постачальника. Воно не публікується й на сайті не показується — з нього пишуть власний опис.'))
+                            ->rows(8)
+                            ->disabled()
+                            ->dehydrated(false)
+                            ->visible(fn (?CatalogueProduct $record): bool => filled($record?->supplier_description)),
                         Toggle::make('is_rentable')
                             ->label(fn () => __('Здається в прокат'))
                             ->default(true),

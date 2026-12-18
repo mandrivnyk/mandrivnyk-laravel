@@ -3,9 +3,12 @@
 namespace Tests\Feature\Suppliers;
 
 use App\Models\User;
+use App\Modules\Rental\Filament\Resources\CatalogueProducts\CatalogueProductResource;
+use App\Modules\Rental\Filament\Resources\CatalogueProducts\Pages\EditCatalogueProduct;
 use App\Modules\Rental\Models\CatalogueCategory;
 use App\Modules\Rental\Models\CatalogueImage;
 use App\Modules\Rental\Models\CatalogueProduct;
+use App\Modules\Rental\Models\CatalogueProductTranslation;
 use App\Modules\Suppliers\Enrichment\EnrichmentFailed;
 use App\Modules\Suppliers\Enrichment\SupplierEnricher;
 use App\Modules\Suppliers\Enrichment\SupplierEnrichers;
@@ -19,6 +22,7 @@ use App\Modules\Suppliers\Sync\PreviewRun;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -290,5 +294,140 @@ class TrampEnrichmentTest extends TestCase
         $this->create($item);
         $this->assertSame(0, CatalogueImage::count());
         $this->assertNotNull($this->draft($item));
+    }
+
+    // ---- P-687: the supplier's own description rides along as a reference, and is never ours ----
+
+    public function test_the_enricher_gives_the_raw_description_of_the_offer(): void
+    {
+        $stopky = (new TrampEnricher)->enrich($this->row('TRC-022'));
+        $this->assertNotNull($stopky->description);
+        $this->assertStringStartsWith('Набір 4 стопки Tramp', $stopky->description);
+        $this->assertStringContainsString('Матеріал: Нержавіюча сталь.', $stopky->description, 'the CDATA is read whole');
+
+        $tent = (new TrampEnricher)->enrich($this->row('TRT-036'));
+        $this->assertStringStartsWith('Універсальний намет Tramp Grot.', (string) $tent->description);
+    }
+
+    public function test_the_draft_keeps_the_description_as_a_reference_and_not_in_any_public_field(): void
+    {
+        $item = $this->row('TRC-022');
+        $reference = (string) (new TrampEnricher)->enrich($item)->description;
+
+        $this->create($item)->assertHasNoTableActionErrors();
+
+        $product = $this->draft($item);
+        $this->assertSame($reference, $product->supplier_description);
+        $this->assertFalse($product->is_published);
+
+        // Not whole, not in part: no public field of any translation holds a line of it.
+        $lines = array_filter(array_map('trim', preg_split('/\R/u', $reference)), fn ($line) => mb_strlen($line) >= 15);
+        $this->assertNotEmpty($lines);
+        foreach (CatalogueProductTranslation::where('catalogue_product_id', $product->id)->get() as $translation) {
+            foreach (['summary', 'description', 'kit', 'extra_info', 'seo_description', 'seo_title', 'name'] as $field) {
+                $value = (string) ($translation->{$field} ?? '');
+                foreach ($lines as $line) {
+                    $this->assertStringNotContainsString($line, $value, "«{$field}» holds the supplier's words");
+                }
+            }
+            $this->assertNull($translation->description, 'the public description is left empty for a person to write');
+        }
+
+        // Photos (P-682) and the draft of P-667 did not move.
+        $this->assertSame(5, CatalogueImage::where('catalogue_product_id', $product->id)->count());
+        $this->assertSame('TRC-022', $product->variants()->firstOrFail()->article);
+    }
+
+    public function test_the_reference_is_taken_even_when_the_photos_are_switched_off(): void
+    {
+        $item = $this->row('TRC-022');
+
+        $this->create($item, withPhotos: false);
+
+        $this->assertNotNull($this->draft($item)->supplier_description);
+        $this->assertSame(0, CatalogueImage::count());
+    }
+
+    public function test_an_offer_without_a_description_makes_the_draft_as_before(): void
+    {
+        $item = $this->row('TRC-022');
+        $without = preg_replace('~<description>.*?</description>~s', '', $this->yml());
+        $this->assertStringNotContainsString('Всі 4 стопки', $without);
+        Cache::flush();
+        $this->network(price: Http::response($without, 200));
+
+        $this->assertNull((new TrampEnricher)->enrich($item)->description);
+        Cache::flush();
+        $this->create($item)->assertHasNoTableActionErrors();
+
+        $product = $this->draft($item);
+        $this->assertNull($product->supplier_description);
+        $this->assertFalse($product->is_published);
+        $this->assertSame(5, CatalogueImage::where('catalogue_product_id', $product->id)->count());
+    }
+
+    /**
+     * P-687, the inverse of the test above: an offer that carries ONLY a description - no pictures, no params -
+     * is not «nothing found». P-682 wrote that guard when a row held photos or characteristics or nothing; the
+     * description is the very thing this card exists to capture, so it counts too. Without this the enricher
+     * would refuse the offer and the reference would be lost in silence.
+     */
+    public function test_an_offer_with_a_description_and_nothing_else_still_gives_its_reference(): void
+    {
+        $item = $this->row('TRC-022');
+        $bare = preg_replace('~<picture>.*?</picture>|<param\b.*?</param>~s', '', $this->yml());
+        $this->assertStringNotContainsString('<picture>', (string) $bare);
+        $this->assertStringContainsString('Всі 4 стопки', (string) $bare);
+        Cache::flush();
+        $this->network(price: Http::response($bare, 200));
+
+        $found = (new TrampEnricher)->enrich($item);
+        $this->assertSame([], $found->images);
+        $this->assertSame([], $found->attributes);
+        $this->assertStringContainsString('Всі 4 стопки', (string) $found->description);
+
+        Cache::flush();
+        $this->create($item)->assertHasNoTableActionErrors();
+        $product = $this->draft($item);
+        $this->assertStringContainsString('Всі 4 стопки', (string) $product->supplier_description);
+        $this->assertFalse($product->is_published);
+    }
+
+    public function test_a_supplier_without_a_driver_leaves_the_reference_empty(): void
+    {
+        $item = $this->row('TRC-022', $this->supplier('someone-else'));
+        $this->network();
+
+        $this->create($item);
+
+        $this->assertNull($this->draft($item)->supplier_description);
+    }
+
+    public function test_the_form_shows_the_reference_read_only_and_saving_does_not_touch_it(): void
+    {
+        $item = $this->row('TRC-022');
+        $this->create($item);
+        $product = $this->draft($item);
+        $reference = $product->supplier_description;
+
+        Livewire::test(EditCatalogueProduct::class, ['record' => $product->getRouteKey()])
+            ->assertFormFieldExists('supplier_description', fn ($field) => $field->isDisabled())
+            ->assertSee(__('Опис постачальника (довідка)'))
+            ->fillForm(['supplier_description' => 'overwritten', 'servicing_days' => 3])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame($reference, DB::table('catalogue_products')->where('id', $product->id)->value('supplier_description'));
+
+        // The real screen, over HTTP.
+        $this->get(CatalogueProductResource::getUrl('edit', ['record' => $product]))->assertOk()->assertSee('Опис постачальника (довідка)');
+    }
+
+    public function test_a_product_without_a_reference_does_not_show_the_field(): void
+    {
+        $product = CatalogueProduct::create(['slug' => 'plain', 'is_published' => false, 'servicing_days' => 0]);
+
+        Livewire::test(EditCatalogueProduct::class, ['record' => $product->getRouteKey()])
+            ->assertFormFieldHidden('supplier_description');
     }
 }
