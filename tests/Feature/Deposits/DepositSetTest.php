@@ -235,6 +235,34 @@ class DepositSetTest extends TestCase
         $this->assertSame(1, OrderEvent::where('type', OrderEventType::DepositHeld->value)->count());
     }
 
+    /**
+     * P-683: the list in `:what` was Ukrainian whatever the panel said. The message stays Ukrainian (the log reads it);
+     * the screen words the whole sentence, the list included, in the language of the panel. The amount is data: its ` грн` suffix comes from MoneyLabel::whole(), shared with the storefront account and the
+     * stored notes, and is left as it is (named in P-683).
+     */
+    public function test_the_list_of_deposits_in_the_refusal_is_in_the_language_of_the_panel(): void
+    {
+        $order = $this->order(3700);
+        $this->actingAs($this->manager);
+        [$money] = $this->bundle($order, DepositTaking::CashAndDocument, 1850);
+        (new ReturnDeposit)($money, $this->manager);
+
+        try {
+            $this->bundle($order);
+            $this->fail('refused');
+        } catch (DepositRefused $e) {
+            $this->assertStringContainsString('Готівка 1 850 грн (повернуто), Документ: ', $e->getMessage());
+            foreach (['de' => ['Bargeld 1 850', 'zurückgegeben'], 'en' => ['Cash 1 850', 'returned']] as $locale => $words) {
+                app()->setLocale($locale);
+                $said = $e->translated();
+                $this->assertDoesNotMatchRegularExpression('/[\x{0400}-\x{04FF}]/u', str_replace(['Водійські права', ' грн'], '', $said), "{$locale}: {$said}");
+                foreach ($words as $word) {
+                    $this->assertStringContainsString($word, $said, $locale);
+                }
+            }
+        }
+    }
+
     public function test_the_refusal_counts_a_closed_deposit_too_and_says_so(): void
     {
         $order = $this->order(3700);

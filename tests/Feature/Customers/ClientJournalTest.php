@@ -41,6 +41,11 @@ class ClientJournalTest extends TestCase
     {
         parent::setUp();
 
+        // P-680: the words come from `__()` now, and a test that builds the panel or calls the class
+        // directly never passes `SetAdminLocale`, so `app.locale` - `en` - would answer. Over HTTP the
+        // panel pins the user's language, defaulting to `locales.default` (P-671/P-672); same pin here.
+        app()->setLocale((string) config('locales.default'));
+
         Location::create(['code' => 'shop', 'name' => 'Магазин', 'role' => LocationRole::Customer, 'address' => 'м.Буча', 'is_active' => true]);
         $this->manager = User::factory()->fullAccess()->create(['name' => 'Марія Менеджер']);
     }
@@ -254,5 +259,24 @@ class ClientJournalTest extends TestCase
 
         $this->assertSame('з оболонки сервера', $line->actorLabel());
         $this->assertSame('Імʼя: порожньо → «Нове»', $line->sentence());
+    }
+
+    /**
+     * P-683: the words of a line (the field, "empty", the shell) follow the panel's language; what is stored
+     * stays the code of the field and the typed values, so the same row reads in uk, en and de.
+     */
+    public function test_a_line_is_worded_in_the_language_of_the_panel_and_stored_without_words(): void
+    {
+        $line = ClientEvent::create(['client_id' => $this->client()->id, 'actor_id' => null, 'field' => 'name', 'old_value' => null, 'new_value' => 'Нове', 'occurred_at' => now()]);
+
+        $this->assertSame('Імʼя: порожньо → «Нове»', $line->sentence());
+        app()->setLocale('en');
+        $this->assertSame('Name: empty → «Нове»', $line->sentence());
+        $this->assertSame('from the server shell', $line->actorLabel());
+        app()->setLocale('de');
+        $this->assertSame('Name: leer → «Нове»', $line->sentence());
+        $this->assertSame('Telefon', ClientEvent::fieldLabel('phone'));
+
+        $this->assertSame(['name', null, 'Нове'], [$line->fresh()->field, $line->fresh()->old_value, $line->fresh()->new_value]);
     }
 }

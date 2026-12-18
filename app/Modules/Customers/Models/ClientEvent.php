@@ -21,7 +21,10 @@ class ClientEvent extends Model
     /** What stands in the "who" cell when nobody was logged in. */
     public const SHELL_ACTOR = 'з оболонки сервера';
 
-    /** The words of the fields the journal keeps, the same as the card's. */
+    /**
+     * The words of the fields the journal keeps, the same as the card's. Raw Ukrainian: these are the keys of
+     * `lang/admin`; a screen says them through {@see self::fieldLabel()}.
+     */
     public const FIELDS = ['name' => 'Імʼя', 'phone' => 'Телефон'];
 
     protected static function booted(): void
@@ -54,20 +57,29 @@ class ClientEvent extends Model
         return $this->belongsTo(Order::class);
     }
 
-    /** Load `actor` first: no query here. */
-    public function actorLabel(): string
+    /**
+     * P-683: the field in the panel's language; a field the map does not know is printed as it is.
+     * Nothing translated is stored: the line keeps the code of the field and the two values.
+     */
+    public static function fieldLabel(string $field): string
     {
-        return $this->actor?->name ?? self::SHELL_ACTOR;
+        return isset(self::FIELDS[$field]) ? __(self::FIELDS[$field]) : $field;
     }
 
-    /** "Телефон: «old» → «new»": the field in words, the old value first. */
+    /** Load `actor` first: no query here. A name is data; the shell's words are the panel's language. */
+    public function actorLabel(): string
+    {
+        return $this->actor?->name ?? __(self::SHELL_ACTOR);
+    }
+
+    /** "Телефон: «old» → «new»": the field in words, the old value first; the words in the panel's language, the values as typed. */
     public function sentence(): string
     {
-        return (self::FIELDS[$this->field] ?? $this->field).': '.self::said($this->old_value).' → '.self::said($this->new_value);
+        return self::fieldLabel($this->field).': '.self::said($this->old_value).' → '.self::said($this->new_value);
     }
 
     private static function said(?string $value): string
     {
-        return $value === null || $value === '' ? 'порожньо' : "«{$value}»";
+        return $value === null || $value === '' ? __('порожньо') : "«{$value}»";
     }
 }

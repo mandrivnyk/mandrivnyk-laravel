@@ -2,8 +2,11 @@
 
 namespace App\Modules\Rental\Exceptions;
 
+use App\Modules\Rental\Deposit\DepositWords;
+use App\Modules\Rental\Models\Deposit;
 use App\Support\PanelMessage;
 use DomainException;
+use Illuminate\Support\Collection;
 
 /**
  * P-168: what the deposit actions refuse. Every message names the cause in words the
@@ -11,7 +14,27 @@ use DomainException;
  */
 final class DepositRefused extends DomainException
 {
-    use PanelMessage;
+    use PanelMessage {
+        translated as private translatedSentence;
+    }
+
+    /** P-683: the deposits `alreadyTaken` names, kept so the list is worded in the language of the panel, not in Ukrainian. */
+    private ?Collection $taken = null;
+
+    public function translated(): string
+    {
+        if ($this->taken === null) {
+            return $this->translatedSentence();
+        }
+
+        return __($this->key, ['what' => self::listed($this->taken)]);
+    }
+
+    /** "Готівка 3 700 грн (на руках), Документ: паспорт (повернуто)": data inside, the words in `$locale` (the panel's when null). */
+    private static function listed(Collection $deposits, ?string $locale = null): string
+    {
+        return $deposits->map(fn (Deposit $d): string => DepositWords::what($d, $locale).' ('.mb_strtolower(DepositWords::status($d->status, $locale)).')')->implode(', ');
+    }
 
     public static function importedOrder(): self
     {
@@ -74,9 +97,12 @@ final class DepositRefused extends DomainException
     }
 
     /** P-270: the second taking on one order is refused, and the refusal says what is already there. */
-    public static function alreadyTaken(string $what): self
+    public static function alreadyTaken(Collection $taken): self
     {
-        return new self('За цим замовленням уже взято: :what. Другий раз заставу на те саме замовлення не беруть; зайве закрийте поверненням чи утриманням.', ['what' => $what]);
+        $e = new self('За цим замовленням уже взято: :what. Другий раз заставу на те саме замовлення не беруть; зайве закрийте поверненням чи утриманням.', ['what' => self::listed($taken, 'uk')]);
+        $e->taken = $taken;
+
+        return $e;
     }
 
     public static function nothingHeld(): self

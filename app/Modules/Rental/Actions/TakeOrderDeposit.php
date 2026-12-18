@@ -6,7 +6,6 @@ use App\Models\User;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Rental\Deposit\DepositSets;
 use App\Modules\Rental\Deposit\DepositTaking;
-use App\Modules\Rental\Deposit\DepositWords;
 use App\Modules\Rental\Enums\DepositKind;
 use App\Modules\Rental\Exceptions\DepositRefused;
 use App\Modules\Rental\Models\Deposit;
@@ -46,7 +45,7 @@ final class TakeOrderDeposit
             Order::query()->lockForUpdate()->findOrFail($order->getKey());
             $taken = Deposit::query()->where('order_id', $order->getKey())->orderBy('id')->get();
             if ($taken->isNotEmpty()) {
-                throw DepositRefused::alreadyTaken($taken->map(fn (Deposit $d): string => DepositWords::what($d, 'uk').' ('.mb_strtolower(DepositWords::status($d->status, 'uk')).')')->implode(', '));
+                throw DepositRefused::alreadyTaken($taken);
             }
 
             $at = now();

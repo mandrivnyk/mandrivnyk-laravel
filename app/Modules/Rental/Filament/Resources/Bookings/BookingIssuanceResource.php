@@ -314,7 +314,7 @@ class BookingIssuanceResource extends SentenceCaseResource
                 try {
                     app(CancelBooking::class)($record, auth()->user(), CancellationKind::from($data['kind']), $data['reason']);
                 } catch (BookingNotCancellable $e) {
-                    Notification::make()->title(__('Не скасовано'))->body($e->getMessage())->danger()->send();
+                    Notification::make()->title(__('Не скасовано'))->body($e->translated())->danger()->send();
 
                     return;
                 }

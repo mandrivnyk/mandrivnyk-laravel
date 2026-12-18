@@ -33,23 +33,24 @@ enum FleetUnitEventType: string
 
     /**
      * P-234: the words of an event, as the unit journal shows them; the codes stay in the database.
+     * P-683: said in the language of the panel (nothing translated is stored).
      * A state named in an event is read from {@see FleetUnitStatus::label()}, never written here.
      */
     public function label(): string
     {
         return match ($this) {
-            self::Issued => 'Видано',
-            self::Returned => 'Прийнято назад',
-            self::Inspected => 'Огляд',
-            self::StatusChanged => 'Зміна стану',
-            self::Reinstated => 'Повернено в парк',
-            self::Pinned => 'Закріплено за бронню',
-            self::Unpinned => 'Закріплення знято',
-            self::Dispatched => 'Передано пошті',
-            self::SentBack => 'Клієнт відправив назад',
-            self::Arrived => 'Прибуло',
-            self::IssueCancelled => 'Видачу скасовано',
-            self::Edited => 'Правка картки',
+            self::Issued => __('Видано'),
+            self::Returned => __('Прийнято назад'),
+            self::Inspected => __('Огляд'),
+            self::StatusChanged => __('Зміна стану'),
+            self::Reinstated => __('Повернено в парк'),
+            self::Pinned => __('Закріплено за бронню'),
+            self::Unpinned => __('Закріплення знято'),
+            self::Dispatched => __('Передано пошті'),
+            self::SentBack => __('Клієнт відправив назад'),
+            self::Arrived => __('Прибуло'),
+            self::IssueCancelled => __('Видачу скасовано'),
+            self::Edited => __('Правка картки'),
         };
     }
 }

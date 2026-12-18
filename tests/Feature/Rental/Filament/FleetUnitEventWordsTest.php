@@ -45,6 +45,16 @@ class FleetUnitEventWordsTest extends TestCase
 
     private Location $location;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // P-680: the words come from `__()` now, and a test that builds the panel or calls the class
+        // directly never passes `SetAdminLocale`, so `app.locale` - `en` - would answer. Over HTTP the
+        // panel pins the user's language, defaulting to `locales.default` (P-671/P-672); same pin here.
+        app()->setLocale((string) config('locales.default'));
+    }
+
     private function unit(): FleetUnit
     {
         $location = $this->location = Location::create(['code' => 'main', 'name' => 'Магазин', 'role' => LocationRole::Customer, 'address' => 'Kyiv', 'is_active' => true]);
@@ -77,6 +87,18 @@ class FleetUnitEventWordsTest extends TestCase
     {
         $this->assertCount(12, FleetUnitEventType::cases());
         $this->assertSame(self::WORDS, collect(FleetUnitEventType::cases())->mapWithKeys(fn ($c) => [$c->value => $c->label()])->all());
+    }
+
+    /** P-683: every word has an English and a German one, and neither is Ukrainian or the code. */
+    public function test_the_words_come_in_the_language_of_the_panel(): void
+    {
+        foreach (['en', 'de'] as $locale) {
+            app()->setLocale($locale);
+            foreach (FleetUnitEventType::cases() as $case) {
+                $this->assertDoesNotMatchRegularExpression('/\p{Cyrillic}/u', $case->label(), "{$locale}: {$case->value}");
+                $this->assertNotSame($case->value, $case->label());
+            }
+        }
     }
 
     public function test_the_journal_prints_words_for_all_three_columns_and_no_codes(): void

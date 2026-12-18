@@ -40,7 +40,7 @@ final class ClientEventsSource implements JournalSource
 
     public function kinds(): array
     {
-        return ClientEvent::FIELDS;
+        return array_combine(array_keys(ClientEvent::FIELDS), array_map(ClientEvent::fieldLabel(...), array_keys(ClientEvent::FIELDS)));
     }
 
     public function searchColumns(): array
@@ -57,7 +57,7 @@ final class ClientEventsSource implements JournalSource
                 $event->actorLabel(), $event->actor !== null,
                 $event->client === null ? __('Клієнт вже видалений') : __('Клієнт :name', ['name' => $event->client->name ?: __('без імені')]),
                 $event->client === null ? null : ClientResource::getUrl('view', ['record' => $event->client->id]),
-                $event->sentence(), ClientEvent::FIELDS[$event->field] ?? $event->field,
+                $event->sentence(), ClientEvent::fieldLabel($event->field),
             );
         }
 

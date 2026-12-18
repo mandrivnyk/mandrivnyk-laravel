@@ -2250,5 +2250,18 @@
     "Фото не прикріплено": "Photos not attached",
     "Фото прикріплено не всі": "Not all photos were attached",
     "Збережено :saved, не вдалося :failed.": "Saved :saved, failed :failed.",
-    "Прикріплено фото: :saved": "Photos attached: :saved"
+    "Прикріплено фото: :saved": "Photos attached: :saved",
+    "Видано": "Issued",
+    "Прийнято назад": "Taken back",
+    "Огляд": "Inspection",
+    "Зміна стану": "Status change",
+    "Повернено в парк": "Returned to the fleet",
+    "Закріплено за бронню": "Pinned to a booking",
+    "Закріплення знято": "Pin removed",
+    "Передано пошті": "Handed to the post",
+    "Прибуло": "Arrived",
+    "Видачу скасовано": "Issue cancelled",
+    "Правка картки": "Card edited",
+    "Скасування потребує причини словами.": "A cancellation needs a reason in words.",
+    "Бронь у статусі «:status» не скасовується: видана повертається поверненням, а повернена вже історія.": "A booking in status «:status» is not cancelled: once issued it comes back by a return, and a returned one is history."
 }

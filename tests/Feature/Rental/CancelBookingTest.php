@@ -29,6 +29,7 @@ use Filament\Actions\Testing\TestAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
+use Tests\Concerns\AssertsNotificationBody;
 use Tests\Concerns\CreatesRealOrder;
 use Tests\TestCase;
 
@@ -40,6 +41,7 @@ use Tests\TestCase;
  */
 class CancelBookingTest extends TestCase
 {
+    use AssertsNotificationBody;
     use CreatesRealOrder;
     use RefreshDatabase;
 
@@ -316,5 +318,30 @@ class CancelBookingTest extends TestCase
         $stranger = User::factory()->staff()->create();
         $this->assertFalse($stranger->can('cancel', RentalBooking::first()));
         $this->assertTrue($this->manager->can('cancel', RentalBooking::first()));
+    }
+
+    /**
+     * P-683: the refusal was English in every language. The message stays the Ukrainian one (the log and the tests read
+     * it); the panel says it through `translated()`, here in German and English on the real action.
+     */
+    public function test_a_refusal_is_said_in_the_language_of_the_panel(): void
+    {
+        $unit = $this->unit('T-1');
+        $booking = $this->booking();
+        app(IssueUnit::class)($booking, $unit, $this->manager);
+        $booking->update(['status' => BookingStatus::Paid]);
+
+        $this->assertSame('Бронь у статусі «issued» не скасовується: видана повертається поверненням, а повернена вже історія.', BookingNotCancellable::notWithdrawable('issued')->getMessage());
+        $this->assertSame('Скасування потребує причини словами.', BookingNotCancellable::reasonMissing()->getMessage());
+
+        foreach (['de' => ['Nicht storniert', 'wird nicht storniert'], 'en' => ['Not cancelled', 'is not cancelled']] as $locale => [$title, $words]) {
+            app()->setLocale($locale);
+            $this->assertDoesNotMatchRegularExpression('/\p{Cyrillic}/u', BookingNotCancellable::notWithdrawable('issued')->translated(), $locale);
+            $this->assertDoesNotMatchRegularExpression('/\p{Cyrillic}/u', BookingNotCancellable::reasonMissing()->translated(), $locale);
+            $this->assertDoesNotMatchRegularExpression('/\p{Cyrillic}/u', BookingNotCancellable::reasonTooLong(255)->translated(), $locale);
+            Livewire::test(ListBookingIssuance::class)->filterTable('status', 'paid')
+                ->callAction(TestAction::make('cancel')->table($booking), ['kind' => CancellationKind::Client->value, 'reason' => 'x']);
+            $this->assertNotificationBody($title, $words, 'issued');
+        }
     }
 }
