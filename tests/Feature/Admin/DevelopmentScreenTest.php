@@ -111,6 +111,9 @@ class DevelopmentScreenTest extends TestCase
     public function test_the_menu_entry_is_last_in_a_group_of_its_own_with_only_the_pages_about_the_project(): void
     {
         $this->actingAs($this->owner());
+        // P-673: the menu's words come from `__()` now, and this test builds the navigation OUTSIDE a
+        // panel request, where nothing has pinned a language. Pin the one the panel pins.
+        app()->setLocale((string) config('locales.default'));
         $groups = array_values(filament()->getNavigation());
 
         $last = end($groups);

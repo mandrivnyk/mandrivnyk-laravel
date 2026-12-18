@@ -9,6 +9,7 @@ use App\Support\Project\Blueprint;
 use BackedEnum;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Contracts\Support\Htmlable;
 use UnitEnum;
 
 /**
@@ -32,14 +33,23 @@ class HowItIsBuilt extends Page
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
-    protected static ?string $navigationLabel = 'Як влаштований проєкт';
+    public static function getNavigationLabel(): string|Htmlable
+    {
+        return __('Як влаштований проєкт');
+    }
 
-    protected static ?string $title = 'Як влаштований проєкт';
+    public function getTitle(): string|Htmlable
+    {
+        return __('Як влаштований проєкт');
+    }
 
     protected static ?string $slug = 'how-it-is-built';
 
     /** The group of the Розробка screen, and the entry right after it. */
-    protected static string|UnitEnum|null $navigationGroup = 'Проєкт';
+    public static function getNavigationGroup(): string|UnitEnum|null
+    {
+        return __('Проєкт');
+    }
 
     protected static ?int $navigationSort = 1001;
 

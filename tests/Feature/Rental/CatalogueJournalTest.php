@@ -77,6 +77,27 @@ class CatalogueJournalTest extends TestCase
             ->fillForm($state)->call('save')->assertHasNoFormErrors();
     }
 
+    /**
+     * P-673: the journal keeps the DEFAULT language even when the person saving works in another.
+     *
+     * The words of a line are read from the form (P-279), and since P-673 every label is
+     * `fn () => __('…')` - it answers in the language it is asked in. So a member of staff who chose
+     * German would have written «Adresse (Slug): …» into a record that sits for ever beside Ukrainian
+     * ones, and no test would have reddened: a journal line is data, and data has no language switch.
+     * `JournalsCatalogueChanges::inTheDefaultLanguage()` is what holds it, and this is what would
+     * notice if it went.
+     */
+    public function test_a_line_saved_by_a_german_speaking_member_of_staff_is_still_ukrainian(): void
+    {
+        $this->owner->forceFill(['locale' => 'de'])->save();
+        $this->actingAs($this->owner->fresh());
+
+        $category = $this->category('tents-de', 'Намети');
+        $this->editCategory($category, ['slug' => 'tents-de-2']);
+
+        $this->assertSame(['Адреса (slug): «tents-de» → «tents-de-2»'], $this->notes(CatalogueEvent::CATEGORY));
+    }
+
     /** @return list<string> the sentences of the updates, in the order written */
     private function notes(string $subject = CatalogueEvent::PRODUCT): array
     {

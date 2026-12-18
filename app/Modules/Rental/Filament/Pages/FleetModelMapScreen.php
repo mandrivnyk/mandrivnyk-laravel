@@ -19,6 +19,7 @@ use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Contracts\Support\Htmlable;
 use RuntimeException;
 
 /**
@@ -36,14 +37,23 @@ class FleetModelMapScreen extends Page
 {
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedLink;
 
-    protected static ?string $navigationLabel = 'Відповідність моделей';
+    public static function getNavigationLabel(): string|Htmlable
+    {
+        return __('Відповідність моделей');
+    }
 
-    protected static ?string $title = 'Відповідність моделей аркуша товарам';
+    public function getTitle(): string|Htmlable
+    {
+        return __('Відповідність моделей аркуша товарам');
+    }
 
     protected static ?string $slug = 'fleet-model-map';
 
     /** P-153: the setup group; it sorts before the instruction (999) and the project (1000), so Development stays alone last (P-81). */
-    protected static string|\UnitEnum|null $navigationGroup = 'Наладка';
+    public static function getNavigationGroup(): string|\UnitEnum|null
+    {
+        return __('Наладка');
+    }
 
     protected static ?int $navigationSort = 900;
 
@@ -131,7 +141,7 @@ class FleetModelMapScreen extends Page
             $parts[] = Section::make([
                 View::make('filament.rental.fleet.model-map-row')->viewData(['row' => $row, 'field' => $field]),
                 Select::make($field)
-                    ->label('Товар')
+                    ->label(fn () => __('Товар'))
                     ->searchable()
                     ->preload()
                     ->placeholder('Не вибрано: рядок порожній, рішення немає')
@@ -194,7 +204,7 @@ class FleetModelMapScreen extends Page
                 ->livewireSubmitHandler('save')
                 ->footer([
                     Actions::make([
-                        Action::make('save')->label('Зберегти у файл')->submit('save'),
+                        Action::make('save')->label(fn () => __('Зберегти у файл'))->submit('save'),
                     ])->key('form-actions'),
                 ]);
         }

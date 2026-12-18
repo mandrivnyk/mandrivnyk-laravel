@@ -101,11 +101,11 @@ trait ManagesProductGallery
     public function uploadImagesAction(): Action
     {
         return Action::make('uploadImages')
-            ->label('Завантажити фото')
+            ->label(fn () => __('Завантажити фото'))
             ->modalHeading('Завантажити фотографії')
             ->schema([
                 FileUpload::make('images')
-                    ->label('Файли')
+                    ->label(fn () => __('Файли'))
                     ->image()
                     ->multiple()
                     ->storeFiles(false)
@@ -134,11 +134,11 @@ trait ManagesProductGallery
     public function replaceImageAction(): Action
     {
         return Action::make('replaceImage')
-            ->label('Замінити')
+            ->label(fn () => __('Замінити'))
             ->modalHeading('Замінити фото')
             ->schema([
                 FileUpload::make('file')
-                    ->label('Новий файл')
+                    ->label(fn () => __('Новий файл'))
                     ->image()
                     ->storeFiles(false)
                     ->required(),
@@ -165,7 +165,7 @@ trait ManagesProductGallery
     public function deleteImageAction(): Action
     {
         return Action::make('deleteImage')
-            ->label('Прибрати')
+            ->label(fn () => __('Прибрати'))
             ->color('danger')
             ->requiresConfirmation()
             ->modalHeading('Прибрати фото з галереї')
@@ -200,7 +200,7 @@ trait ManagesProductGallery
     public function assignVariantsAction(): Action
     {
         return Action::make('assignVariants')
-            ->label('Варіанти')
+            ->label(fn () => __('Варіанти'))
             ->modalHeading('Показувати це фото у варіантів')
             ->schema(function (array $arguments) {
                 $image = $this->ownedImage($arguments['image'] ?? null);
@@ -208,7 +208,7 @@ trait ManagesProductGallery
 
                 return [
                     CheckboxList::make('variant_ids')
-                        ->label('Варіанти')
+                        ->label(fn () => __('Варіанти'))
                         ->options(fn () => VariantsBlockPresenter::variantLabels($this->record->variants))
                         ->default($selected)
                         ->bulkToggleable(),

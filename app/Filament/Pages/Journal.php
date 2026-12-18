@@ -9,6 +9,7 @@ use App\Access\PowerLayout;
 use BackedEnum;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Url;
@@ -34,13 +35,22 @@ class Journal extends Page
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedClipboardDocumentList;
 
-    protected static ?string $navigationLabel = 'Журнал';
+    public static function getNavigationLabel(): string|Htmlable
+    {
+        return __('Журнал');
+    }
 
-    protected static ?string $title = 'Журнал';
+    public function getTitle(): string|Htmlable
+    {
+        return __('Журнал');
+    }
 
     protected static ?string $slug = 'journal';
 
-    protected static string|UnitEnum|null $navigationGroup = 'Наладка';
+    public static function getNavigationGroup(): string|UnitEnum|null
+    {
+        return __('Наладка');
+    }
 
     protected static ?int $navigationSort = 897;
 

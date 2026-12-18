@@ -15,7 +15,7 @@ class ListBoardGroups extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
-            Action::make('models')->label('Порядок моделей')->icon(Heroicon::OutlinedArrowsUpDown)->color('gray')
+            Action::make('models')->label(fn () => __('Порядок моделей'))->icon(Heroicon::OutlinedArrowsUpDown)->color('gray')
                 ->url(BoardGroupResource::getUrl('models')),
             CreateAction::make(),
         ];

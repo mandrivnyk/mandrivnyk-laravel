@@ -10,6 +10,7 @@ use App\Modules\Rental\ShopTime;
 use BackedEnum;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Contracts\Support\Htmlable;
 use Throwable;
 
 /**
@@ -42,9 +43,15 @@ class LostDemandScreen extends Page
 {
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedShoppingCart;
 
-    protected static ?string $navigationLabel = 'Чого не вистачало';
+    public static function getNavigationLabel(): string|Htmlable
+    {
+        return __('Чого не вистачало');
+    }
 
-    protected static ?string $title = 'Чого не вистачало';
+    public function getTitle(): string|Htmlable
+    {
+        return __('Чого не вистачало');
+    }
 
     protected static ?string $slug = 'lost-demand';
 

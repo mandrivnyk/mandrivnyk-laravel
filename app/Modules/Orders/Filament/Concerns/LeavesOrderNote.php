@@ -23,7 +23,7 @@ trait LeavesOrderNote
     public function leaveNoteAction(): Action
     {
         return Action::make('leaveNote')
-            ->label('Лишити запис')
+            ->label(fn () => __('Лишити запис'))
             ->action(function (array $arguments): void {
                 $order = $this->transitionOrder();
 

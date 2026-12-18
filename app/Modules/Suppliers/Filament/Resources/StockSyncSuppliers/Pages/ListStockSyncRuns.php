@@ -22,6 +22,7 @@ use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Throwable;
@@ -46,7 +47,10 @@ class ListStockSyncRuns extends Page implements HasTable
 
     protected string $view = 'filament.suppliers.runs';
 
-    protected static ?string $title = 'Прогони синхронізації';
+    public function getTitle(): string|Htmlable
+    {
+        return __('Прогони синхронізації');
+    }
 
     public function table(Table $table): Table
     {
@@ -59,31 +63,31 @@ class ListStockSyncRuns extends Page implements HasTable
             ->recordUrl(fn (StockSyncRun $run): string => StockSyncSupplierResource::getUrl('run', ['record' => $run->id]))
             ->columns([
                 // P-237: the column stores UTC; the point's clock is what the manager reads, so the zone is named here.
-                TextColumn::make('started_at')->label('Коли')->dateTime('d.m.Y H:i:s')->timezone(ShopTime::zone())->sortable()->toggleable(),
-                TextColumn::make('supplier.name')->label('Профіль')->toggleable(),
-                TextColumn::make('mode')->label('Режим')->toggleable()
+                TextColumn::make('started_at')->label(fn () => __('Коли'))->dateTime('d.m.Y H:i:s')->timezone(ShopTime::zone())->sortable()->toggleable(),
+                TextColumn::make('supplier.name')->label(fn () => __('Профіль'))->toggleable(),
+                TextColumn::make('mode')->label(fn () => __('Режим'))->toggleable()
                     ->formatStateUsing(fn (StockSyncRunMode $state): string => self::modeLabel($state)),
-                TextColumn::make('source_type')->label('Джерело')->toggleable()
+                TextColumn::make('source_type')->label(fn () => __('Джерело'))->toggleable()
                     ->formatStateUsing(fn ($state): string => SupplierProfileForm::sourceTypes()[$state?->value] ?? ''),
-                TextColumn::make('file_name')->label('Файл')->toggleable(),
-                TextColumn::make('status')->label('Стан')->badge()->toggleable()
+                TextColumn::make('file_name')->label(fn () => __('Файл'))->toggleable(),
+                TextColumn::make('status')->label(fn () => __('Стан'))->badge()->toggleable()
                     ->formatStateUsing(fn (StockSyncRunStatus $state): string => self::statusLabel($state))
                     ->color(fn (StockSyncRunStatus $state): string => match ($state) {
                         StockSyncRunStatus::Done => 'success',
                         StockSyncRunStatus::Failed => 'danger',
                         StockSyncRunStatus::Running => 'warning',
                     }),
-                TextColumn::make('rows_total')->label('Рядків у файлі')->numeric()->toggleable(),
-                TextColumn::make('rows_matched')->label('Зіставлено')->numeric()->toggleable(),
-                TextColumn::make('skus_stock')->label('Залишків')->numeric()->toggleable(),
-                TextColumn::make('skus_price')->label('Цін')->numeric()->toggleable(),
-                TextColumn::make('skus_used')->label('Цін бв')->numeric()->toggleable(),
-                TextColumn::make('skus_zeroed')->label('Обнулено')->numeric()->toggleable(),
-                TextColumn::make('user.name')->label('Хто запустив')->placeholder('—')->toggleable(),
-                TextColumn::make('took_seconds')->label('Тривало')->placeholder('—')->suffix(' с')->toggleable(),
+                TextColumn::make('rows_total')->label(fn () => __('Рядків у файлі'))->numeric()->toggleable(),
+                TextColumn::make('rows_matched')->label(fn () => __('Зіставлено'))->numeric()->toggleable(),
+                TextColumn::make('skus_stock')->label(fn () => __('Залишків'))->numeric()->toggleable(),
+                TextColumn::make('skus_price')->label(fn () => __('Цін'))->numeric()->toggleable(),
+                TextColumn::make('skus_used')->label(fn () => __('Цін бв'))->numeric()->toggleable(),
+                TextColumn::make('skus_zeroed')->label(fn () => __('Обнулено'))->numeric()->toggleable(),
+                TextColumn::make('user.name')->label(fn () => __('Хто запустив'))->placeholder('—')->toggleable(),
+                TextColumn::make('took_seconds')->label(fn () => __('Тривало'))->placeholder('—')->suffix(' с')->toggleable(),
             ])
             ->filters([
-                SelectFilter::make('stock_sync_supplier_id')->label('Профіль')
+                SelectFilter::make('stock_sync_supplier_id')->label(fn () => __('Профіль'))
                     ->options(fn (): array => StockSyncSupplier::orderBy('sort')->orderBy('id')->pluck('name', 'id')->all()),
             ]);
     }
@@ -125,31 +129,31 @@ class ListStockSyncRuns extends Page implements HasTable
     protected function getHeaderActions(): array
     {
         return [
-            Action::make('preview')->label('Перевірити залишки')->color('gray')
+            Action::make('preview')->label(fn () => __('Перевірити залишки'))->color('gray')
                 ->modalHeading('Перевірити залишки')
                 ->modalDescription('Каталог не змінюється. Прогін і його рядки залишаться в журналі.')
-                ->schema([Select::make('supplier')->label('Профіль')->options(fn (): array => $this->profiles())->required()])
+                ->schema([Select::make('supplier')->label(fn () => __('Профіль'))->options(fn (): array => $this->profiles())->required()])
                 ->action(fn (array $data) => $this->launch((int) $data['supplier'], apply: false)),
 
-            Action::make('apply')->label('Імпортувати в каталог')
+            Action::make('apply')->label(fn () => __('Імпортувати в каталог'))
                 ->requiresConfirmation()
                 ->modalHeading('Імпортувати в каталог')
                 ->modalDescription(fn (): string => 'Це ЗМІНИТЬ каталог у базі: '.DB::connection()->getDatabaseName().'. Залишки й ціни стануть такими, як у прайсі.')
                 ->modalSubmitActionLabel('Змінити каталог')
-                ->schema([Select::make('supplier')->label('Профіль')->options(fn (): array => $this->profiles())->required()])
+                ->schema([Select::make('supplier')->label(fn () => __('Профіль'))->options(fn (): array => $this->profiles())->required()])
                 ->action(fn (array $data) => $this->launch((int) $data['supplier'], apply: true)),
 
-            Action::make('forgetFile')->label('Видалити збережений файл')->color('danger')
+            Action::make('forgetFile')->label(fn () => __('Видалити збережений файл'))->color('danger')
                 ->visible(fn (): bool => $this->profilesWithAFile() !== [])
                 ->requiresConfirmation()
                 ->modalDescription('Збережений файл прайсу буде стерто. Прогони й їхні рядки лишаться.')
-                ->schema([Select::make('supplier')->label('Профіль')->options(fn (): array => $this->profilesWithAFile())->required()])
+                ->schema([Select::make('supplier')->label(fn () => __('Профіль'))->options(fn (): array => $this->profilesWithAFile())->required()])
                 ->action(function (array $data): void {
                     SavedPriceFile::forget((int) $data['supplier']);
                     Notification::make()->title('Збережений файл видалено.')->success()->send();
                 }),
 
-            Action::make('profiles')->label('Профілі')->color('gray')
+            Action::make('profiles')->label(fn () => __('Профілі'))->color('gray')
                 ->url(StockSyncSupplierResource::getUrl('index')),
         ];
     }

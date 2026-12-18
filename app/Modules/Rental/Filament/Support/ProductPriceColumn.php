@@ -32,7 +32,7 @@ final class ProductPriceColumn
     public static function make(): TextColumn
     {
         return TextColumn::make('price')
-            ->label('Ціна')
+            ->label(fn () => __('Ціна'))
             ->toggleable()
             ->formatStateUsing(fn (mixed $state): string => self::format($state))
             ->placeholder(self::emptyPlaceholder())

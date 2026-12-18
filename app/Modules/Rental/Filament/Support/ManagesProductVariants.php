@@ -86,7 +86,7 @@ trait ManagesProductVariants
 
         return [
             Select::make('condition')
-                ->label('Стан')
+                ->label(fn () => __('Стан'))
                 ->options([
                     VariantCondition::Used->value => 'Б/в — здається в прокат',
                     VariantCondition::New->value => 'Новий',
@@ -95,27 +95,27 @@ trait ManagesProductVariants
                 ->native(false)
                 ->live(),
             TextInput::make('names.uk')
-                ->label('Назва (українською)')
+                ->label(fn () => __('Назва (українською)'))
                 ->maxLength(255),
             TextInput::make('names.ru')
-                ->label('Назва (російською)')
+                ->label(fn () => __('Назва (російською)'))
                 ->helperText('Колір і розмір живуть у назві. Порожня мова — без назви цією мовою.')
                 ->maxLength(255),
             TextInput::make('article')
-                ->label('Артикул')
+                ->label(fn () => __('Артикул'))
                 ->maxLength(64)
                 ->live(onBlur: true),
             TextInput::make('barcode')
-                ->label('Штрихкод')
+                ->label(fn () => __('Штрихкод'))
                 ->maxLength(64),
             TextInput::make('price')
-                ->label('Ціна, грн')
+                ->label(fn () => __('Ціна, грн'))
                 ->numeric()
                 ->minValue(0)
                 ->maxValue(9999999999999)
                 ->live(onBlur: true),
             TextInput::make('sort')
-                ->label('Порядок')
+                ->label(fn () => __('Порядок'))
                 ->helperText('Менше — вище. Серед нових перший за порядком дає ціну товару, коли б/в-варіанта немає.')
                 ->required()
                 ->numeric()
@@ -136,7 +136,7 @@ trait ManagesProductVariants
     public function createVariantAction(): Action
     {
         return Action::make('createVariant')
-            ->label('Додати варіант')
+            ->label(fn () => __('Додати варіант'))
             ->modalHeading('Новий варіант')
             ->modalDescription('Варіант, створений тут, не має зв’язку з легасі й імпорт його не чіпає.')
             ->fillForm(fn (): array => [
@@ -158,7 +158,7 @@ trait ManagesProductVariants
     public function editVariantAction(): Action
     {
         return Action::make('editVariant')
-            ->label('Змінити')
+            ->label(fn () => __('Змінити'))
             ->modalHeading('Змінити варіант')
             ->fillForm(function (array $arguments): array {
                 $variant = $this->ownedVariant($arguments['variant'] ?? null);
@@ -203,7 +203,7 @@ trait ManagesProductVariants
     public function deleteVariantAction(): Action
     {
         return Action::make('deleteVariant')
-            ->label('Видалити')
+            ->label(fn () => __('Видалити'))
             ->color('danger')
             ->requiresConfirmation()
             ->modalHeading('Видалити варіант')

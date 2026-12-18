@@ -66,6 +66,7 @@ use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Grouping\Group;
 use Filament\Tables\Table;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
@@ -90,11 +91,20 @@ class BookingIssuanceResource extends SentenceCaseResource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedArrowsRightLeft;
 
-    protected static ?string $navigationLabel = 'Видача й повернення';
+    public static function getNavigationLabel(): string|Htmlable
+    {
+        return __('Видача й повернення');
+    }
 
-    protected static ?string $modelLabel = 'бронювання';
+    public static function getModelLabel(): string
+    {
+        return __('бронювання');
+    }
 
-    protected static ?string $pluralModelLabel = 'видача й повернення';
+    public static function getPluralModelLabel(): string
+    {
+        return __('видача й повернення');
+    }
 
     protected static ?string $slug = 'booking-issuance';
 
@@ -164,7 +174,7 @@ class BookingIssuanceResource extends SentenceCaseResource
     public static function issueAction(): Action
     {
         return Action::make('issue')
-            ->label('Видати')
+            ->label(fn () => __('Видати'))
             ->color('primary')
             ->visible(fn (RentalBooking $record): bool => static::canIssueFrom($record->status) && $record->catalogue_product_id !== null)
             ->authorize('issue')
@@ -180,20 +190,20 @@ class BookingIssuanceResource extends SentenceCaseResource
                     Text::make(FreeByVariant::sentence(app(FreeByVariant::class)->left($record->catalogue_product_id, $record->date_from, $record->date_to, $record->pickup_location_id)))
                         ->visible($all->isNotEmpty()),
                     Select::make('unit_id')
-                        ->label('Вільна одиниця')
+                        ->label(fn () => __('Вільна одиниця'))
                         ->options($free->mapWithKeys(fn (FleetUnit $u) => [$u->id => static::unitLabel($u)])->all())
                         ->required(fn (Get $get): bool => ! $get('insist'))
                         ->visible(fn (Get $get): bool => ! $get('insist')),
                     Toggle::make('insist')
-                        ->label('Наполягти: видати іншу одиницю (не готову або ще на руках)')
+                        ->label(fn () => __('Наполягти: видати іншу одиницю (не готову або ще на руках)'))
                         ->live(),
                     Select::make('insist_unit_id')
-                        ->label('Одиниця')
+                        ->label(fn () => __('Одиниця'))
                         ->options($all->mapWithKeys(fn (FleetUnit $u) => [$u->id => static::unitLabel($u).' — '.$u->status->value])->all())
                         ->required()
                         ->visible(fn (Get $get): bool => (bool) $get('insist')),
                     Textarea::make('reason')
-                        ->label('Причина')
+                        ->label(fn () => __('Причина'))
                         ->maxLength(IssueUnit::MAX_REASON)
                         ->required()
                         ->visible(fn (Get $get): bool => (bool) $get('insist')),
@@ -212,7 +222,7 @@ class BookingIssuanceResource extends SentenceCaseResource
     public static function receiveAction(): Action
     {
         return Action::make('receive')
-            ->label('Прийняти назад')
+            ->label(fn () => __('Прийняти назад'))
             ->color('gray')
             ->visible(fn (RentalBooking $record): bool => $record->status === BookingStatus::Issued)
             ->authorize('receive')
@@ -233,7 +243,7 @@ class BookingIssuanceResource extends SentenceCaseResource
     public static function extendAction(): Action
     {
         return Action::make('extend')
-            ->label('Продовжити')
+            ->label(fn () => __('Продовжити'))
             ->color('gray')
             ->visible(fn (RentalBooking $record): bool => $record->status === BookingStatus::Issued)
             ->authorize('extend')
@@ -241,11 +251,11 @@ class BookingIssuanceResource extends SentenceCaseResource
             ->modalDescription(fn (RentalBooking $record): string => 'Зараз до '.$record->date_to->format('d.m.Y').'. Річ лишається на руках, сума перерахується за тарифом, застава не зміниться.')
             ->schema(fn (RentalBooking $record): array => [
                 DatePicker::make('date_to')
-                    ->label('Нова дата повернення')
+                    ->label(fn () => __('Нова дата повернення'))
                     ->native(false)
                     ->minDate($record->date_to->copy()->addDay())
                     ->required(),
-                Textarea::make('reason')->label('Чому')->maxLength(ExtendBooking::MAX_REASON)->required(),
+                Textarea::make('reason')->label(fn () => __('Чому'))->maxLength(ExtendBooking::MAX_REASON)->required(),
             ])
             ->action(function (RentalBooking $record, array $data): void {
                 try {
@@ -286,7 +296,7 @@ class BookingIssuanceResource extends SentenceCaseResource
     public static function cancelAction(): Action
     {
         return Action::make('cancel')
-            ->label('Скасувати бронь')
+            ->label(fn () => __('Скасувати бронь'))
             ->color('danger')
             ->visible(fn (RentalBooking $record): bool => in_array($record->status, [BookingStatus::Request, BookingStatus::Verbal, BookingStatus::Paid], true))
             ->authorize('cancel')
@@ -294,11 +304,11 @@ class BookingIssuanceResource extends SentenceCaseResource
             ->modalDescription('Бронь лишиться в історії зі статусом «скасовано», а закріплені за нею речі стануть вільні.')
             ->schema([
                 Select::make('kind')
-                    ->label('Чия відмова')
+                    ->label(fn () => __('Чия відмова'))
                     ->options(collect(CancellationKind::cases())->mapWithKeys(fn (CancellationKind $k) => [$k->value => $k->label()])->all())
                     ->helperText('Клієнт відмовився: гроші не повертаються. Форсмажор: ми не змогли видати, гроші за бронь можна повернути.')
                     ->required(),
-                Textarea::make('reason')->label('Причина')->maxLength(CancelBooking::MAX_REASON)->required(),
+                Textarea::make('reason')->label(fn () => __('Причина'))->maxLength(CancelBooking::MAX_REASON)->required(),
             ])
             ->action(function (RentalBooking $record, array $data): void {
                 try {
@@ -326,7 +336,7 @@ class BookingIssuanceResource extends SentenceCaseResource
     public static function cancelIssueAction(): Action
     {
         return Action::make('cancelIssue')
-            ->label('Скасувати видачу')
+            ->label(fn () => __('Скасувати видачу'))
             ->color('danger')
             ->record(fn (array $arguments): ?RentalBooking => RentalBooking::query()->with('occupancies.fleetUnit')->find($arguments['booking'] ?? 0))
             ->visible(fn (?RentalBooking $record): bool => $record !== null && static::canCancelIssue($record))
@@ -341,10 +351,10 @@ class BookingIssuanceResource extends SentenceCaseResource
             })
             ->schema(fn (RentalBooking $record): array => [
                 Select::make('unit_id')
-                    ->label('Яка річ')
+                    ->label(fn () => __('Яка річ'))
                     ->options(static::issuedUnits($record)->mapWithKeys(fn (FleetUnit $u) => [$u->id => static::unitLabel($u)])->all())
                     ->required(),
-                Textarea::make('reason')->label('Причина')->maxLength(CancelIssue::MAX_REASON)->required(),
+                Textarea::make('reason')->label(fn () => __('Причина'))->maxLength(CancelIssue::MAX_REASON)->required(),
             ])
             ->action(function (RentalBooking $record, array $data): void {
                 try {
@@ -368,7 +378,7 @@ class BookingIssuanceResource extends SentenceCaseResource
     public static function historyAction(): Action
     {
         return Action::make('history')
-            ->label('Історія броні')
+            ->label(fn () => __('Історія броні'))
             ->record(fn (array $arguments): ?RentalBooking => RentalBooking::query()->with('events.actor')->find($arguments['booking'] ?? 0))
             ->visible(fn (?RentalBooking $record): bool => $record !== null)
             ->authorize(fn (?RentalBooking $record): bool => $record !== null && (auth()->user()?->can('view', $record) ?? false))
@@ -393,7 +403,7 @@ class BookingIssuanceResource extends SentenceCaseResource
     public static function offerAction(): Action
     {
         return Action::make('offer')
-            ->label('Запропонувати заміну')
+            ->label(fn () => __('Запропонувати заміну'))
             ->color('gray')
             ->visible(fn (RentalBooking $record): bool => in_array($record->status, [BookingStatus::Request, BookingStatus::Verbal, BookingStatus::Paid], true)
                 && (int) $record->offers_open === 0)
@@ -401,7 +411,7 @@ class BookingIssuanceResource extends SentenceCaseResource
             ->modalHeading('Запропонувати інше спорядження')
             ->modalDescription('Скажіть клієнтові, що це форсмажор і від нас це не залежало. Бронь не зміниться, доки клієнт не відповість.')
             ->schema([
-                Textarea::make('offered')->label('Що пропонуємо замість')->maxLength(OfferReplacement::MAX_OFFERED)->required(),
+                Textarea::make('offered')->label(fn () => __('Що пропонуємо замість'))->maxLength(OfferReplacement::MAX_OFFERED)->required(),
             ])
             ->action(function (RentalBooking $record, array $data): void {
                 try {
@@ -422,7 +432,7 @@ class BookingIssuanceResource extends SentenceCaseResource
     public static function answerAction(): Action
     {
         return Action::make('answer')
-            ->label('Відповідь клієнта')
+            ->label(fn () => __('Відповідь клієнта'))
             ->color('warning')
             ->visible(fn (RentalBooking $record): bool => (int) $record->offers_open > 0
                 && in_array($record->status, [BookingStatus::Request, BookingStatus::Verbal, BookingStatus::Paid], true))
@@ -431,12 +441,12 @@ class BookingIssuanceResource extends SentenceCaseResource
             ->modalDescription(fn (RentalBooking $record): string => 'Запропоновано: '.static::openOffer($record)?->offered.'. Відмова скасує бронь як форсмажор; гроші повертаються окремою дією. Згода переведе бронь на названий товар.')
             ->schema([
                 Select::make('answer')
-                    ->label('Відповідь')
+                    ->label(fn () => __('Відповідь'))
                     ->options([OfferAnswer::Accepted->value => 'Погодився', OfferAnswer::Declined->value => 'Відмовився'])
                     ->live()
                     ->required(),
                 Select::make('replacement_id')
-                    ->label('На який товар переводимо бронь')
+                    ->label(fn () => __('На який товар переводимо бронь'))
                     ->helperText('Бронь лишиться тією самою, але стане бронню цього товару: ціна, тариф і застава рахуються для нього заново, а речі, закріплені за старим товаром, відпускаються.')
                     ->searchable()
                     ->getSearchResultsUsing(fn (string $search): array => OrderFormPresenter::productOptions($search))
@@ -444,7 +454,7 @@ class BookingIssuanceResource extends SentenceCaseResource
                     ->visible(fn (Get $get): bool => $get('answer') === OfferAnswer::Accepted->value)
                     ->required(fn (Get $get): bool => $get('answer') === OfferAnswer::Accepted->value),
                 DatePicker::make('new_date_to')
-                    ->label('Нова дата повернення (якщо інша)')
+                    ->label(fn () => __('Нова дата повернення (якщо інша)'))
                     ->native(false)
                     ->visible(fn (Get $get): bool => $get('answer') === OfferAnswer::Accepted->value),
             ])
@@ -475,16 +485,16 @@ class BookingIssuanceResource extends SentenceCaseResource
     public static function refundAction(): Action
     {
         return Action::make('refund')
-            ->label('Гроші повернуто')
+            ->label(fn () => __('Гроші повернуто'))
             ->color('gray')
             ->visible(fn (RentalBooking $record): bool => RefundBooking::isOpenFor($record))
             ->authorize('refund')
             ->modalHeading('Записати повернення грошей')
             ->modalDescription('Система нічого не повертає сама: тут записується, що гроші віддано клієнтові.')
             ->schema([
-                TextInput::make('amount')->label('Скільки повернуто, грн')->numeric()->minValue(1)->step(1)->required(),
-                Toggle::make('another_part')->label('Це ще одне повернення за цю бронь, а не повторне натискання'),
-                Textarea::make('note')->label('Примітка')->maxLength(RefundBooking::MAX_NOTE),
+                TextInput::make('amount')->label(fn () => __('Скільки повернуто, грн'))->numeric()->minValue(1)->step(1)->required(),
+                Toggle::make('another_part')->label(fn () => __('Це ще одне повернення за цю бронь, а не повторне натискання')),
+                Textarea::make('note')->label(fn () => __('Примітка'))->maxLength(RefundBooking::MAX_NOTE),
             ])
             ->action(function (RentalBooking $record, array $data): void {
                 try {
@@ -542,7 +552,7 @@ class BookingIssuanceResource extends SentenceCaseResource
     public static function dispatchAction(): Action
     {
         return Action::make('dispatch')
-            ->label('Відправити поштою')
+            ->label(fn () => __('Відправити поштою'))
             ->color('gray')
             ->visible(fn (RentalBooking $record): bool => static::canIssueFrom($record->status) && $record->catalogue_product_id !== null)
             ->authorize('dispatchUnit')
@@ -550,7 +560,7 @@ class BookingIssuanceResource extends SentenceCaseResource
             ->modalDescription('Річ стане «у дорозі» й не пропонуватиметься нікому, доки хтось не підтвердить прибуття. Клієнт за дорогу не платить, строку в дороги нема.')
             ->schema(fn (RentalBooking $record): array => [
                 Select::make('unit_id')
-                    ->label('Річ')
+                    ->label(fn () => __('Річ'))
                     ->options(FleetUnit::query()->where('catalogue_product_id', $record->catalogue_product_id)
                         ->whereNotExists(fn ($q) => $q->from('occupancies')->selectRaw('1')->whereColumn('occupancies.fleet_unit_id', 'fleet_units.id')
                             ->whereIn('occupancies.cause', array_map(fn (OccupancyCause $c) => $c->value, OccupancyCause::transit()))->whereNull('occupancies.actual_to'))
@@ -575,7 +585,7 @@ class BookingIssuanceResource extends SentenceCaseResource
     public static function sendBackAction(): Action
     {
         return Action::make('sendBack')
-            ->label('Клієнт відправив назад')
+            ->label(fn () => __('Клієнт відправив назад'))
             ->color('gray')
             ->visible(fn (RentalBooking $record): bool => static::issuedUnits($record)->isNotEmpty())
             ->authorize('sendBack')
@@ -583,7 +593,7 @@ class BookingIssuanceResource extends SentenceCaseResource
             ->modalDescription('Річ стане «у дорозі» від клієнта до підтвердженого прибуття. Це ще не повернення: бронь прийме «Прийняти назад», а вільною річ стане після огляду.')
             ->schema(fn (RentalBooking $record): array => [
                 Select::make('unit_id')
-                    ->label('Річ')
+                    ->label(fn () => __('Річ'))
                     ->options(static::issuedUnits($record)->mapWithKeys(fn (FleetUnit $u) => [$u->id => static::unitLabel($u)])->all())
                     ->required(),
             ])
@@ -605,7 +615,7 @@ class BookingIssuanceResource extends SentenceCaseResource
     public static function confirmArrivalAction(): Action
     {
         return Action::make('confirmArrival')
-            ->label('Річ прибула')
+            ->label(fn () => __('Річ прибула'))
             ->color('primary')
             ->visible(fn (RentalBooking $record): bool => static::unitsOnTheRoad($record)->isNotEmpty())
             ->authorize('confirmArrival')
@@ -613,7 +623,7 @@ class BookingIssuanceResource extends SentenceCaseResource
             ->modalDescription('Дорога закриється з цього моменту. Бронь і стан речі не зміняться.')
             ->schema(fn (RentalBooking $record): array => [
                 Select::make('unit_id')
-                    ->label('Яка річ прибула')
+                    ->label(fn () => __('Яка річ прибула'))
                     ->options(static::unitsOnTheRoad($record)->mapWithKeys(fn (FleetUnit $u) => [$u->id => static::unitLabel($u)])->all())
                     ->required(),
             ])
@@ -632,7 +642,7 @@ class BookingIssuanceResource extends SentenceCaseResource
     public static function pinAction(): Action
     {
         return Action::make('pin')
-            ->label('Закріпити річ')
+            ->label(fn () => __('Закріпити річ'))
             ->color('gray')
             ->visible(fn (RentalBooking $record): bool => $record->catalogue_product_id !== null)
             ->authorize('pin')
@@ -651,7 +661,7 @@ class BookingIssuanceResource extends SentenceCaseResource
                     : "Вільних речей на {$period}: {$found['free']->count()}. Закріплена річ не видана: її тримають для цієї броні, а видають окремо.")];
                 if ($found['free']->isNotEmpty()) {
                     $fields[] = Select::make('unit_id')
-                        ->label('Річ')
+                        ->label(fn () => __('Річ'))
                         ->options($found['free']->mapWithKeys(fn (FleetUnit $u) => [$u->id => static::unitLabel($u)])->all())
                         ->required();
                 }
@@ -685,7 +695,7 @@ class BookingIssuanceResource extends SentenceCaseResource
     public static function unpinAction(): Action
     {
         return Action::make('unpin')
-            ->label('Зняти закріплення')
+            ->label(fn () => __('Зняти закріплення'))
             ->color('gray')
             ->visible(fn (RentalBooking $record): bool => $record->occupancies->contains(fn ($o) => $o->cause === OccupancyCause::Booking && $o->actual_to === null && $o->fleet_unit_id !== null))
             ->authorize('unpin')
@@ -698,7 +708,7 @@ class BookingIssuanceResource extends SentenceCaseResource
                     $fields[] = Text::make('Закріплених речей немає: зняти нічого.');
                 } else {
                     $fields[] = Select::make('unit_id')
-                        ->label('Закріплена річ')
+                        ->label(fn () => __('Закріплена річ'))
                         ->options($pinned->mapWithKeys(fn (FleetUnit $u) => [$u->id => static::unitLabel($u)])->all())
                         ->required();
                 }
@@ -846,7 +856,7 @@ class BookingIssuanceResource extends SentenceCaseResource
             ->modifyQueryUsing(fn (Builder $query, $livewire) => static::withOrderPeriod($query, static::shownStatus($livewire))->with(['product.translations', 'occupancies.fleetUnit']))
             ->groups([
                 Group::make('order_id')
-                    ->label('Замовлення')
+                    ->label(fn () => __('Замовлення'))
                     ->getTitleFromRecordUsing(fn (RentalBooking $record): string => static::groupTitle($record))
                     ->orderQueryUsing(fn (Builder $query, string $direction) => $query
                         ->orderBy('order_date_from', $direction)
@@ -858,30 +868,30 @@ class BookingIssuanceResource extends SentenceCaseResource
             ->defaultSort('date_from', 'desc')
             ->filters([
                 SelectFilter::make('status')
-                    ->label('Статус')
+                    ->label(fn () => __('Статус'))
                     ->options(BookingStatusLabel::options())
                     ->default(BookingStatus::Issued->value),
                 // P-214: three quick cuts. Each only narrows what is shown (the status filter still applies); off, they change nothing.
                 Filter::make('issue_today')
-                    ->label('Сьогодні видати')
+                    ->label(fn () => __('Сьогодні видати'))
                     ->toggle()
                     ->query(fn (Builder $query): Builder => $query
                         ->whereIn('rental_bookings.status', array_map(fn (BookingStatus $s) => $s->value, array_filter(BookingStatus::cases(), fn (BookingStatus $s) => static::canIssueFrom($s) && $s !== BookingStatus::Issued)))
                         ->whereDate('rental_bookings.date_from', Overdue::today())),
                 Filter::make('return_today')
-                    ->label('Сьогодні повернути')
+                    ->label(fn () => __('Сьогодні повернути'))
                     ->toggle()
                     ->query(fn (Builder $query): Builder => $query
                         ->where('rental_bookings.status', BookingStatus::Issued->value)
                         ->whereDate('rental_bookings.date_to', Overdue::today())),
                 Filter::make('overdue')
-                    ->label('Прострочено')
+                    ->label(fn () => __('Прострочено'))
                     ->toggle()
                     ->query(fn (Builder $query): Builder => static::whereOverdue($query)),
             ])
             ->filtersLayout(FiltersLayout::AboveContent)
             ->columns([
-                TextColumn::make('id')->label('Бронь')->sortable()
+                TextColumn::make('id')->label(fn () => __('Бронь'))->sortable()
                     ->extraCellAttributes(fn (RentalBooking $record): array => [
                         'wire:click' => "mountAction('history', { booking: {$record->id} })",
                         'title' => 'Що з нею було? Натисніть, щоб побачити історію',
@@ -889,25 +899,25 @@ class BookingIssuanceResource extends SentenceCaseResource
                     ]),
                 TextColumn::make('order')
                     ->toggleable()
-                    ->label('Замовлення')
+                    ->label(fn () => __('Замовлення'))
                     ->state(fn (RentalBooking $record): string => static::orderNumber($record) ?? "id {$record->order_id}"),
                 TextColumn::make('product')
                     ->toggleable()
-                    ->label('Модель')
+                    ->label(fn () => __('Модель'))
                     ->extraCellAttributes(['class' => 'adm-iss-flow'])
                     ->state(fn (RentalBooking $record): string => $record->product ? FleetUnitResource::productName($record->product) : 'без моделі'),
                 TextColumn::make('quantity')
-                    ->toggleable()->label('Кількість'),
+                    ->toggleable()->label(fn () => __('Кількість')),
                 TextColumn::make('date_from')
-                    ->toggleable()->label('Від')->sortable()
+                    ->toggleable()->label(fn () => __('Від'))->sortable()
                     ->placeholder('як у замовлення')
                     ->state(fn (RentalBooking $record): ?string => static::hasOwnPeriod($record) ? static::formatDate($record->date_from) : null),
                 TextColumn::make('date_to')
-                    ->toggleable()->label('До')->sortable()
+                    ->toggleable()->label(fn () => __('До'))->sortable()
                     ->placeholder('як у замовлення')
                     ->state(fn (RentalBooking $record): ?string => static::hasOwnPeriod($record) ? static::formatDate($record->date_to) : null),
                 TextColumn::make('status')
-                    ->toggleable()->label('Статус')->badge()
+                    ->toggleable()->label(fn () => __('Статус'))->badge()
                     ->extraCellAttributes(['class' => 'adm-iss-flow'])
                     ->formatStateUsing(fn (BookingStatus $state): string => BookingStatusLabel::label($state))
                     ->color(fn (BookingStatus $state): ?string => BookingStatusLabel::color($state))
@@ -916,7 +926,7 @@ class BookingIssuanceResource extends SentenceCaseResource
                     ->description(fn (RentalBooking $record): ?string => static::overdueSentence($record)),
                 TextColumn::make('cancel_reason')
                     ->toggleable()
-                    ->label('Причина скасування')
+                    ->label(fn () => __('Причина скасування'))
                     ->wrapHeader()->wrap()->extraHeaderAttributes(['class' => 'adm-iss-rare adm-iss-rare-head'])->extraCellAttributes(['class' => 'adm-iss-rare'])
                     ->placeholder('—')
                     ->state(fn (RentalBooking $record): ?string => $record->status === BookingStatus::Cancelled
@@ -924,13 +934,13 @@ class BookingIssuanceResource extends SentenceCaseResource
                         : null),
                 TextColumn::make('replacement')
                     ->toggleable()
-                    ->label('Заміна й гроші')
+                    ->label(fn () => __('Заміна й гроші'))
                     ->wrapHeader()->wrap()->extraHeaderAttributes(['class' => 'adm-iss-rare adm-iss-rare-head'])->extraCellAttributes(['class' => 'adm-iss-rare'])
                     ->placeholder('—')
                     ->state(fn (RentalBooking $record): ?string => static::forceMajeureSentence($record)),
                 TextColumn::make('units')
                     ->toggleable()
-                    ->label('Видані одиниці')
+                    ->label(fn () => __('Видані одиниці'))
                     ->extraCellAttributes(fn (RentalBooking $record): array => static::canCancelIssue($record) ? [
                         'wire:click' => "mountAction('cancelIssue', { booking: {$record->id} })",
                         'title' => 'Помилкова видача? Натисніть, щоб скасувати',
@@ -948,7 +958,7 @@ class BookingIssuanceResource extends SentenceCaseResource
                     }),
                 TextColumn::make('pinned')
                     ->toggleable()
-                    ->label('Закріплено, не видано')
+                    ->label(fn () => __('Закріплено, не видано'))
                     ->placeholder('нічого не закріплено')
                     ->state(fn (RentalBooking $record): ?string => static::pinnedUnits($record)->map(fn (FleetUnit $u) => 'П '.$u->inventory_no)->implode(', ') ?: null),
             ])
@@ -968,7 +978,7 @@ class BookingIssuanceResource extends SentenceCaseResource
                     static::answerAction(),
                     static::cancelAction(),
                     static::refundAction(),
-                ])->label('Ще')->icon(Heroicon::EllipsisVertical)->button()->color('gray')->size('sm'),
+                ])->label(fn () => __('Ще'))->icon(Heroicon::EllipsisVertical)->button()->color('gray')->size('sm'),
             ]);
     }
 

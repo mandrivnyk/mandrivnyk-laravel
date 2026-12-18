@@ -33,19 +33,19 @@ final class OrderFormDeposit
                 'edit' => $edit,
             ]),
             Toggle::make('deposit_custom')
-                ->label('Індивідуальна застава')
+                ->label(fn () => __('Індивідуальна застава'))
                 ->helperText('Відступ від правила: інша сума, інший документ чи кілька. Сума й текст вводяться вручну і лишаються в замовленні.')
                 ->default(false)
                 ->live(),
             TextInput::make('deposit_custom_amount')
-                ->label('Сума індивідуальної застави, грн')
+                ->label(fn () => __('Сума індивідуальної застави, грн'))
                 ->numeric()
                 ->minValue(0)
                 ->step(0.01)
                 ->visible(fn (Get $get): bool => (bool) $get('deposit_custom'))
                 ->required(fn (Get $get): bool => (bool) $get('deposit_custom')),
             Textarea::make('deposit_custom_note')
-                ->label('Що погоджено')
+                ->label(fn () => __('Що погоджено'))
                 ->rows(3)
                 ->maxLength(CustomDeposit::NOTE_MAX)
                 ->helperText('Наприклад: «тільки паспорт, без грошей» або «2000 грн і права».')

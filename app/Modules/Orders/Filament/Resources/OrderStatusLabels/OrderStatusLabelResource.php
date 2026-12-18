@@ -16,6 +16,7 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -29,16 +30,28 @@ class OrderStatusLabelResource extends SentenceCaseResource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedTag;
 
-    protected static ?string $navigationLabel = 'Статуси замовлень';
+    public static function getNavigationLabel(): string|Htmlable
+    {
+        return __('Статуси замовлень');
+    }
 
     /** P-153: the setup group of the menu; the address and the access are unchanged. */
-    protected static string|\UnitEnum|null $navigationGroup = 'Наладка';
+    public static function getNavigationGroup(): string|\UnitEnum|null
+    {
+        return __('Наладка');
+    }
 
     protected static ?int $navigationSort = 893;
 
-    protected static ?string $modelLabel = 'статус замовлення';
+    public static function getModelLabel(): string
+    {
+        return __('статус замовлення');
+    }
 
-    protected static ?string $pluralModelLabel = 'статуси замовлень';
+    public static function getPluralModelLabel(): string
+    {
+        return __('статуси замовлень');
+    }
 
     public static function canCreate(): bool
     {
@@ -59,17 +72,17 @@ class OrderStatusLabelResource extends SentenceCaseResource
     {
         return $schema->components([
             TextInput::make('code')
-                ->label('Код (змінити не можна)')
+                ->label(fn () => __('Код (змінити не можна)'))
                 ->helperText('Код тримає правила: силу щабля, зайнятість одиниці, зіставлення з бронюванням.')
                 ->disabled()
                 ->dehydrated(false),
-            TextInput::make('name_uk')->label('Назва українською')->maxLength(255)
+            TextInput::make('name_uk')->label(fn () => __('Назва українською'))->maxLength(255)
                 ->helperText('Порожня — покажеться код.'),
-            TextInput::make('name_ru')->label('Назва російською')->maxLength(255)
+            TextInput::make('name_ru')->label(fn () => __('Назва російською'))->maxLength(255)
                 ->helperText('Порожня — покажеться код.'),
-            Select::make('color')->label('Колір')->options(OrderStatusLabels::COLORS)->native(false),
-            Select::make('icon')->label('Іконка')->options(OrderStatusLabels::ICONS)->native(false),
-            TextInput::make('sort_order')->label('Порядок')->numeric()->integer()->minValue(0)->maxValue(65535)->required()
+            Select::make('color')->label(fn () => __('Колір'))->options(OrderStatusLabels::COLORS)->native(false),
+            Select::make('icon')->label(fn () => __('Іконка'))->options(OrderStatusLabels::ICONS)->native(false),
+            TextInput::make('sort_order')->label(fn () => __('Порядок'))->numeric()->integer()->minValue(0)->maxValue(65535)->required()
                 ->helperText('Лише для ока: порядок кнопок і списків. Нічого не дозволяє й не забороняє.'),
         ]);
     }
@@ -79,12 +92,12 @@ class OrderStatusLabelResource extends SentenceCaseResource
         return $table
             ->defaultSort('sort_order')
             ->columns([
-                TextColumn::make('code')->label('Код'),
-                TextColumn::make('name_uk')->label('Українською')->toggleable(),
-                TextColumn::make('name_ru')->label('Російською')->toggleable(),
-                TextColumn::make('color')->label('Колір')->toggleable(),
-                TextColumn::make('icon')->label('Іконка')->toggleable(),
-                TextColumn::make('sort_order')->label('Порядок')->sortable()->toggleable(),
+                TextColumn::make('code')->label(fn () => __('Код')),
+                TextColumn::make('name_uk')->label(fn () => __('Українською'))->toggleable(),
+                TextColumn::make('name_ru')->label(fn () => __('Російською'))->toggleable(),
+                TextColumn::make('color')->label(fn () => __('Колір'))->toggleable(),
+                TextColumn::make('icon')->label(fn () => __('Іконка'))->toggleable(),
+                TextColumn::make('sort_order')->label(fn () => __('Порядок'))->sortable()->toggleable(),
             ])
             ->recordActions([
                 EditAction::make(),

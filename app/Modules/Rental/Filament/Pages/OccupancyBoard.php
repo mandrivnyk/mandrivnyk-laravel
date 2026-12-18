@@ -11,6 +11,7 @@ use BackedEnum;
 use Carbon\CarbonImmutable;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Collection;
 use Livewire\Attributes\Url;
 
@@ -43,9 +44,15 @@ class OccupancyBoard extends Page
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCalendarDays;
 
-    protected static ?string $navigationLabel = 'Дошка зайнятості';
+    public static function getNavigationLabel(): string|Htmlable
+    {
+        return __('Дошка зайнятості');
+    }
 
-    protected static ?string $title = 'Дошка зайнятості';
+    public function getTitle(): string|Htmlable
+    {
+        return __('Дошка зайнятості');
+    }
 
     protected static ?string $slug = 'occupancy-board';
 

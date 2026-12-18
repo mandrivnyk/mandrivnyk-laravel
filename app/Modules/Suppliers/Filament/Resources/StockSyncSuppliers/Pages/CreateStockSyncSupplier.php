@@ -57,7 +57,7 @@ class CreateStockSyncSupplier extends CreateRecord
     protected function getFormActions(): array
     {
         return [
-            $this->getCreateFormAction()->label('Зберегти профіль'),
+            $this->getCreateFormAction()->label(fn () => __('Зберегти профіль')),
         ];
     }
 

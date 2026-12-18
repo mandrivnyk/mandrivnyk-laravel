@@ -19,13 +19,13 @@ class ListCatalogueProducts extends ListRecords
     {
         return [
             // P-279: the journal of the whole list, with the names: a deleted one has no row to open.
-            Action::make('journal')->label('Журнал')->icon(Heroicon::OutlinedClipboardDocumentList)->color('gray')
+            Action::make('journal')->label(fn () => __('Журнал'))->icon(Heroicon::OutlinedClipboardDocumentList)->color('gray')
                 ->modalHeading('Журнал: товари')
                 ->modalContent(fn () => view('filament.rental.catalogue.journal', ['journal' => CatalogueJournal::recent(CatalogueEvent::PRODUCT)]))
                 ->modalSubmitAction(false)
                 ->modalCancelActionLabel('Закрити'),
             // P-302: the language gaps as numbers; the per-row lacks are the "Готовність" column.
-            Action::make('languageReadiness')->label('Мовна готовність')->icon(Heroicon::OutlinedLanguage)->color('gray')
+            Action::make('languageReadiness')->label(fn () => __('Мовна готовність'))->icon(Heroicon::OutlinedLanguage)->color('gray')
                 ->modalHeading('Мовна готовність каталогу')
                 ->modalContent(fn () => view('filament.rental.catalogue.language-readiness', ['report' => LanguageReadiness::report()]))
                 ->modalSubmitAction(false)

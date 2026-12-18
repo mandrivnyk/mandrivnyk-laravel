@@ -39,11 +39,11 @@ final class DepositActions
     public static function take(Closure $order, Closure $after): Action
     {
         return Action::make('takeDeposit')
-            ->label('Узяти заставу')
+            ->label(fn () => __('Узяти заставу'))
             ->modalHeading('Узяти заставу')
             ->modalSubmitActionLabel('Узяти')
             ->schema(fn (): array => [
-                Select::make('kind')->label('Що лишив клієнт')
+                Select::make('kind')->label(fn () => __('Що лишив клієнт'))
                     ->options(DepositTaking::options())
                     ->live()
                     ->afterStateUpdated(function (?string $state, Set $set) use ($order): void {
@@ -55,13 +55,13 @@ final class DepositActions
                         }
                     })
                     ->required(),
-                TextInput::make('amount')->label('Скільки взято, грн')
+                TextInput::make('amount')->label(fn () => __('Скільки взято, грн'))
                     ->numeric()->minValue(0.01)
                     ->default(fn (): ?float => ($o = $order()) === null ? null : (new TakeDeposit)->expectedFor($o->load('items.rentalBooking', 'deposits'), false))
                     ->helperText('Очікується за правилом для цього вибору; запишіть те, що справді взято.')
                     ->visible(fn (Get $get): bool => DepositTaking::tryFrom((string) $get('kind')) !== null)
                     ->required(),
-                TextInput::make('document_kind')->label('Який документ')
+                TextInput::make('document_kind')->label(fn () => __('Який документ'))
                     ->maxLength(64)
                     ->datalist(fn (): array => ($o = $order()) !== null && $o->deposit_documents ? array_values((array) $o->deposit_documents) : RentalShopSetting::current()->depositRule()->documents)
                     ->helperText('Лише вид. Номер документа не записується.')
@@ -96,7 +96,7 @@ final class DepositActions
     public static function returnAll(Closure $order, Closure $after): Action
     {
         return Action::make('returnAllDeposits')
-            ->label('Повернути всю заставу')
+            ->label(fn () => __('Повернути всю заставу'))
             ->requiresConfirmation()
             ->modalHeading('Повернути всю заставу')
             ->modalDescription(function () use ($order): string {
@@ -130,7 +130,7 @@ final class DepositActions
     public static function return(Closure $after): Action
     {
         return Action::make('returnDeposit')
-            ->label('Повернути')
+            ->label(fn () => __('Повернути'))
             ->requiresConfirmation()
             ->modalHeading('Повернути заставу повністю')
             ->modalDescription(fn (array $arguments, ?Model $record): string => ($d = self::find($arguments, $record)) === null ? '' : DepositWords::what($d).'. Повертається все; якщо щось утримано — закрийте кнопкою «Утримати».')
@@ -160,17 +160,17 @@ final class DepositActions
     public static function withhold(Closure $after): Action
     {
         return Action::make('withholdDeposit')
-            ->label('Утримати')
+            ->label(fn () => __('Утримати'))
             ->color('danger')
             ->modalHeading('Утримати заставу повністю або частково')
             ->modalDescription(fn (array $arguments, ?Model $record): string => ($d = self::find($arguments, $record)) === null ? '' : DepositWords::what($d).'. Скажіть, скільки повертається, за що утримано і за якою річчю.')
             ->modalSubmitActionLabel('Утримати')
             ->schema([
-                TextInput::make('returned_amount')->label('Скільки повертається, грн')
+                TextInput::make('returned_amount')->label(fn () => __('Скільки повертається, грн'))
                     ->numeric()->minValue(0)->default(0)->required()
                     ->helperText('0 — утримується вся застава.'),
-                Textarea::make('reason')->label('За що утримано')->rows(3)->required()->maxLength(WithholdDeposit::MAX_REASON),
-                Select::make('unit_id')->label('За якою річчю')
+                Textarea::make('reason')->label(fn () => __('За що утримано'))->rows(3)->required()->maxLength(WithholdDeposit::MAX_REASON),
+                Select::make('unit_id')->label(fn () => __('За якою річчю'))
                     ->searchable()
                     ->getSearchResultsUsing(fn (string $search): array => FleetUnit::query()->with('product')
                         ->where('inventory_no', 'like', '%'.addcslashes($search, '%_\\').'%')->orderBy('inventory_no')->limit(30)->get()

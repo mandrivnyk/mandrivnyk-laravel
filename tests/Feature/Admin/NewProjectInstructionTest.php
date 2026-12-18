@@ -86,7 +86,18 @@ class NewProjectInstructionTest extends TestCase
 
         $this->assertStringContainsString('data-new-project', $html);
         $this->assertStringContainsString('Інструкція нового проекту', $html);
-        $group = fn (string $page) => (string) (new \ReflectionProperty($page, 'navigationGroup'))->getValue();
+        // P-673: the group is a method now (a property cannot call `__()`), asked in the language the
+        // panel gives a member of staff who has chosen none.
+        $group = function (string $page): string {
+            $previous = app()->getLocale();
+            app()->setLocale((string) config('locales.default'));
+
+            try {
+                return (string) $page::getNavigationGroup();
+            } finally {
+                app()->setLocale($previous);
+            }
+        };
         $sort = fn (string $page) => (new \ReflectionProperty($page, 'navigationSort'))->getValue();
         $this->assertSame('Проєкт', $group(NewProjectInstruction::class));
         $this->assertSame($group(Development::class), $group(NewProjectInstruction::class));

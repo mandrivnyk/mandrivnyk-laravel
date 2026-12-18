@@ -47,7 +47,7 @@ class ViewOrder extends ViewRecord
                     unset($this->cachedSchemas['infolist']);
                 }),
             Action::make('resetCardBlocks')
-                ->label('Типовий порядок блоків')
+                ->label(fn () => __('Типовий порядок блоків'))
                 ->color('gray')
                 ->action(function (): void {
                     $this->storeCardBlocks(OrderCardBlock::defaultString());
@@ -55,7 +55,7 @@ class ViewOrder extends ViewRecord
                     unset($this->cachedSchemas['infolist']);
                 }),
             Action::make('resetItemColumns')
-                ->label('Типовий порядок стовпців')
+                ->label(fn () => __('Типовий порядок стовпців'))
                 ->color('gray')
                 ->action(fn () => $this->storeItemColumns(OrderItemColumn::defaultOrder())),
         ];

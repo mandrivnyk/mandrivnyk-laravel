@@ -6,6 +6,7 @@ use App\Modules\Rental\Enums\FleetUnitStatus;
 use BackedEnum;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Contracts\Support\Htmlable;
 use UnitEnum;
 
 /**
@@ -28,9 +29,15 @@ class HowRentalWorks extends Page
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBookOpen;
 
-    protected static ?string $navigationLabel = 'Як працює прокат';
+    public static function getNavigationLabel(): string|Htmlable
+    {
+        return __('Як працює прокат');
+    }
 
-    protected static ?string $title = 'Як працює прокат';
+    public function getTitle(): string|Htmlable
+    {
+        return __('Як працює прокат');
+    }
 
     protected static ?string $slug = 'how-rental-works';
 
@@ -38,7 +45,10 @@ class HowRentalWorks extends Page
      * Right before "Розробка", in a group of its own: the group "Проєкт" is by P-81 the owner's
      * alone and last, with one entry, and a manager's page does not belong in it.
      */
-    protected static string|UnitEnum|null $navigationGroup = 'Інструкція';
+    public static function getNavigationGroup(): string|UnitEnum|null
+    {
+        return __('Інструкція');
+    }
 
     protected static ?int $navigationSort = 999;
 

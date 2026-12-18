@@ -22,6 +22,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -42,16 +43,28 @@ class StaticPageResource extends SentenceCaseResource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedDocumentText;
 
-    protected static ?string $navigationLabel = 'Текстові сторінки';
+    public static function getNavigationLabel(): string|Htmlable
+    {
+        return __('Текстові сторінки');
+    }
 
     // A setup screen: the one group of them, after the supplier profiles (903). SetupMenuGroupTest pins both lists.
-    protected static string|\UnitEnum|null $navigationGroup = 'Наладка';
+    public static function getNavigationGroup(): string|\UnitEnum|null
+    {
+        return __('Наладка');
+    }
 
     protected static ?int $navigationSort = 904;
 
-    protected static ?string $modelLabel = 'сторінку';
+    public static function getModelLabel(): string
+    {
+        return __('сторінку');
+    }
 
-    protected static ?string $pluralModelLabel = 'текстові сторінки';
+    public static function getPluralModelLabel(): string
+    {
+        return __('текстові сторінки');
+    }
 
     /** P-248 / ADR 0031: the screen lives under exactly one power, `Power::Setup`; see {@see PowerLayout::homes()}. */
     public static function canAccess(): bool
@@ -92,10 +105,10 @@ class StaticPageResource extends SentenceCaseResource
                 Text::make(fn (?StaticPage $record): string => 'Адреса (змінити не можна): '.($record?->translations->firstWhere('locale', $locale)?->slug ?? ''))
                     ->visible($has),
                 Text::make('Адреса стоїть у знімку SEO: сторінка, що переїхала, дала б 404 тому, хто має стару.')->visible($has),
-                TextInput::make($locale.'.name')->label('Назва (заголовок на сторінці)')->required()->maxLength(255)->visible($has),
-                TextInput::make($locale.'.title')->label('SEO-заголовок')->maxLength(255)->visible($has),
-                Textarea::make($locale.'.description')->label('Опис (meta description)')->rows(3)->visible($has),
-                Textarea::make($locale.'.content')->label('Вміст (HTML як є)')->rows(30)->visible($has)
+                TextInput::make($locale.'.name')->label(fn () => __('Назва (заголовок на сторінці)'))->required()->maxLength(255)->visible($has),
+                TextInput::make($locale.'.title')->label(fn () => __('SEO-заголовок'))->maxLength(255)->visible($has),
+                Textarea::make($locale.'.description')->label(fn () => __('Опис (meta description)'))->rows(3)->visible($has),
+                Textarea::make($locale.'.content')->label(fn () => __('Вміст (HTML як є)'))->rows(30)->visible($has)
                     ->helperText('Розмітка зберігається побайтово, як введено: без редактора, без перетворень.')
                     ->extraInputAttributes(['spellcheck' => 'false', 'style' => 'font-family: ui-monospace, monospace; font-size: 0.85rem; tab-size: 4;']),
             ]);
@@ -107,11 +120,11 @@ class StaticPageResource extends SentenceCaseResource
             // stood in the left column with 1140 px of nothing under it while «Українська» filled the right.
             // The blind spot was the guard's, not this screen's: see `AdminFormsAreCompactTest`.
             Section::make('Публікація')->columnSpanFull()->schema([
-                Checkbox::make('is_published')->label('Сторінку опубліковано'),
+                Checkbox::make('is_published')->label(fn () => __('Сторінку опубліковано')),
                 // P-597: ONE switch for BOTH places on purpose - the strip above the header (P-583) and the column
                 // of the footer (P-584) show the same set, and splitting the switch is how two lists of one thing
                 // begin. The order is the order of this list (`sort`), which the table below lets him drag.
-                Checkbox::make('in_info_strip')->label('Показувати у смужці інфо-лінків і у футері')
+                Checkbox::make('in_info_strip')->label(fn () => __('Показувати у смужці інфо-лінків і у футері'))
                     ->helperText('Обидва місця беруть один набір. Неопублікована сторінка й сторінка без перекладу цією мовою не показуються в жодному разі.'),
             ]),
             ...$sections,
@@ -135,14 +148,14 @@ class StaticPageResource extends SentenceCaseResource
             ->reorderable('sort')
             ->modifyQueryUsing(fn ($query) => $query->with('translations'))
             ->columns([
-                TextColumn::make('name')->label('Сторінка')
+                TextColumn::make('name')->label(fn () => __('Сторінка'))
                     ->state(fn (StaticPage $record): string => (string) ($record->translations->firstWhere('locale', 'uk') ?? $record->translations->first())?->name)
                     ->description(fn (StaticPage $record): string => (string) ($record->translations->firstWhere('locale', 'uk') ?? $record->translations->first())?->slug),
-                TextColumn::make('languages')->label('Мови')->toggleable()
+                TextColumn::make('languages')->label(fn () => __('Мови'))->toggleable()
                     ->state(fn (StaticPage $record): string => $record->translations->pluck('locale')->sort()->map(fn (string $l) => strtoupper($l))->implode(', ')),
-                IconColumn::make('is_published')->label('Опубліковано')->boolean()->toggleable(),
-                IconColumn::make('in_info_strip')->label('У смужці й футері')->boolean()->toggleable(),
-                TextColumn::make('edited')->label('Остання правка')->toggleable()
+                IconColumn::make('is_published')->label(fn () => __('Опубліковано'))->boolean()->toggleable(),
+                IconColumn::make('in_info_strip')->label(fn () => __('У смужці й футері'))->boolean()->toggleable(),
+                TextColumn::make('edited')->label(fn () => __('Остання правка'))->toggleable()
                     ->state(fn (StaticPage $record): string => self::lastEdit($record)),
             ])
             ->recordActions([

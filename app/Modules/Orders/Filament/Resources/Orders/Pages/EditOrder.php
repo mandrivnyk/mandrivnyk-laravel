@@ -90,26 +90,26 @@ class EditOrder extends EditRecord
         return $schema->components([OrderFormWidth::group([
             Section::make('Клієнт')->columnSpanFull()->extraAttributes(['class' => 'adm-ord-block'])->schema([
                 Radio::make('client_mode')
-                    ->label('Клієнт')
+                    ->label(fn () => __('Клієнт'))
                     ->options(fn (?Order $record): array => self::clientModes($record))
                     ->helperText(fn (?Order $record): ?string => $record !== null && self::clientIsImported($record) ? OrderEditRefused::importedClient()->getMessage() : null)
                     ->default('keep')
                     ->live()
                     ->required(),
                 TextInput::make('client_name')
-                    ->label('Імʼя')
+                    ->label(fn () => __('Імʼя'))
                     ->maxLength(255)
                     ->helperText(self::CORRECTION_REACH)
                     ->visible(fn (Get $get): bool => $get('client_mode') === 'correct')
                     ->required(fn (Get $get): bool => $get('client_mode') === 'correct'),
                 PhoneShape::field(TextInput::make('client_phone'), fn (): ?string => $this->getRecord()->customer?->phone)
-                    ->label('Телефон')
+                    ->label(fn () => __('Телефон'))
                     ->helperText(PhoneShape::HINT)
                     ->maxLength(255)
                     ->visible(fn (Get $get): bool => $get('client_mode') === 'correct')
                     ->required(fn (Get $get): bool => $get('client_mode') === 'correct'),
                 Select::make('client_id')
-                    ->label('Знайти за телефоном або імʼям')
+                    ->label(fn () => __('Знайти за телефоном або імʼям'))
                     ->searchable()
                     ->getSearchResultsUsing(fn (string $search): array => OrderFormPresenter::clientOptions($search))
                     ->getOptionLabelUsing(fn ($value): ?string => ($c = Client::query()->find($value)) ? OrderFormPresenter::clientLabel($c) : null)
@@ -120,7 +120,7 @@ class EditOrder extends EditRecord
                 Grid::make(['default' => 1, 'sm' => 2])->schema(OrderFormDates::sharedFields(todayByDefault: false)),
                 Repeater::make('items')
                     ->columns(['default' => 1, 'sm' => 4])
-                    ->label('Позиції прокату')
+                    ->label(fn () => __('Позиції прокату'))
                     ->addActionLabel('Додати позицію')
                     ->minItems(1)
                     ->deletable(fn (Get $get): bool => count($get('items') ?? []) > 1)
@@ -128,14 +128,14 @@ class EditOrder extends EditRecord
                     ->schema([
                         Hidden::make('item_id'),
                         Select::make('product_id')
-                            ->label('Товар')
+                            ->label(fn () => __('Товар'))
                             ->searchable()
                             ->getSearchResultsUsing(fn (string $search): array => OrderFormPresenter::productOptions($search))
                             ->getOptionLabelUsing(fn ($value): ?string => ($p = CatalogueProduct::query()->find($value)) ? OrderFormPresenter::productName($p) : null)
                             ->live()
                             ->required()
                             ->columnSpan(['sm' => 3]),
-                        TextInput::make('quantity')->label('Кількість')->numeric()->integer()->minValue(1)->default(1)->live(onBlur: true)->required(),
+                        TextInput::make('quantity')->label(fn () => __('Кількість'))->numeric()->integer()->minValue(1)->default(1)->live(onBlur: true)->required(),
                         ...OrderFormDates::lineFields(),
                         View::make('filament.orders.create-line')->columnSpanFull()->viewData(fn (Get $get, Component $component, ?Order $record, $livewire): array => [
                             'recorded' => $livewire->lostDemandRecorded ?? [],
@@ -153,13 +153,13 @@ class EditOrder extends EditRecord
             OrderFormDeposit::section(edit: true, exceptOrderId: fn (): ?int => $this->getRecord()?->getKey()),
             Section::make('Знижка')->columnSpanFull()->extraAttributes(['class' => 'adm-ord-block'])->schema([
                 TextInput::make('discount_amount')
-                    ->label('Сума знижки, грн')
+                    ->label(fn () => __('Сума знижки, грн'))
                     ->numeric()
                     ->minValue(0)
                     ->default(0)
                     ->live(onBlur: true),
                 Select::make('discount_reason')
-                    ->label('Причина знижки')
+                    ->label(fn () => __('Причина знижки'))
                     ->options(self::reasonOptions())
                     ->placeholder('— без знижки —')
                     ->live()
@@ -169,25 +169,25 @@ class EditOrder extends EditRecord
             Section::make('Доставка')->columnSpanFull()->extraAttributes(['class' => 'adm-ord-block'])->schema([
                 // P-269: typed by the manager; no branch directory, no carrier API. Empty is "not recorded", never pickup.
                 Select::make('delivery_method')
-                    ->label('Спосіб')
+                    ->label(fn () => __('Спосіб'))
                     ->options(fn (): array => DeliveryMethod::options())
                     ->placeholder('Не вказано')
                     ->live()
                     ->helperText('Одержувач платить перевізникові; у суму замовлення доставка не входить.'),
                 TextInput::make('delivery_city')
-                    ->label('Місто')
+                    ->label(fn () => __('Місто'))
                     ->maxLength(255)
                     ->visible(fn (Get $get): bool => self::deliveryIs($get, DeliveryMethod::NovaPoshtaBranch, DeliveryMethod::Address)),
                 TextInput::make('delivery_branch_name')
-                    ->label('Відділення')
+                    ->label(fn () => __('Відділення'))
                     ->maxLength(255)
                     ->visible(fn (Get $get): bool => self::deliveryIs($get, DeliveryMethod::NovaPoshtaBranch)),
                 TextInput::make('delivery_branch_address')
-                    ->label('Адреса відділення')
+                    ->label(fn () => __('Адреса відділення'))
                     ->maxLength(500)
                     ->visible(fn (Get $get): bool => self::deliveryIs($get, DeliveryMethod::NovaPoshtaBranch)),
                 TextInput::make('delivery_address')
-                    ->label('Адреса доставки')
+                    ->label(fn () => __('Адреса доставки'))
                     ->maxLength(500)
                     ->visible(fn (Get $get): bool => self::deliveryIs($get, DeliveryMethod::Address)),
             ]),
@@ -195,7 +195,7 @@ class EditOrder extends EditRecord
                 // P-223: the channel is a fact about the past; correcting it leaves a line in the journal.
                 // Empty is an answer ("not known", P-221), so the field is never required.
                 Select::make('channel')
-                    ->label('Канал')
+                    ->label(fn () => __('Канал'))
                     ->options(fn (): array => OrderCardPresenter::channelOptions())
                     ->placeholder('Не вказано')
                     ->helperText('Виправлення каналу лишає запис у журналі замовлення.'),

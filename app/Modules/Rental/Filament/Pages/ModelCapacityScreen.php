@@ -10,6 +10,7 @@ use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Collection;
 use Livewire\Attributes\Locked;
 use RuntimeException;
@@ -36,14 +37,23 @@ class ModelCapacityScreen extends Page
 {
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedHashtag;
 
-    protected static ?string $navigationLabel = 'Місткість моделей';
+    public static function getNavigationLabel(): string|Htmlable
+    {
+        return __('Місткість моделей');
+    }
 
-    protected static ?string $title = 'Місткість моделей без поштучного обліку';
+    public function getTitle(): string|Htmlable
+    {
+        return __('Місткість моделей без поштучного обліку');
+    }
 
     protected static ?string $slug = 'model-capacity';
 
     /** P-153: the setup group; it sorts before the instruction (999) and the project (1000), so Development stays alone last (P-81). */
-    protected static string|\UnitEnum|null $navigationGroup = 'Наладка';
+    public static function getNavigationGroup(): string|\UnitEnum|null
+    {
+        return __('Наладка');
+    }
 
     protected static ?int $navigationSort = 901;
 

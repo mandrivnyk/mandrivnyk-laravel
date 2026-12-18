@@ -65,7 +65,7 @@ final class ProductReadinessColumn
     public static function make(): TextColumn
     {
         return TextColumn::make('readiness')
-            ->label('Готовність')
+            ->label(fn () => __('Готовність'))
             ->state(fn (CatalogueProduct $record): array => self::lacks($record))
             ->badge()
             ->color(fn (string $state): string => $state === self::NO_VARIANT ? 'danger' : 'warning')
@@ -76,7 +76,7 @@ final class ProductReadinessColumn
     public static function filter(): SelectFilter
     {
         return SelectFilter::make('readiness')
-            ->label('Незавершені')
+            ->label(fn () => __('Незавершені'))
             ->options([
                 'no_variant' => 'Без варіанта',
                 'no_tariff' => 'Без тарифу',

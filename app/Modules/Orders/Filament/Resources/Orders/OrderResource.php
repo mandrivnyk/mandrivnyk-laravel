@@ -43,6 +43,7 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
@@ -60,11 +61,27 @@ class OrderResource extends SentenceCaseResource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedClipboardDocumentList;
 
-    protected static ?string $navigationLabel = 'Замовлення';
+    public static function getNavigationLabel(): string|Htmlable
+    {
+        /*
+         * P-673: the menu says ORDERS, plural, and Ukrainian spells that exactly like the singular,
+         * which three column headers of other screens also use («Замовлення» above the order a deposit
+         * or an issuance belongs to). One key would have to be both, and English picked the wrong one:
+         * the menu read «Order» until a screenshot showed it. So the role rides in the key, in brackets
+         * that no screen ever shows; `lang/admin/uk.json` maps it back to the bare word.
+         */
+        return __('Замовлення [розділ]');
+    }
 
-    protected static ?string $modelLabel = 'замовлення';
+    public static function getModelLabel(): string
+    {
+        return __('замовлення');
+    }
 
-    protected static ?string $pluralModelLabel = 'замовлення';
+    public static function getPluralModelLabel(): string
+    {
+        return __('замовлення');
+    }
 
     public static function canDelete(Model $record): bool
     {
@@ -85,26 +102,26 @@ class OrderResource extends SentenceCaseResource
         return $schema->components([OrderFormWidth::group([
             Section::make('Клієнт')->columnSpanFull()->extraAttributes(['class' => 'adm-ord-block'])->schema([
                 Radio::make('client_mode')
-                    ->label('Клієнт')
+                    ->label(fn () => __('Клієнт'))
                     ->options(['existing' => 'Наявний', 'new' => 'Новий'])
                     ->default('existing')
                     ->inline()
                     ->live()
                     ->required(),
                 Select::make('client_id')
-                    ->label('Знайти за телефоном або імʼям')
+                    ->label(fn () => __('Знайти за телефоном або імʼям'))
                     ->searchable()
                     ->getSearchResultsUsing(fn (string $search): array => OrderFormPresenter::clientOptions($search))
                     ->getOptionLabelUsing(fn ($value): ?string => ($c = Client::query()->find($value)) ? OrderFormPresenter::clientLabel($c) : null)
                     ->visible(fn (Get $get): bool => $get('client_mode') !== 'new')
                     ->required(fn (Get $get): bool => $get('client_mode') !== 'new'),
                 TextInput::make('new_client_name')
-                    ->label('Імʼя')
+                    ->label(fn () => __('Імʼя'))
                     ->maxLength(255)
                     ->visible(fn (Get $get): bool => $get('client_mode') === 'new')
                     ->required(fn (Get $get): bool => $get('client_mode') === 'new'),
                 PhoneShape::field(TextInput::make('new_client_phone'))
-                    ->label('Телефон')
+                    ->label(fn () => __('Телефон'))
                     ->maxLength(255)
                     ->live(onBlur: true)
                     ->helperText(fn (Get $get): ?string => OrderFormPresenter::twinNote($get('new_client_phone')) ?? PhoneShape::HINT)
@@ -115,21 +132,21 @@ class OrderResource extends SentenceCaseResource
                 Grid::make(['default' => 1, 'sm' => 2])->schema(OrderFormDates::sharedFields(todayByDefault: true)),
                 Repeater::make('items')
                     ->columns(['default' => 1, 'sm' => 4])
-                    ->label('Позиції прокату')
+                    ->label(fn () => __('Позиції прокату'))
                     ->addActionLabel('Додати позицію')
                     ->minItems(1)
                     ->defaultItems(1)
                     ->required()
                     ->schema([
                         Select::make('product_id')
-                            ->label('Товар')
+                            ->label(fn () => __('Товар'))
                             ->searchable()
                             ->getSearchResultsUsing(fn (string $search): array => OrderFormPresenter::productOptions($search))
                             ->getOptionLabelUsing(fn ($value): ?string => ($p = CatalogueProduct::query()->find($value)) ? OrderFormPresenter::productName($p) : null)
                             ->live()
                             ->required()
                             ->columnSpan(['sm' => 3]),
-                        TextInput::make('quantity')->label('Кількість')->numeric()->integer()->minValue(1)->default(1)->live(onBlur: true)->required(),
+                        TextInput::make('quantity')->label(fn () => __('Кількість'))->numeric()->integer()->minValue(1)->default(1)->live(onBlur: true)->required(),
                         ...OrderFormDates::lineFields(),
                         View::make('filament.orders.create-line')->columnSpanFull()->viewData(fn (Get $get, Component $component, $livewire): array => [
                             'recorded' => $livewire->lostDemandRecorded ?? [],
@@ -148,7 +165,7 @@ class OrderResource extends SentenceCaseResource
                 // P-221: a fact somebody names. The default is the commonest one at the rental
                 // point (the client comes in); choosing "Не вказано" stores nothing, not a guess.
                 Select::make('channel')
-                    ->label('Канал')
+                    ->label(fn () => __('Канал'))
                     ->options(fn (): array => OrderCardPresenter::channelOptions())
                     ->default(OrderChannel::WalkIn->value)
                     ->placeholder('Не вказано'),
@@ -158,7 +175,7 @@ class OrderResource extends SentenceCaseResource
                 // (P-91): the words, the order (`sort_order`), the colour and the icon. A
                 // status with no colour is drawn gray, Filament's neutral, never an invented one.
                 ToggleButtons::make('status')
-                    ->label('Статус на початку')
+                    ->label(fn () => __('Статус на початку'))
                     ->inline()
                     ->options(fn (): array => collect(app(OrderStatusLabels::class)->ordered())->mapWithKeys(fn (OrderStatus $s): array => [$s->value => OrderCardPresenter::statusLabel($s)])->all())
                     ->colors(fn (): array => collect(app(OrderStatusLabels::class)->ordered())->mapWithKeys(fn (OrderStatus $s): array => [$s->value => OrderCardPresenter::statusColor($s) ?? 'gray'])->all())
@@ -308,7 +325,7 @@ class OrderResource extends SentenceCaseResource
                 // P-71: short date, no time and a two-digit year, to leave the
                 // width to the name and the sum. The sort still uses the full value.
                 TextColumn::make('created_at')
-                    ->label('Дата')
+                    ->label(fn () => __('Дата'))
                     ->dateTime('d.m.y')->timezone(ShopTime::zone())
                     ->sortable()
                     ->toggleable(),
@@ -316,39 +333,39 @@ class OrderResource extends SentenceCaseResource
                 // (clients-schema.md, no e-mail anywhere). Shown without the
                 // country prefix (P-71); the search still reads `phone_key`.
                 TextColumn::make('customer.phone')
-                    ->label('Телефон')
+                    ->label(fn () => __('Телефон'))
                     ->placeholder('—')
                     ->state(fn (Order $record): ?string => OrderCardPresenter::shortPhone($record->customer?->phone))
                     // P-241: hidden until switched on, it was eating the width; the search still reads it.
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('customer.name')
-                    ->label('Клієнт')
+                    ->label(fn () => __('Клієнт'))
                     ->placeholder('—')
                     ->wrap()
                     ->toggleable(),
                 TextColumn::make('total_amount')
-                    ->label('Сума')
+                    ->label(fn () => __('Сума'))
                     ->state(fn (Order $record): ?string => OrderCardPresenter::money($record->total_amount))
                     ->alignEnd()
                     // P-155: a sum is read whole or not at all; "4 0" is 40, 400 or 4000.
                     ->extraCellAttributes(['class' => 'adm-ord-sum'])
                     ->toggleable(),
                 TextColumn::make('items_count')
-                    ->label('Позицій')
+                    ->label(fn () => __('Позицій'))
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('channel')
-                    ->label('Канал')
+                    ->label(fn () => __('Канал'))
                     ->toggleable(isToggledHiddenByDefault: true)
                     ->state(fn (Order $record): string => OrderCardPresenter::channelLabel($record->channel)),
                 // P-149: only an order that departs from the deposit rule gets a word here.
                 TextColumn::make('deposit_custom_note')
-                    ->label('Умови')
+                    ->label(fn () => __('Умови'))
                     ->badge()
                     ->color('warning')
                     ->state(fn (Order $record): ?string => OrderDepositPresenter::listMark($record))
                     ->toggleable(),
                 TextColumn::make('status')
-                    ->label('Статус')
+                    ->label(fn () => __('Статус'))
                     ->badge()
                     ->wrap()
                     ->toggleable()
@@ -358,7 +375,7 @@ class OrderResource extends SentenceCaseResource
             ])
             ->recordActions([
                 Action::make('select')
-                    ->label('Відкрити')
+                    ->label(fn () => __('Відкрити'))
                     ->iconButton()
                     ->icon(Heroicon::OutlinedEye)
                     ->tooltip('Відкрити')

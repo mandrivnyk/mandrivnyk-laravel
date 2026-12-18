@@ -14,6 +14,7 @@ use App\Modules\Rental\Filament\Resources\Locations\LocationResource;
 use App\Modules\Rental\Models\BoardGroup;
 use App\Modules\Rental\Models\Location;
 use App\Modules\Rental\Models\RentalShopSetting;
+use Filament\Pages\Dashboard;
 use Filament\Schemas\Components\Tabs;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -26,6 +27,18 @@ use Tests\TestCase;
 class SetupMenuGroupTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // P-673: as a member of staff with no language of his own sees the panel. The labels are
+        // `__()` now, and this test builds the screen WITHOUT a request, so no middleware pins the
+        // language and `app.locale` - `en`, the state nobody is ever in - would answer instead. Over
+        // HTTP the panel pins it itself (SetAdminLocale), and `AdminLocaleTest` holds that `en` is
+        // still what an untouched application says, so the pin stays here and not in `Tests\TestCase`.
+        app()->setLocale((string) config('locales.default'));
+    }
 
     /** @return array<string, list<string>> group label ('' for the main menu) => item labels in menu order */
     private function menu(User $user): array
@@ -43,7 +56,12 @@ class SetupMenuGroupTest extends TestCase
     {
         $menu = $this->menu(User::factory()->fullAccess()->create());
 
-        $main = collect($menu[''] ?? [])->reject(fn ($l) => $l === 'Dashboard')->sort()->values()->all();
+        // P-673: the dashboard is Filament's own page and carries Filament's own word for it - «Інфопанель»
+        // in Ukrainian, which is what the panel has always shown a member of staff. This test read
+        // 'Dashboard' only because a test used to run in English (see `Tests\TestCase`), so it was
+        // describing a screen nobody opens. Ask Filament for the word instead of spelling either.
+        $dashboard = (string) Dashboard::getNavigationLabel();
+        $main = collect($menu[''] ?? [])->reject(fn ($l) => $l === $dashboard)->sort()->values()->all();
         $expected = ['Каталог', 'Товари', 'Категорії', 'Парк одиниць', 'Видача й повернення', 'Дошка зайнятості', 'Замовлення', 'Застави', 'Клієнти', 'Чого не вистачало', 'Характеристики'];
         sort($expected);
         $this->assertSame($expected, $main, 'the main menu: 11 items besides the dashboard (P-168 added the open deposits, P-194 the list of what was lacking, P-301 the characteristics), was 14');

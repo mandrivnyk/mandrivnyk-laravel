@@ -21,6 +21,7 @@ use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Computed;
@@ -45,14 +46,23 @@ class Development extends Page
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCodeBracket;
 
-    protected static ?string $navigationLabel = 'Розробка';
+    public static function getNavigationLabel(): string|Htmlable
+    {
+        return __('Розробка');
+    }
 
-    protected static ?string $title = 'Розробка';
+    public function getTitle(): string|Htmlable
+    {
+        return __('Розробка');
+    }
 
     protected static ?string $slug = 'development';
 
     /** A group of its own, sorted after every group and every item of the business screens. */
-    protected static string|UnitEnum|null $navigationGroup = 'Проєкт';
+    public static function getNavigationGroup(): string|UnitEnum|null
+    {
+        return __('Проєкт');
+    }
 
     protected static ?int $navigationSort = 1000;
 

@@ -10,6 +10,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Url;
@@ -31,7 +32,10 @@ class BoardModelOrder extends Page implements HasTable
 
     protected string $view = 'filament.rental.fleet.board-model-order';
 
-    protected static ?string $title = 'Порядок моделей на дошці';
+    public function getTitle(): string|Htmlable
+    {
+        return __('Порядок моделей на дошці');
+    }
 
     /** A group id or `other`; empty or unknown means the first tab. */
     #[Url(as: 'tab', except: '')]
@@ -81,10 +85,10 @@ class BoardModelOrder extends Page implements HasTable
                 ->orderByRaw('lower(coalesce('.$this->name('uk').', '.$this->name('ru').', slug))')->orderBy('id'))
             ->paginated(false)
             ->columns([
-                TextColumn::make('label')->label('Модель')
+                TextColumn::make('label')->label(fn () => __('Модель'))
                     ->state(fn (CatalogueProduct $r) => $r->short_name ?? LocalizedName::of($r->translations) ?? $r->slug)
                     ->description(fn (CatalogueProduct $r) => $r->short_name === null ? null : (LocalizedName::of($r->translations) ?? $r->slug)),
-                TextColumn::make('board_sort')->label('Місце')->placeholder('за назвою'),
+                TextColumn::make('board_sort')->label(fn () => __('Місце'))->placeholder('за назвою'),
             ]);
     }
 }

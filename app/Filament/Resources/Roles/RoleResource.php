@@ -24,6 +24,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -40,15 +41,27 @@ class RoleResource extends SentenceCaseResource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedKey;
 
-    protected static ?string $navigationLabel = 'Ролі';
+    public static function getNavigationLabel(): string|Htmlable
+    {
+        return __('Ролі');
+    }
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Наладка';
+    public static function getNavigationGroup(): string|\UnitEnum|null
+    {
+        return __('Наладка');
+    }
 
     protected static ?int $navigationSort = 895;
 
-    protected static ?string $modelLabel = 'роль';
+    public static function getModelLabel(): string
+    {
+        return __('роль');
+    }
 
-    protected static ?string $pluralModelLabel = 'ролі';
+    public static function getPluralModelLabel(): string
+    {
+        return __('ролі');
+    }
 
     public static function canAccess(): bool
     {
@@ -105,8 +118,8 @@ class RoleResource extends SentenceCaseResource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            TextInput::make('name')->label('Назва ролі')->required()->maxLength(64),
-            CheckboxList::make('powers')->label('Що може ця роль')
+            TextInput::make('name')->label(fn () => __('Назва ролі'))->required()->maxLength(64),
+            CheckboxList::make('powers')->label(fn () => __('Що може ця роль'))
                 ->options(static::powerOptions())
                 ->descriptions(static::powerDescriptions())
                 ->helperText(static::fullAccessOnlyNote())
@@ -120,11 +133,11 @@ class RoleResource extends SentenceCaseResource
         return $table
             ->defaultSort('name')
             ->columns([
-                TextColumn::make('name')->label('Назва')->weight('bold'),
+                TextColumn::make('name')->label(fn () => __('Назва'))->weight('bold'),
                 TextColumn::make('is_builtin')->label('')->badge()->toggleable()
                     ->formatStateUsing(fn (bool $state) => $state ? 'Вбудована' : '')
                     ->color('gray'),
-                TextColumn::make('power_codes')->label('Повноваження')->wrap()->toggleable()
+                TextColumn::make('power_codes')->label(fn () => __('Повноваження'))->wrap()->toggleable()
                     ->state(function (Role $role): string {
                         if ($role->is_builtin) {
                             return 'Усі повноваження';
@@ -134,16 +147,16 @@ class RoleResource extends SentenceCaseResource
 
                         return $labels === [] ? 'Жодного' : implode(', ', $labels);
                     }),
-                TextColumn::make('holders_count')->label('Користувачів')->toggleable(),
+                TextColumn::make('holders_count')->label(fn () => __('Користувачів'))->toggleable(),
             ])
             ->recordActions([
-                EditAction::make()->label('Змінити'),
-                Action::make('journal')->label('Журнал')->icon(Heroicon::OutlinedClipboardDocumentList)->color('gray')
+                EditAction::make()->label(fn () => __('Змінити')),
+                Action::make('journal')->label(fn () => __('Журнал'))->icon(Heroicon::OutlinedClipboardDocumentList)->color('gray')
                     ->modalHeading(fn (Role $record) => 'Журнал ролі «'.$record->name.'»')
                     ->modalContent(fn (Role $record) => view('filament.access.journal', ['journal' => AccessJournal::about($record)]))
                     ->modalSubmitAction(false)
                     ->modalCancelActionLabel('Закрити'),
-                Action::make('remove')->label('Видалити')->icon(Heroicon::OutlinedTrash)->color('danger')
+                Action::make('remove')->label(fn () => __('Видалити'))->icon(Heroicon::OutlinedTrash)->color('danger')
                     ->requiresConfirmation()
                     ->action(function (Role $record): void {
                         try {

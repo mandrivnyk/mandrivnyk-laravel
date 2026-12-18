@@ -45,11 +45,20 @@ class CatalogueCategoryResource extends SentenceCaseResource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
-    protected static ?string $navigationLabel = 'Категорії';
+    public static function getNavigationLabel(): string|Htmlable
+    {
+        return __('Категорії');
+    }
 
-    protected static ?string $modelLabel = 'категорія';
+    public static function getModelLabel(): string
+    {
+        return __('категорія');
+    }
 
-    protected static ?string $pluralModelLabel = 'категорії';
+    public static function getPluralModelLabel(): string
+    {
+        return __('категорії');
+    }
 
     /**
      * docs/architecture/rental-schema.md, "Каталог": tree via `parent_id`
@@ -68,12 +77,12 @@ class CatalogueCategoryResource extends SentenceCaseResource
                 Tabs::make('Переклади')
                     ->tabs([
                         Tab::make('uk')
-                            ->label('Українська')
+                            ->label(fn () => __('Українська'))
                             ->badge(fn (?CatalogueCategory $record) => ($record && ! $record->translations->firstWhere('locale', 'uk')) ? 'немає' : null)
                             ->badgeColor('warning')
                             ->schema(static::translationFieldset('uk')),
                         Tab::make('ru')
-                            ->label('Русский')
+                            ->label(fn () => __('Русский'))
                             ->badge(fn (?CatalogueCategory $record) => ($record && ! $record->translations->firstWhere('locale', 'ru')) ? 'немає' : null)
                             ->badgeColor('warning')
                             ->schema(static::translationFieldset('ru')),
@@ -86,7 +95,7 @@ class CatalogueCategoryResource extends SentenceCaseResource
                     ->collapsible()
                     ->schema([
                         Select::make('parent_id')
-                            ->label('Батьківська категорія')
+                            ->label(fn () => __('Батьківська категорія'))
                             ->options(
                                 fn (?CatalogueCategory $record) => CatalogueCategory::query()
                                     ->when($record, fn (Builder $query) => $query->whereKeyNot($record->id))
@@ -99,7 +108,7 @@ class CatalogueCategoryResource extends SentenceCaseResource
                             ->searchable()
                             ->native(false),
                         TextInput::make('slug')
-                            ->label('Адреса (slug)')
+                            ->label(fn () => __('Адреса (slug)'))
                             ->helperText('Останній сегмент адреси категорії; повний шлях будується з батьківських. Унікальний серед усіх категорій.')
                             ->required()
                             ->maxLength(255)
@@ -115,7 +124,7 @@ class CatalogueCategoryResource extends SentenceCaseResource
                         // one place that knows which drawings the sprite holds. Empty is the ordinary state
                         // and then the row is the text it has always been.
                         Select::make('icon')
-                            ->label('Іконка (бічний каталог)')
+                            ->label(fn () => __('Іконка (бічний каталог)'))
                             ->options(CategoryIcons::options())
                             ->searchable()
                             ->native(false)
@@ -125,7 +134,7 @@ class CatalogueCategoryResource extends SentenceCaseResource
                         // section back to its glyph, with nothing else to put back. Beside the select and
                         // not under it - the layout rule of P-639 asks short things to pair up.
                         FileUpload::make('icon_image')
-                            ->label('Своя іконка')
+                            ->label(fn () => __('Своя іконка'))
                             ->image()
                             ->acceptedFileTypes(['image/svg+xml', 'image/png'])
                             ->disk('public')
@@ -133,17 +142,17 @@ class CatalogueCategoryResource extends SentenceCaseResource
                             ->maxSize(256)
                             ->helperText('SVG або PNG, до 256 КБ. Якщо завантажена — показується вона, а не вибраний вище гліф. Прибрати файл — повернеться гліф.'),
                         Toggle::make('is_active')
-                            ->label('Активна')
+                            ->label(fn () => __('Активна'))
                             ->default(true),
                         // P-634 (the owner, 07.11): the block «Популярні категорії» of the home page is
                         // built from this flag (P-326) and the column has been there all along - it simply
                         // had no field, so the set could only be changed in the database. The order and the
                         // cap of six are the home page's own and are not touched here.
                         Toggle::make('show_on_homepage')
-                            ->label('Показувати на головній')
+                            ->label(fn () => __('Показувати на головній'))
                             ->helperText('Категорія потрапляє в блок «Популярні категорії» на головній. Там показано перші шість у порядку каталогу.'),
                         TextInput::make('legacy_id')
-                            ->label('ID у легасі')
+                            ->label(fn () => __('ID у легасі'))
                             ->numeric()
                             ->disabled()
                             ->dehydrated(false),
@@ -172,20 +181,20 @@ class CatalogueCategoryResource extends SentenceCaseResource
     {
         return [
             TextInput::make("translations.{$locale}.name")
-                ->label('Назва')
+                ->label(fn () => __('Назва'))
                 ->rule("required_with:data.translations.{$locale}.summary,data.translations.{$locale}.description,data.translations.{$locale}.seo_title,data.translations.{$locale}.seo_description,data.translations.{$locale}.seo_keywords")
                 ->maxLength(255),
             Textarea::make("translations.{$locale}.summary")
-                ->label('Анонс'),
+                ->label(fn () => __('Анонс')),
             Textarea::make("translations.{$locale}.description")
-                ->label('Опис'),
+                ->label(fn () => __('Опис')),
             TextInput::make("translations.{$locale}.seo_title")
-                ->label('SEO-заголовок')
+                ->label(fn () => __('SEO-заголовок'))
                 ->maxLength(255),
             Textarea::make("translations.{$locale}.seo_description")
-                ->label('SEO-опис'),
+                ->label(fn () => __('SEO-опис')),
             Textarea::make("translations.{$locale}.seo_keywords")
-                ->label('SEO-ключові слова'),
+                ->label(fn () => __('SEO-ключові слова')),
         ];
     }
 
@@ -215,7 +224,7 @@ class CatalogueCategoryResource extends SentenceCaseResource
             ->modifyQueryUsing(fn (Builder $query) => $query->with(['parent.translations', 'translations']))
             ->columns([
                 TextColumn::make('name')
-                    ->label('Назва')
+                    ->label(fn () => __('Назва'))
                     ->state(fn (CatalogueCategory $record) => static::categoryLabel($record))
                     ->searchable(
                         query: fn (Builder $query, string $search) => $query->whereHas(
@@ -224,31 +233,31 @@ class CatalogueCategoryResource extends SentenceCaseResource
                         ),
                     ),
                 TextColumn::make('parent.id')
-                    ->label('Батьківська категорія')
+                    ->label(fn () => __('Батьківська категорія'))
                     ->state(fn (CatalogueCategory $record) => $record->parent ? static::categoryLabel($record->parent) : null)
                     ->placeholder('— корінь —')
                     ->toggleable(),
                 TextColumn::make('sort')
-                    ->label('Сортування')
+                    ->label(fn () => __('Сортування'))
                     ->numeric()
                     ->sortable()
                     ->toggleable(),
                 IconColumn::make('is_active')
-                    ->label('Активна')
+                    ->label(fn () => __('Активна'))
                     ->boolean()
                     ->toggleable(),
                 TextColumn::make('legacy_id')
-                    ->label('ID у легасі')
+                    ->label(fn () => __('ID у легасі'))
                     ->numeric()
                     ->sortable()
                     ->toggleable(),
                 TextColumn::make('created_at')
-                    ->label('Створено')
+                    ->label(fn () => __('Створено'))
                     ->dateTime()->timezone(ShopTime::zone())
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('updated_at')
-                    ->label('Оновлено')
+                    ->label(fn () => __('Оновлено'))
                     ->dateTime()->timezone(ShopTime::zone())
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
@@ -259,7 +268,7 @@ class CatalogueCategoryResource extends SentenceCaseResource
             ->recordActions([
                 EditAction::make(),
                 // P-279: the journal of this category, in a window; the words are the labels of the form.
-                Action::make('journal')->label('Журнал')->icon(Heroicon::OutlinedClipboardDocumentList)->color('gray')
+                Action::make('journal')->label(fn () => __('Журнал'))->icon(Heroicon::OutlinedClipboardDocumentList)->color('gray')
                     ->modalHeading(fn (CatalogueCategory $record) => 'Журнал категорії «'.static::categoryLabel($record).'»')
                     ->modalContent(fn (CatalogueCategory $record) => view('filament.rental.catalogue.journal', ['journal' => CatalogueJournal::about(CatalogueEvent::CATEGORY, $record->id)]))
                     ->modalSubmitAction(false)

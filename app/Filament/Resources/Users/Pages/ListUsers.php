@@ -18,6 +18,6 @@ class ListUsers extends ListRecords
 
     protected function getHeaderActions(): array
     {
-        return [CreateAction::make()->label('Новий користувач')];
+        return [CreateAction::make()->label(fn () => __('Новий користувач'))];
     }
 }

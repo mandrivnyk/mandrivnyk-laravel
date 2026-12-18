@@ -145,11 +145,22 @@ class HowItIsBuiltTest extends TestCase
         $this->get(HowItIsBuilt::getUrl())->assertRedirect();
     }
 
+    /**
+     * P-673: the group is no longer a static property - it cannot be, since a property cannot call
+     * `__()` - so it is asked of the method, with the locale held where the panel holds it for a
+     * member of staff who has chosen nothing (`config('locales.default')`, P-671/P-672). Reflection
+     * on the gone property returned an empty string and said nothing about the menu.
+     */
     private function groupOf(string $page): string
     {
-        $prop = new \ReflectionProperty($page, 'navigationGroup');
+        $previous = app()->getLocale();
+        app()->setLocale((string) config('locales.default'));
 
-        return (string) $prop->getValue();
+        try {
+            return (string) $page::getNavigationGroup();
+        } finally {
+            app()->setLocale($previous);
+        }
     }
 
     // ---- the rule of the page: no digit typed in the template ----------------------------------------------

@@ -7,6 +7,7 @@ use App\Support\Project\NewProjectGuide;
 use BackedEnum;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
 use UnitEnum;
@@ -29,14 +30,23 @@ class NewProjectInstruction extends Page
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedClipboardDocumentList;
 
-    protected static ?string $navigationLabel = 'Інструкція нового проекту';
+    public static function getNavigationLabel(): string|Htmlable
+    {
+        return __('Інструкція нового проекту');
+    }
 
-    protected static ?string $title = 'Інструкція нового проекту';
+    public function getTitle(): string|Htmlable
+    {
+        return __('Інструкція нового проекту');
+    }
 
     protected static ?string $slug = 'new-project-instruction';
 
     /** The group of the Розробка screen, and the entry right after "Як влаштований проєкт" (1001). */
-    protected static string|UnitEnum|null $navigationGroup = 'Проєкт';
+    public static function getNavigationGroup(): string|UnitEnum|null
+    {
+        return __('Проєкт');
+    }
 
     protected static ?int $navigationSort = 1002;
 

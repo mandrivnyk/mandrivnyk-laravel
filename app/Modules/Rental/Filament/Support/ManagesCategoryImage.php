@@ -41,10 +41,10 @@ trait ManagesCategoryImage
     public function uploadCategoryImageAction(): Action
     {
         return Action::make('uploadCategoryImage')
-            ->label('Завантажити зображення')
+            ->label(fn () => __('Завантажити зображення'))
             ->modalHeading('Завантажити зображення категорії')
             ->schema([
-                FileUpload::make('file')->label('Файл')->image()->storeFiles(false)->required(),
+                FileUpload::make('file')->label(fn () => __('Файл'))->image()->storeFiles(false)->required(),
             ])
             ->action(function (array $data): void {
                 if (! ($data['file'] instanceof TemporaryUploadedFile)) {
@@ -72,10 +72,10 @@ trait ManagesCategoryImage
     public function replaceCategoryImageAction(): Action
     {
         return Action::make('replaceCategoryImage')
-            ->label('Замінити')
+            ->label(fn () => __('Замінити'))
             ->modalHeading('Замінити зображення категорії')
             ->schema([
-                FileUpload::make('file')->label('Новий файл')->image()->storeFiles(false)->required(),
+                FileUpload::make('file')->label(fn () => __('Новий файл'))->image()->storeFiles(false)->required(),
             ])
             ->action(function (array $data): void {
                 $image = $this->currentCategoryImage();
@@ -94,7 +94,7 @@ trait ManagesCategoryImage
     public function deleteCategoryImageAction(): Action
     {
         return Action::make('deleteCategoryImage')
-            ->label('Прибрати')
+            ->label(fn () => __('Прибрати'))
             ->color('danger')
             ->requiresConfirmation()
             ->modalHeading('Прибрати зображення категорії')

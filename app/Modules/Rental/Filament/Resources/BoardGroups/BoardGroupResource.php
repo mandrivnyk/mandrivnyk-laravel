@@ -22,6 +22,7 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -41,16 +42,28 @@ class BoardGroupResource extends SentenceCaseResource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleGroup;
 
-    protected static ?string $navigationLabel = 'Вкладки дошки';
+    public static function getNavigationLabel(): string|Htmlable
+    {
+        return __('Вкладки дошки');
+    }
 
     /** P-153: the setup group of the menu; the address and the access are unchanged. */
-    protected static string|\UnitEnum|null $navigationGroup = 'Наладка';
+    public static function getNavigationGroup(): string|\UnitEnum|null
+    {
+        return __('Наладка');
+    }
 
     protected static ?int $navigationSort = 892;
 
-    protected static ?string $modelLabel = 'вкладку дошки';
+    public static function getModelLabel(): string
+    {
+        return __('вкладку дошки');
+    }
 
-    protected static ?string $pluralModelLabel = 'вкладки дошки';
+    public static function getPluralModelLabel(): string
+    {
+        return __('вкладки дошки');
+    }
 
     public static function canAccess(): bool
     {
@@ -122,8 +135,8 @@ class BoardGroupResource extends SentenceCaseResource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            TextInput::make('name')->label('Назва вкладки')->required()->maxLength(64),
-            Select::make('categories')->label('Категорії')
+            TextInput::make('name')->label(fn () => __('Назва вкладки'))->required()->maxLength(64),
+            Select::make('categories')->label(fn () => __('Категорії'))
                 ->relationship('categories', 'id')
                 ->multiple()
                 ->options(fn (?BoardGroup $record) => static::freeCategories($record?->id))
@@ -145,8 +158,8 @@ class BoardGroupResource extends SentenceCaseResource
             ->defaultSort('sort')
             ->reorderable('sort')
             ->columns([
-                TextColumn::make('name')->label('Назва'),
-                TextColumn::make('categories_count')->counts('categories')->label('Категорій')->toggleable(),
+                TextColumn::make('name')->label(fn () => __('Назва')),
+                TextColumn::make('categories_count')->counts('categories')->label(fn () => __('Категорій'))->toggleable(),
             ])
             ->recordActions([EditAction::make()])
             ->toolbarActions([DeleteBulkAction::make()]);

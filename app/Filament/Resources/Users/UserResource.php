@@ -20,6 +20,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
 use InvalidArgumentException;
 
@@ -38,15 +39,27 @@ class UserResource extends SentenceCaseResource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedUsers;
 
-    protected static ?string $navigationLabel = 'Користувачі';
+    public static function getNavigationLabel(): string|Htmlable
+    {
+        return __('Користувачі');
+    }
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Наладка';
+    public static function getNavigationGroup(): string|\UnitEnum|null
+    {
+        return __('Наладка');
+    }
 
     protected static ?int $navigationSort = 896;
 
-    protected static ?string $modelLabel = 'користувача';
+    public static function getModelLabel(): string
+    {
+        return __('користувача');
+    }
 
-    protected static ?string $pluralModelLabel = 'користувачі';
+    public static function getPluralModelLabel(): string
+    {
+        return __('користувачі');
+    }
 
     public const NOT_DELETED = 'Користувачів не видаляють: вони записані авторами у журналах. Доступ відкликають — людина лишається в списку, але до панелі не входить.';
 
@@ -81,17 +94,17 @@ class UserResource extends SentenceCaseResource
         return $table
             ->defaultSort('users.name')
             ->columns([
-                TextColumn::make('name')->label('Імʼя')->weight('bold')->searchable(),
+                TextColumn::make('name')->label(fn () => __('Імʼя'))->weight('bold')->searchable(),
                 TextColumn::make('email')->label('Email')->searchable()->toggleable(),
-                TextColumn::make('role_name')->label('Роль')->placeholder('Без ролі')->toggleable(),
-                TextColumn::make('in_panel')->label('У панелі')->badge()->toggleable()
+                TextColumn::make('role_name')->label(fn () => __('Роль'))->placeholder('Без ролі')->toggleable(),
+                TextColumn::make('in_panel')->label(fn () => __('У панелі'))->badge()->toggleable()
                     ->formatStateUsing(fn ($state): string => $state ? 'Так' : 'Ні')
                     ->color(fn ($state) => $state ? 'success' : 'gray'),
             ])
             ->recordActions([
-                Action::make('changeRole')->label('Змінити роль')->icon(Heroicon::OutlinedKey)
+                Action::make('changeRole')->label(fn () => __('Змінити роль'))->icon(Heroicon::OutlinedKey)
                     ->schema([
-                        Select::make('role')->label('Роль')->options(fn () => static::roleOptions())->required(),
+                        Select::make('role')->label(fn () => __('Роль'))->options(fn () => static::roleOptions())->required(),
                     ])
                     ->fillForm(fn (User $record) => ['role' => $record->role])
                     ->action(function (User $record, array $data): void {
@@ -104,12 +117,12 @@ class UserResource extends SentenceCaseResource
                         }
                         Notification::make()->success()->title('Роль змінено')->send();
                     }),
-                Action::make('journal')->label('Журнал')->icon(Heroicon::OutlinedClipboardDocumentList)->color('gray')
+                Action::make('journal')->label(fn () => __('Журнал'))->icon(Heroicon::OutlinedClipboardDocumentList)->color('gray')
                     ->modalHeading(fn (User $record) => 'Журнал доступу: '.$record->name)
                     ->modalContent(fn (User $record) => view('filament.access.journal', ['journal' => AccessJournal::about($record)]))
                     ->modalSubmitAction(false)
                     ->modalCancelActionLabel('Закрити'),
-                Action::make('revoke')->label('Відкликати доступ')->icon(Heroicon::OutlinedNoSymbol)->color('danger')
+                Action::make('revoke')->label(fn () => __('Відкликати доступ'))->icon(Heroicon::OutlinedNoSymbol)->color('danger')
                     ->visible(fn (User $record) => $record->role !== null)
                     ->requiresConfirmation()
                     ->modalDescription('Роль буде знято, і людина більше не ввійде до панелі. Сам запис лишається: користувача не видаляють, він записаний автором у журналах.')

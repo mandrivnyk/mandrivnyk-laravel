@@ -10,6 +10,7 @@ use App\Modules\Rental\ShopTime;
 use BackedEnum;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Contracts\Support\Htmlable;
 
 /**
  * P-354: the state of the Nova Poshta directory, where the owner already is. Read-only, and it reads the very
@@ -22,13 +23,22 @@ class NovaPoshtaDirectoryScreen extends Page
 {
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedTruck;
 
-    protected static ?string $navigationLabel = 'Довідник Нової пошти';
+    public static function getNavigationLabel(): string|Htmlable
+    {
+        return __('Довідник Нової пошти');
+    }
 
-    protected static ?string $title = 'Довідник Нової пошти';
+    public function getTitle(): string|Htmlable
+    {
+        return __('Довідник Нової пошти');
+    }
 
     protected static ?string $slug = 'nova-poshta-directory';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Наладка';
+    public static function getNavigationGroup(): string|\UnitEnum|null
+    {
+        return __('Наладка');
+    }
 
     protected static ?int $navigationSort = 902;
 

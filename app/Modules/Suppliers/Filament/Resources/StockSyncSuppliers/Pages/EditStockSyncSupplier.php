@@ -79,10 +79,10 @@ class EditStockSyncSupplier extends EditRecord
     protected function getFormActions(): array
     {
         return [
-            $this->getSaveFormAction()->label('Зберегти профіль'),
-            Action::make('probeSource')->label('Перевірити джерело')->color('gray')
+            $this->getSaveFormAction()->label(fn () => __('Зберегти профіль')),
+            Action::make('probeSource')->label(fn () => __('Перевірити джерело'))->color('gray')
                 ->action(fn () => $this->probeSource()),
-            Action::make('deleteProfile')->label('Видалити')->color('danger')
+            Action::make('deleteProfile')->label(fn () => __('Видалити'))->color('danger')
                 ->visible(fn (): bool => StockSyncSupplierResource::canDelete($this->getRecord()))
                 ->requiresConfirmation()
                 ->modalHeading(fn (): string => 'Видалити профіль «'.$this->getRecord()->name.'»?')
@@ -104,7 +104,7 @@ class EditStockSyncSupplier extends EditRecord
     {
         return [
             Action::make('eraseSecrets')
-                ->label('Стерти пароль')
+                ->label(fn () => __('Стерти пароль'))
                 ->color('danger')
                 ->requiresConfirmation()
                 ->modalDescription('Збережений пароль буде видалено. Логін і адреса лишаться. Порожнє поле пароля у формі цього не робить: стирання тільки тут.')

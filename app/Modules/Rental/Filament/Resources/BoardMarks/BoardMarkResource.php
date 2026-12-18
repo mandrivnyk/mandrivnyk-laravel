@@ -14,6 +14,7 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -28,15 +29,27 @@ class BoardMarkResource extends SentenceCaseResource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedLanguage;
 
-    protected static ?string $navigationLabel = 'Позначки дошки';
+    public static function getNavigationLabel(): string|Htmlable
+    {
+        return __('Позначки дошки');
+    }
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Наладка';
+    public static function getNavigationGroup(): string|\UnitEnum|null
+    {
+        return __('Наладка');
+    }
 
     protected static ?int $navigationSort = 894;
 
-    protected static ?string $modelLabel = 'позначку дошки';
+    public static function getModelLabel(): string
+    {
+        return __('позначку дошки');
+    }
 
-    protected static ?string $pluralModelLabel = 'позначки дошки';
+    public static function getPluralModelLabel(): string
+    {
+        return __('позначки дошки');
+    }
 
     public static function canAccess(): bool
     {
@@ -62,11 +75,11 @@ class BoardMarkResource extends SentenceCaseResource
     {
         return $schema->components([
             TextInput::make('code')
-                ->label('Код (змінити не можна)')
+                ->label(fn () => __('Код (змінити не можна)'))
                 ->helperText('Код каже, що позначає буква: початок броні, кінець, усна бронь, закріплена річ.')
                 ->disabled()
                 ->dehydrated(false),
-            TextInput::make('mark')->label('Буква на дошці')
+            TextInput::make('mark')->label(fn () => __('Буква на дошці'))
                 ->required()
                 ->maxLength(BoardMark::MAX_LENGTH)
                 ->rule('regex:/^\S+$/u')
@@ -76,8 +89,8 @@ class BoardMarkResource extends SentenceCaseResource
                     'unique' => 'Така буква вже є в іншої позначки: дошка з двома однаковими буквами нечитна.',
                 ])
                 ->helperText('До '.BoardMark::MAX_LENGTH.' знаків: стовпець одиниці вузький, і довша буква не вміститься. Порожньою бути не може.'),
-            TextInput::make('name_uk')->label('Пояснення в легенді українською')->required()->maxLength(255),
-            TextInput::make('name_ru')->label('Пояснення в легенді російською')->maxLength(255)
+            TextInput::make('name_uk')->label(fn () => __('Пояснення в легенді українською'))->required()->maxLength(255),
+            TextInput::make('name_ru')->label(fn () => __('Пояснення в легенді російською'))->maxLength(255)
                 ->helperText('Порожнє — у російському інтерфейсі покажеться українське.'),
         ]);
     }
@@ -87,10 +100,10 @@ class BoardMarkResource extends SentenceCaseResource
         return $table
             ->defaultSort('id')
             ->columns([
-                TextColumn::make('code')->label('Код'),
-                TextColumn::make('mark')->label('Буква')->toggleable(),
-                TextColumn::make('name_uk')->label('Українською')->toggleable(),
-                TextColumn::make('name_ru')->label('Російською')->toggleable(),
+                TextColumn::make('code')->label(fn () => __('Код')),
+                TextColumn::make('mark')->label(fn () => __('Буква'))->toggleable(),
+                TextColumn::make('name_uk')->label(fn () => __('Українською'))->toggleable(),
+                TextColumn::make('name_ru')->label(fn () => __('Російською'))->toggleable(),
             ])
             ->recordActions([
                 EditAction::make(),

@@ -29,6 +29,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -61,9 +62,15 @@ class RentalCatalogue extends Page implements HasTable
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
-    protected static ?string $navigationLabel = 'Каталог';
+    public static function getNavigationLabel(): string|Htmlable
+    {
+        return __('Каталог');
+    }
 
-    protected static ?string $title = 'Каталог прокату';
+    public function getTitle(): string|Htmlable
+    {
+        return __('Каталог прокату');
+    }
 
     /**
      * Kept nullable rather than defaulted to a root id: "без вибраної —
@@ -331,17 +338,17 @@ class RentalCatalogue extends Page implements HasTable
             ->defaultPaginationPageOption(50)
             ->columns([
                 TextColumn::make('name')
-                    ->label('Назва')
+                    ->label(fn () => __('Назва'))
                     ->state(fn (CatalogueProduct $record) => $this->productDisplayName($record)),
                 TextColumn::make('article')
-                    ->label('Артикул')
+                    ->label(fn () => __('Артикул'))
                     ->toggleable(),
                 IconColumn::make('is_rentable')
-                    ->label('Прокат')
+                    ->label(fn () => __('Прокат'))
                     ->boolean()
                     ->toggleable(),
                 IconColumn::make('is_published')
-                    ->label('Опублікований')
+                    ->label(fn () => __('Опублікований'))
                     ->boolean()
                     ->toggleable(),
                 IconColumn::make('has_uk_translation')
@@ -357,7 +364,7 @@ class RentalCatalogue extends Page implements HasTable
                     ->tooltip(fn (CatalogueProduct $record): string => $record->slug)
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('legacy_id')
-                    ->label('ID у легасі')
+                    ->label(fn () => __('ID у легасі'))
                     ->numeric()
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
@@ -386,11 +393,11 @@ class RentalCatalogue extends Page implements HasTable
     protected function addToCategoryBulkAction(): BulkAction
     {
         return BulkAction::make('addToCategory')
-            ->label('Додати в категорію')
+            ->label(fn () => __('Додати в категорію'))
             ->icon(Heroicon::OutlinedFolderPlus)
             ->schema([
                 Select::make('categoryId')
-                    ->label('Категорія')
+                    ->label(fn () => __('Категорія'))
                     ->options(
                         fn () => CatalogueCategory::query()
                             ->with('translations')
@@ -446,7 +453,7 @@ class RentalCatalogue extends Page implements HasTable
     protected function removeFromCategoryBulkAction(): BulkAction
     {
         return BulkAction::make('removeFromCategory')
-            ->label('Прибрати з цієї категорії')
+            ->label(fn () => __('Прибрати з цієї категорії'))
             ->icon(Heroicon::OutlinedFolderMinus)
             ->color('danger')
             ->visible(fn (): bool => $this->selectedNode() !== null)

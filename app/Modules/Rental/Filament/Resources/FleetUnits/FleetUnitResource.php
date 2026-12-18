@@ -35,6 +35,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Grouping\Group;
 use Filament\Tables\Table;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -57,11 +58,20 @@ class FleetUnitResource extends SentenceCaseResource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedArchiveBox;
 
-    protected static ?string $navigationLabel = 'Парк одиниць';
+    public static function getNavigationLabel(): string|Htmlable
+    {
+        return __('Парк одиниць');
+    }
 
-    protected static ?string $modelLabel = 'одиницю парку';
+    public static function getModelLabel(): string
+    {
+        return __('одиницю парку');
+    }
 
-    protected static ?string $pluralModelLabel = 'парк одиниць';
+    public static function getPluralModelLabel(): string
+    {
+        return __('парк одиниць');
+    }
 
     /**
      * Name of a model as the catalogue admin shows it: ru, else uk.
@@ -93,7 +103,7 @@ class FleetUnitResource extends SentenceCaseResource
     {
         return $schema->components([
             Select::make('catalogue_product_id')
-                ->label('Модель')
+                ->label(fn () => __('Модель'))
                 ->options(function (): array {
                     $peaks = app(HistoricalPeak::class)->all();
 
@@ -117,7 +127,7 @@ class FleetUnitResource extends SentenceCaseResource
                 ? static::peakHint(app(HistoricalPeak::class)->all()[(int) $get('catalogue_product_id')] ?? null)
                 : 'Оберіть модель: тут з\'явиться підказка з історії.'),
             TextInput::make('inventory_no')
-                ->label('Інвентарний номер')
+                ->label(fn () => __('Інвентарний номер'))
                 ->trim()
                 ->required()
                 ->maxLength(255)
@@ -127,7 +137,7 @@ class FleetUnitResource extends SentenceCaseResource
                     ignoreRecord: true,
                 ),
             Select::make('catalogue_product_variant_id')
-                ->label('Варіант')
+                ->label(fn () => __('Варіант'))
                 ->helperText('Яким варіантом каталогу є ця одиниця (колір, розмір, версія). З цього складається вибір на сайті. Порожнє поле означає «не названо».')
                 ->options(fn ($get, ?FleetUnit $record): array => static::variantOptions((int) $get('catalogue_product_id'), $record?->catalogue_product_variant_id))
                 ->placeholder('не названо')
@@ -153,14 +163,14 @@ class FleetUnitResource extends SentenceCaseResource
                 ->visible(fn ($get): bool => filled($get('catalogue_product_variant_id'))
                     && VariantLanguageGap::variantSentence(CatalogueProductVariant::query()->find((int) $get('catalogue_product_variant_id'))) !== ''),
             Select::make('current_location_id')
-                ->label('Поточне розташування')
+                ->label(fn () => __('Поточне розташування'))
                 ->options(fn (): array => Location::query()->orderBy('id')->pluck('name', 'id')->all())
                 ->required(),
             TextInput::make('condition_note')
-                ->label('Примітка про стан')
+                ->label(fn () => __('Примітка про стан'))
                 ->maxLength(255),
             DatePicker::make('acquired_at')
-                ->label('Дата придбання')
+                ->label(fn () => __('Дата придбання'))
                 ->helperText('Лише якщо дата відома. Порожнє поле означає «невідомо», а не сьогодні.')
                 ->dehydrateStateUsing(fn (?string $state): ?string => filled($state) ? $state : null),
         ]);
@@ -322,7 +332,7 @@ class FleetUnitResource extends SentenceCaseResource
     public static function writeOffAction(): Action
     {
         return Action::make('writeOff')
-            ->label('Списати')
+            ->label(fn () => __('Списати'))
             ->color('danger')
             ->requiresConfirmation()
             ->modalHeading('Списати одиницю?')
@@ -340,17 +350,17 @@ class FleetUnitResource extends SentenceCaseResource
     public static function inspectAction(): Action
     {
         return Action::make('inspect')
-            ->label('Оглянути')
+            ->label(fn () => __('Оглянути'))
             ->visible(fn (FleetUnit $record): bool => $record->status !== FleetUnitStatus::WrittenOff)
             ->authorize('inspect')
             ->modalHeading('Огляд одиниці')
             ->modalDescription('Лише «готово» повертає одиницю в обіг. Решта лишає її поза видачею.')
             ->schema([
                 Select::make('result')
-                    ->label('Результат огляду')
+                    ->label(fn () => __('Результат огляду'))
                     ->options(FleetUnitStatus::options())
                     ->required(),
-                Textarea::make('note')->label('Примітка')->maxLength(255),
+                Textarea::make('note')->label(fn () => __('Примітка'))->maxLength(255),
             ])
             ->action(function (FleetUnit $record, array $data): void {
                 app(InspectUnit::class)($record, FleetUnitStatus::from($data['result']), auth()->user(), filled($data['note'] ?? null) ? $data['note'] : null);
@@ -367,7 +377,7 @@ class FleetUnitResource extends SentenceCaseResource
     public static function reinstateAction(): Action
     {
         return Action::make('reinstate')
-            ->label('Повернути в парк')
+            ->label(fn () => __('Повернути в парк'))
             ->color('warning')
             ->visible(fn (FleetUnit $record): bool => $record->status === FleetUnitStatus::WrittenOff)
             ->authorize('reinstate')
@@ -375,7 +385,7 @@ class FleetUnitResource extends SentenceCaseResource
             ->modalDescription('Статус стане «'.ReinstateUnit::RETURNS_TO->label().'»: у видачу одиниця потрапить лише після огляду. Причина піде в журнал.')
             ->schema([
                 Textarea::make('reason')
-                    ->label('Причина повернення')
+                    ->label(fn () => __('Причина повернення'))
                     ->helperText('Наприклад: списали помилково, або річ знайшлася.')
                     ->trim()
                     ->required()
@@ -421,7 +431,7 @@ class FleetUnitResource extends SentenceCaseResource
         };
 
         return Group::make('catalogue_product_id')
-            ->label('Модель')
+            ->label(fn () => __('Модель'))
             ->getTitleFromRecordUsing(fn (FleetUnit $record): string => static::productName($record->product).' — в парку '.$count($record->catalogue_product_id).' од.')
             ->getDescriptionFromRecordUsing(function (FleetUnit $record): string {
                 $peak = app(HistoricalPeak::class)->all()[$record->catalogue_product_id] ?? null;
@@ -454,28 +464,28 @@ class FleetUnitResource extends SentenceCaseResource
             ->defaultSort('id')
             ->columns([
                 TextColumn::make('inventory_no')
-                    ->label('Інв. номер')
+                    ->label(fn () => __('Інв. номер'))
                     ->searchable(),
                 TextColumn::make('variant_label')
-                    ->label('Варіант')
+                    ->label(fn () => __('Варіант'))
                     ->state(fn (FleetUnit $record): ?string => static::variantLabelOf($record))
                     ->placeholder('не названо')
                     ->toggleable(),
                 TextColumn::make('currentLocation.name')
                     ->toggleable()
-                    ->label('Розташування'),
+                    ->label(fn () => __('Розташування')),
                 TextColumn::make('status')
                     ->toggleable()
-                    ->label('Статус')
+                    ->label(fn () => __('Статус'))
                     ->formatStateUsing(fn (FleetUnitStatus $state): string => $state->label())
                     ->badge(),
                 TextColumn::make('is_out')
                     ->toggleable()
-                    ->label('На руках')
+                    ->label(fn () => __('На руках'))
                     ->formatStateUsing(fn ($state): string => $state ? 'так, ще не оглянута' : 'ні'),
                 TextColumn::make('acquired_at')
                     ->toggleable()
-                    ->label('Придбано')
+                    ->label(fn () => __('Придбано'))
                     ->date(),
             ])
             ->recordActions([

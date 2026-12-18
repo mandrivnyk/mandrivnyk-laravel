@@ -33,13 +33,13 @@ class CreateUserPage extends CreateRecord
     public function form(Schema $schema): Schema
     {
         return $schema->components([
-            TextInput::make('name')->label('Імʼя')->required()->maxLength(255),
+            TextInput::make('name')->label(fn () => __('Імʼя'))->required()->maxLength(255),
             TextInput::make('email')->label('Email')->email()->required()->maxLength(255)
                 ->unique(User::class, 'email'),
-            Select::make('role')->label('Роль')->options(fn () => UserResource::roleOptions())
+            Select::make('role')->label(fn () => __('Роль'))->options(fn () => UserResource::roleOptions())
                 ->placeholder('Без ролі')
                 ->helperText('Без ролі людина до панелі не ввійде. Роль можна дати й пізніше.'),
-            TextInput::make('password')->label('Початковий пароль')->password()->required()->rule(new StartingPassword)
+            TextInput::make('password')->label(fn () => __('Початковий пароль'))->password()->required()->rule(new StartingPassword)
                 ->autocomplete('new-password')
                 ->helperText('Пароль вписуєте ви — для цієї людини, а не вона собі. Змінити його самій їй поки ніде, тож доки немає екрана зміни пароля, його знаєте ви. Щонайменше '.StartingPassword::MIN_CHARACTERS.' символів; вимог до складу немає.'),
         ]);

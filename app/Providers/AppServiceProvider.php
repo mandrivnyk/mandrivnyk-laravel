@@ -114,6 +114,7 @@ use Illuminate\Database\Console\Migrations\MigrateCommand;
 use Illuminate\Database\Events\MigrationsEnded;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -190,6 +191,25 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        /*
+         * P-673 (ADR 0041): our own admin strings live in `lang/admin/{uk,en,de}.json`, keyed by the
+         * Ukrainian text itself, so that a call site still reads `__('Товари')` and no key has to be
+         * invented for 394 labels.
+         *
+         * A second path rather than `lang/uk.json`: that file is keyed by ENGLISH source strings (the
+         * framework's mail lines), and two key languages in one file would be a riddle for whoever
+         * opens it next. `addJsonPath` merges both, and the two key sets cannot collide.
+         *
+         * `lang/admin/uk.json` maps every key to ITSELF. Measured, not assumed: a JSON key that no file
+         * holds comes back AS THE KEY, the English fallback does not step in (`__('НемаТакогоКлюча')`
+         * in `uk` returns that very string, 18.12), so Ukrainian would read correctly even with no
+         * Ukrainian file at all. The file is there to be the INVENTORY - the one written list of our
+         * admin strings, which `AdminStringsAreTranslatedTest` holds `en` and `de` to. Without it
+         * «which strings exist» would be answerable only by grepping 84 files, which is the state this
+         * card ends.
+         */
+        Lang::addJsonPath(base_path('lang/admin'));
+
         // P-280: every date field of the admin opens its calendar from a click anywhere in it.
         DateInput::registerDefaults();
 

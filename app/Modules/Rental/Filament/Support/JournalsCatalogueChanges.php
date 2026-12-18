@@ -3,6 +3,7 @@
 namespace App\Modules\Rental\Filament\Support;
 
 use App\Modules\Rental\Catalogue\CatalogueJournal;
+use Closure;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs\Tab;
 use Illuminate\Database\Eloquent\Model;
@@ -72,6 +73,38 @@ trait JournalsCatalogueChanges
      * @return array<string, array{label: string, options: array<array-key, string>}> by key of the form
      */
     public function journalFields(): array
+    {
+        return self::inTheDefaultLanguage(fn (): array => $this->journalFieldsAsShown());
+    }
+
+    /**
+     * P-673: a journal line is a RECORD, not a screen, so its words are always the default language's.
+     *
+     * The labels come from the form (P-279), and since P-673 a label is `fn () => __('…')` - resolved
+     * when it is asked for. So asking for it with the locale held at `config('locales.default')` gives
+     * the Ukrainian wording even while the member of staff works in German. Without this, a line saved
+     * by a German-speaking colleague would read «Name: … → …» and sit for ever beside Ukrainian ones,
+     * and nothing would ever go red: the journal is data, and data has no language switch.
+     *
+     * @template T
+     *
+     * @param  Closure(): T  $read
+     * @return T
+     */
+    private static function inTheDefaultLanguage(Closure $read): mixed
+    {
+        $previous = app()->getLocale();
+        app()->setLocale((string) config('locales.default'));
+
+        try {
+            return $read();
+        } finally {
+            app()->setLocale($previous);
+        }
+    }
+
+    /** @return array<string, array{label: string, options: array<array-key, string>}> */
+    private function journalFieldsAsShown(): array
     {
         $tabs = [];
         $tierSection = null;

@@ -19,6 +19,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
@@ -33,13 +34,22 @@ class DepositResource extends SentenceCaseResource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBanknotes;
 
-    protected static ?string $navigationLabel = 'Застави';
+    public static function getNavigationLabel(): string|Htmlable
+    {
+        return __('Застави');
+    }
 
     protected static ?int $navigationSort = 20;
 
-    protected static ?string $modelLabel = 'застава';
+    public static function getModelLabel(): string
+    {
+        return __('застава');
+    }
 
-    protected static ?string $pluralModelLabel = 'застави';
+    public static function getPluralModelLabel(): string
+    {
+        return __('застави');
+    }
 
     public static function canCreate(): bool
     {
@@ -73,25 +83,25 @@ class DepositResource extends SentenceCaseResource
             ->defaultPaginationPageOption(50)
             ->filters([
                 SelectFilter::make('status')
-                    ->label('Стан')
+                    ->label(fn () => __('Стан'))
                     ->options(collect(DepositStatus::cases())->mapWithKeys(fn (DepositStatus $s): array => [$s->value => DepositWords::status($s)])->all())
                     ->default(DepositStatus::Held->value),
             ])
             ->columns([
                 TextColumn::make('order.number')
-                    ->label('Замовлення')
+                    ->label(fn () => __('Замовлення'))
                     ->state(fn (Deposit $record): string => OrderNumber::format($record->order?->number) ?? OrderCardPresenter::NUMBER_NONE)
                     ->url(fn (Deposit $record): string => OrderResource::getUrl('view', ['record' => $record->order_id])),
-                TextColumn::make('order.customer.name')->label('Клієнт')->placeholder('—')->toggleable(),
-                TextColumn::make('kind')->label('Що на руках')->state(fn (Deposit $record): string => DepositWords::what($record))
+                TextColumn::make('order.customer.name')->label(fn () => __('Клієнт'))->placeholder('—')->toggleable(),
+                TextColumn::make('kind')->label(fn () => __('Що на руках'))->state(fn (Deposit $record): string => DepositWords::what($record))
                     // P-270: money and a document taken together are one deposit of two rows; the list says so beside each.
                     ->description(fn (Deposit $record): ?string => ($p = DepositSets::partners($record->order?->deposits ?? collect())[$record->id] ?? null) === null ? null : 'одна застава разом із: '.DepositWords::what($p))
                     ->toggleable(),
-                TextColumn::make('status')->label('Стан')->badge()
+                TextColumn::make('status')->label(fn () => __('Стан'))->badge()
                     ->state(fn (Deposit $record): string => DepositWords::status($record->status))->toggleable(),
-                TextColumn::make('held_at')->label('Взято')->dateTime('d.m.y H:i')->timezone(ShopTime::zone())->sortable()->toggleable(),
-                TextColumn::make('heldBy.name')->label('Хто взяв')->placeholder('—')->toggleable(),
-                TextColumn::make('outcome')->label('Чим закрито')
+                TextColumn::make('held_at')->label(fn () => __('Взято'))->dateTime('d.m.y H:i')->timezone(ShopTime::zone())->sortable()->toggleable(),
+                TextColumn::make('heldBy.name')->label(fn () => __('Хто взяв'))->placeholder('—')->toggleable(),
+                TextColumn::make('outcome')->label(fn () => __('Чим закрито'))
                     ->state(fn (Deposit $record): ?string => DepositWords::outcome($record))
                     ->description(fn (Deposit $record): ?string => $record->withheld_reason === null ? null : $record->withheld_reason.' ('.$record->withheldFleetUnit?->inventory_no.')')
                     ->placeholder('—')

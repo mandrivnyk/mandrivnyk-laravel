@@ -17,6 +17,7 @@ use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\Page;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Gate;
 
@@ -39,7 +40,10 @@ class ClaimsAwaiting extends Page
 
     protected string $view = 'filament.customers.claims-awaiting';
 
-    protected static ?string $title = 'Заявки на історію';
+    public function getTitle(): string|Htmlable
+    {
+        return __('Заявки на історію');
+    }
 
     public function getBreadcrumb(): string
     {
@@ -79,7 +83,7 @@ class ClaimsAwaiting extends Page
     public function openNumberAction(): Action
     {
         return Action::make('openNumber')
-            ->label('Відчинити номер')
+            ->label(fn () => __('Відчинити номер'))
             ->requiresConfirmation()
             ->modalHeading('Відчинити номер для акаунта')
             ->modalDescription('Лічильник хибних фактів за цим номером починається знову: ще три спроби, межа та сама. Для номера понад межу номерів акаунт зможе вказати саме цей номер. Слід лишиться: хто, коли, для якого акаунта й номера.')
@@ -94,7 +98,7 @@ class ClaimsAwaiting extends Page
     public function reinstateAction(): Action
     {
         return Action::make('reinstate')
-            ->label('Повернути')
+            ->label(fn () => __('Повернути'))
             ->requiresConfirmation()
             ->modalHeading('Повернути скасоване привласнення')
             ->modalDescription('Акаунт знову побачить рівно ті рядки, які скасування зняло. Якщо їх не можна визначити напевно, нічого не повертається.')
@@ -115,7 +119,7 @@ class ClaimsAwaiting extends Page
     public function cancelClaimAction(): Action
     {
         return Action::make('cancelClaim')
-            ->label('Скасувати привласнення')
+            ->label(fn () => __('Скасувати привласнення'))
             ->color('danger')
             ->requiresConfirmation()
             ->modalDescription('Акаунт перестане бачити замовлення, які йому віддало це привласнення. Клієнти й замовлення не змінюються. Скасування можна повернути.')
@@ -138,12 +142,12 @@ class ClaimsAwaiting extends Page
     public function handAction(): Action
     {
         return Action::make('hand')
-            ->label('Віддати')
+            ->label(fn () => __('Віддати'))
             ->modalHeading('Віддати рядки акаунту')
             ->modalDescription('Віддаються ті самі привʼязки, що й автоматично; «Скасувати привласнення» на картці клієнта зніме їх разом з іншими. Рядок персоналу віддати не можна.')
             ->schema(fn (array $arguments): array => [
-                CheckboxList::make('clients')->label('Які рядки віддати')->required()->options($this->freeRows($arguments)),
-                Textarea::make('reason')->label('Чому')->required()->maxLength(1000),
+                CheckboxList::make('clients')->label(fn () => __('Які рядки віддати'))->required()->options($this->freeRows($arguments)),
+                Textarea::make('reason')->label(fn () => __('Чому'))->required()->maxLength(1000),
             ])
             ->action(function (array $data, array $arguments): void {
                 $claim = $this->claim($arguments);
@@ -161,11 +165,11 @@ class ClaimsAwaiting extends Page
     public function refuseAction(): Action
     {
         return Action::make('refuse')
-            ->label('Відмовити')
+            ->label(fn () => __('Відмовити'))
             ->color('danger')
             ->modalHeading('Відмовити в заявці')
             ->modalDescription('Нічого більше за цією заявкою не віддається. Акаунт побачить, що менеджер відмовив; причину бачить лише персонал.')
-            ->schema([Textarea::make('reason')->label('Чому')->required()->maxLength(1000)])
+            ->schema([Textarea::make('reason')->label(fn () => __('Чому'))->required()->maxLength(1000)])
             ->action(function (array $data, array $arguments): void {
                 $claim = $this->claim($arguments);
                 try {

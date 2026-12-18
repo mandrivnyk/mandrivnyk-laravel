@@ -6,6 +6,7 @@ use App\Modules\Rental\Catalogue\AttributeDictionary;
 use BackedEnum;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Contracts\Support\Htmlable;
 use Livewire\Attributes\Url;
 
 /**
@@ -28,9 +29,15 @@ class CatalogueAttributesScreen extends Page
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedTag;
 
-    protected static ?string $navigationLabel = 'Характеристики';
+    public static function getNavigationLabel(): string|Htmlable
+    {
+        return __('Характеристики');
+    }
 
-    protected static ?string $title = 'Характеристики товарів';
+    public function getTitle(): string|Htmlable
+    {
+        return __('Характеристики товарів');
+    }
 
     protected static ?string $slug = 'catalogue-attributes';
 

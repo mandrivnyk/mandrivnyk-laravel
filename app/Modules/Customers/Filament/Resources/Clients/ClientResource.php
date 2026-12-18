@@ -20,6 +20,7 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
@@ -36,11 +37,20 @@ class ClientResource extends SentenceCaseResource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedUsers;
 
-    protected static ?string $navigationLabel = 'Клієнти';
+    public static function getNavigationLabel(): string|Htmlable
+    {
+        return __('Клієнти');
+    }
 
-    protected static ?string $modelLabel = 'клієнта';
+    public static function getModelLabel(): string
+    {
+        return __('клієнта');
+    }
 
-    protected static ?string $pluralModelLabel = 'клієнти';
+    public static function getPluralModelLabel(): string
+    {
+        return __('клієнти');
+    }
 
     public static function canCreate(): bool
     {
@@ -147,28 +157,28 @@ class ClientResource extends SentenceCaseResource
                 // The name, not the phone: 42 of 1 941 clients have no name and 79 no
                 // phone (measured 2026-10-03), and the name is what the list sorts by.
                 TextColumn::make('name')
-                    ->label('Імʼя')
+                    ->label(fn () => __('Імʼя'))
                     ->placeholder('—')
                     ->sortable(),
                 // Phone is the only way to recognise a person (no e-mail in any
                 // record). Same normalisation as the order list: `phone_key`
                 // holds the last nine digits. Shown as the person wrote it.
                 TextColumn::make('phone')
-                    ->label('Телефон')
+                    ->label(fn () => __('Телефон'))
                     ->placeholder('—')
                     ->toggleable(),
                 TextColumn::make('source_site')
-                    ->label('Сайт')
+                    ->label(fn () => __('Сайт'))
                     ->state(fn (Client $record): string => ClientCardPresenter::origins($record->legacyLinks))
                     ->toggleable(),
                 // A zero for a shop client is a fact about our migration, not about
                 // the person: the shop database is not imported yet.
                 TextColumn::make('orders_count')
-                    ->label('Замовлень')
+                    ->label(fn () => __('Замовлень'))
                     ->description(fn (Client $record): ?string => ClientCardPresenter::zeroOrdersNote($record))
                     ->toggleable(),
                 TextColumn::make('rental_bookings_max_date_from')
-                    ->label('Остання оренда')
+                    ->label(fn () => __('Остання оренда'))
                     ->date('d.m.Y')
                     ->placeholder('')
                     ->toggleable(),

@@ -27,6 +27,7 @@ use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Facades\DB;
 use UnitEnum;
 
@@ -44,14 +45,23 @@ class ShopSettings extends Page
 {
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCog6Tooth;
 
-    protected static ?string $navigationLabel = 'Налаштування прокату';
+    public static function getNavigationLabel(): string|Htmlable
+    {
+        return __('Налаштування прокату');
+    }
 
     /** P-153: the setup lives in one group, after the daily work and before the instruction and the project. */
-    protected static string|UnitEnum|null $navigationGroup = 'Наладка';
+    public static function getNavigationGroup(): string|UnitEnum|null
+    {
+        return __('Наладка');
+    }
 
     protected static ?int $navigationSort = 890;
 
-    protected static ?string $title = 'Налаштування прокату';
+    public function getTitle(): string|Htmlable
+    {
+        return __('Налаштування прокату');
+    }
 
     protected static ?string $slug = 'shop-settings';
 
@@ -103,26 +113,26 @@ class ShopSettings extends Page
             Tabs::make('settings')->tabs([
                 Tab::make('Назва й контакти')->schema([
                     Section::make('Назва')->compact()->columns(2)->schema([
-                        TextInput::make('name_uk')->label('Назва (українською)')->maxLength(255)
+                        TextInput::make('name_uk')->label(fn () => __('Назва (українською)'))->maxLength(255)
                             ->helperText('Порожня, доки не введена: з російської не підставляється.'),
-                        TextInput::make('name_ru')->label('Назва (російською)')->required()->maxLength(255),
+                        TextInput::make('name_ru')->label(fn () => __('Назва (російською)'))->required()->maxLength(255),
                     ]),
                     // P-549: two of the three lines of the storefront header (the third, where to pick up, is the location's address: Локації), one field per language; an empty one leaves no place in the header and is never filled from the other language.
                     Section::make('Умови в шапці вітрини')->compact()->columns(2)->schema([
-                        TextInput::make('terms_delivery_uk')->label('Доставка (українською)')->maxLength(255),
-                        TextInput::make('terms_delivery_ru')->label('Доставка (російською)')->maxLength(255),
-                        TextInput::make('terms_payment_uk')->label('Оплата (українською)')->maxLength(255),
-                        TextInput::make('terms_payment_ru')->label('Оплата (російською)')->maxLength(255)
+                        TextInput::make('terms_delivery_uk')->label(fn () => __('Доставка (українською)'))->maxLength(255),
+                        TextInput::make('terms_delivery_ru')->label(fn () => __('Доставка (російською)'))->maxLength(255),
+                        TextInput::make('terms_payment_uk')->label(fn () => __('Оплата (українською)'))->maxLength(255),
+                        TextInput::make('terms_payment_ru')->label(fn () => __('Оплата (російською)'))->maxLength(255)
                             ->helperText('Стоять у шапці кожної сторінки вітрини під рядком про самовивіз, який береться з адреси локації «shop» (екран «Локації»). Порожній рядок у шапці не показується; з іншої мови він не підставляється.'),
                     ]),
                     Section::make('Контакти')->compact()->columns(2)->schema([
-                        TextInput::make('phone')->label('Телефон')->required()->maxLength(64)
+                        TextInput::make('phone')->label(fn () => __('Телефон'))->required()->maxLength(64)
                             ->helperText('Показується на вітрині і в тексті листів так, як записано.'),
-                        TextInput::make('sender_email')->label('Пошта відправника')->email()->required()->maxLength(255)
+                        TextInput::make('sender_email')->label(fn () => __('Пошта відправника'))->email()->required()->maxLength(255)
                             ->helperText('Лише налаштування: самі по собі листи від цього не розсилаються.'),
                     ]),
                     Section::make('Знак')->compact()->schema([
-                        FileUpload::make('brand_mark')->label('Знак у шапці вітрини')
+                        FileUpload::make('brand_mark')->label(fn () => __('Знак у шапці вітрини'))
                             ->disk('public')->directory('shop')->visibility('public')
                             ->image()->acceptedFileTypes(['image/png', 'image/jpeg', 'image/webp', 'image/gif'])
                             ->maxSize(2048)
@@ -131,7 +141,7 @@ class ShopSettings extends Page
                 ]),
                 Tab::make('Години роботи')->schema([
                     Radio::make('hours_mode')
-                        ->label('Години роботи')
+                        ->label(fn () => __('Години роботи'))
                         ->options([
                             RentalShopSetting::HOURS_ALWAYS => 'Цілодобово',
                             RentalShopSetting::HOURS_DAYS => 'За днями',
@@ -139,7 +149,7 @@ class ShopSettings extends Page
                         ->required()
                         ->live(),
                     CheckboxList::make('hours_days')
-                        ->label('Дні')
+                        ->label(fn () => __('Дні'))
                         ->options(RentalShopSetting::WEEKDAYS)
                         ->extraFieldWrapperAttributes(['class' => 'adm-set-days'])
                         ->required()
@@ -160,7 +170,7 @@ class ShopSettings extends Page
                 ]),
                 Tab::make('Замовлення')->schema([
                     TextInput::make('order_number_format')
-                        ->label('Формат номера замовлення')
+                        ->label(fn () => __('Формат номера замовлення'))
                         ->required()
                         ->maxLength(64)
                         ->rule(fn (): \Closure => function (string $attribute, mixed $value, \Closure $fail): void {
@@ -173,29 +183,29 @@ class ShopSettings extends Page
                 Tab::make('Застава')->schema([
                     // P-149: the deposit rule. New orders copy it; orders already made keep what they copied.
                     TextInput::make('deposit_document_percent')
-                        ->label('Застава: частка грішми, коли залишено документ, %')
+                        ->label(fn () => __('Застава: частка грішми, коли залишено документ, %'))
                         ->extraFieldWrapperAttributes(['class' => 'adm-set-narrow'])
                         ->numeric()->integer()->minValue(0)->maxValue(100)
                         ->required()
                         ->helperText('50 — половина (чинне правило). Зміна діє на нові замовлення; створені лишаються, як були.'),
                     TagsInput::make('deposit_documents')
-                        ->label('Застава: прийнятні документи')
+                        ->label(fn () => __('Застава: прийнятні документи'))
                         ->required()
                         ->helperText('Кожен документ — окремий запис (Enter).'),
                     TagsInput::make('deposit_forms')
-                        ->label('Застава: форми внеску')
+                        ->label(fn () => __('Застава: форми внеску'))
                         ->required()
                         ->helperText('Готівка, переказ на рахунок тощо. Документ — не форма внеску, а те, що зменшує суму.'),
                 ]),
                 Tab::make('Вигляд строку')->schema([
                     // P-285: a closed list, each with its live example (the same code that writes the screens writes the example).
                     Radio::make('term_format')
-                        ->label('Як писати строк')
+                        ->label(fn () => __('Як писати строк'))
                         ->options(self::termFormatLabels())
                         ->descriptions(self::termFormatExamples())
                         ->helperText('Один день — одна дата; різні роки — обидві дати повні; різні місяці згортають лише рік. Журнали подій пишуться по-старому в будь-якому разі. Рік у заголовку працює, коли всі строки таблиці одного року; інакше рік пишуть самі клітинки.'),
                     Radio::make('term_days_place')
-                        ->label('Де писати довжину строку')
+                        ->label(fn () => __('Де писати довжину строку'))
                         ->options([
                             RentalShopSetting::DAYS_UNDER => 'Другим рядком',
                             RentalShopSetting::DAYS_INLINE => 'У тому самому рядку',
@@ -206,10 +216,10 @@ class ShopSettings extends Page
                         ]),
                     // P-287: a plain tick; off means no colour at all, on means P-267 as it was.
                     Checkbox::make('term_tones')
-                        ->label('Підсвічувати строки')
+                        ->label(fn () => __('Підсвічувати строки'))
                         ->helperText('Увімкнено: різні строки в одному замовленні — різними кольорами, однакові — одним. Вимкнено: жодного кольору. Замовлення, де всі строки однакові, не фарбується в жодному стані.'),
                     Radio::make('term_repeat')
-                        ->label('Однаковий строк')
+                        ->label(fn () => __('Однаковий строк'))
                         ->options([
                             RentalShopSetting::REPEAT_EACH => 'У кожному рядку',
                             RentalShopSetting::REPEAT_ONCE => 'Один раз на групу',
@@ -222,7 +232,7 @@ class ShopSettings extends Page
                 Tab::make('Вигляд списків')->schema([
                     // P-286: one choice for every list of the admin (the lines are drawn by `.adm-grid`, see admin-base.css).
                     Radio::make('list_grid')
-                        ->label('Лінії в списках')
+                        ->label(fn () => __('Лінії в списках'))
                         ->options([
                             RentalShopSetting::GRID_ROWS => 'Між рядками',
                             RentalShopSetting::GRID_BOTH => 'Між рядками й стовпцями',
@@ -240,13 +250,13 @@ class ShopSettings extends Page
                 Tab::make('Акція')->schema([
                     // P-393: the one switch of the promo; the days and the billed days are not a setting.
                     Checkbox::make('weekend_enabled')
-                        ->label('Акція «Вікенд»')
+                        ->label(fn () => __('Акція «Вікенд»'))
                         ->helperText('Увімкнено: оренда з пʼятниці до понеділка рахується як дві доби. Вимкнено: як звичайна оренда, три доби, і на вітрині акції в розрахунку немає. Товар із власним налаштуванням акції (увімкнено чи вимкнено) йде за ним, а не за цим полем.'),
                 ]),
                 Tab::make('Закриті дні')->schema([
                     // P-404: the days the shop gives nothing out, the same for every product; the storefront calendar reads them.
                     TagsInput::make('blocked_dates')
-                        ->label('Закриті дні')
+                        ->label(fn () => __('Закриті дні'))
                         ->placeholder('25.12.2026')
                         ->nestedRecursiveRules([fn (): \Closure => function (string $attribute, mixed $value, \Closure $fail): void {
                             if (! is_string($value) || ClosedDatesEditor::parse($value) === null) {
@@ -292,7 +302,7 @@ class ShopSettings extends Page
                 ->livewireSubmitHandler('save')
                 ->footer([
                     Actions::make([
-                        Action::make('save')->label('Зберегти')->submit('save'),
+                        Action::make('save')->label(fn () => __('Зберегти'))->submit('save'),
                     ])->key('form-actions'),
                 ]),
         ]);
@@ -305,6 +315,22 @@ class ShopSettings extends Page
      * @return array<string, array{label: string, options: array<array-key, string>}>
      */
     public function journalFields(): array
+    {
+        // P-673: in the DEFAULT language, always - a journal line is a record, and a label is now
+        // `fn () => __('…')`, so it answers in whatever language it is asked in. See the same guard in
+        // `JournalsCatalogueChanges::inTheDefaultLanguage()`.
+        $previous = app()->getLocale();
+        app()->setLocale((string) config('locales.default'));
+
+        try {
+            return $this->journalFieldsAsShown();
+        } finally {
+            app()->setLocale($previous);
+        }
+    }
+
+    /** @return array<string, array{label: string, options: array<array-key, string>}> */
+    private function journalFieldsAsShown(): array
     {
         $fields = [];
         foreach ($this->form->getFlatFields(withHidden: true) as $key => $field) {
@@ -320,7 +346,7 @@ class ShopSettings extends Page
     protected function getHeaderActions(): array
     {
         return [
-            Action::make('journal')->label('Журнал')->icon(Heroicon::OutlinedClipboardDocumentList)->color('gray')
+            Action::make('journal')->label(fn () => __('Журнал'))->icon(Heroicon::OutlinedClipboardDocumentList)->color('gray')
                 ->modalHeading('Журнал налаштувань прокату')
                 ->modalContent(fn () => view('filament.rental.shop-settings-journal', ['journal' => ShopSettingsJournal::recent()]))
                 ->modalSubmitAction(false)

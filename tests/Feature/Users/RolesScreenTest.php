@@ -34,6 +34,13 @@ class RolesScreenTest extends TestCase
     {
         parent::setUp();
 
+        // P-673: as a member of staff with no language of his own sees the panel. The labels are
+        // `__()` now, and this test reads the menu WITHOUT a request, so no middleware pins the
+        // language and `app.locale` - `en`, the state nobody is ever in - would answer instead. Over
+        // HTTP the panel pins it itself (SetAdminLocale), and `AdminLocaleTest` holds that `en` is
+        // still what an untouched application says, so the pin stays here and not in `Tests\TestCase`.
+        app()->setLocale((string) config('locales.default'));
+
         // The guard counts every holder of full access in the table.
         DB::table('users')->delete();
     }

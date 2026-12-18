@@ -12,6 +12,6 @@ class ListRoles extends ListRecords
 
     protected function getHeaderActions(): array
     {
-        return [CreateAction::make()->label('Нова роль')];
+        return [CreateAction::make()->label(fn () => __('Нова роль'))];
     }
 }

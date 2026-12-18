@@ -33,7 +33,7 @@ trait TransitionsOrder
     public function transitionAction(): Action
     {
         return Action::make('transition')
-            ->label('Змінити статус')
+            ->label(fn () => __('Змінити статус'))
             ->modalHeading(function (array $arguments): string {
                 $to = OrderStatus::tryFrom((string) ($arguments['status'] ?? ''));
 
@@ -42,7 +42,7 @@ trait TransitionsOrder
             ->modalSubmitActionLabel('Перевести')
             ->schema([
                 Textarea::make('note')
-                    ->label('Примітка')
+                    ->label(fn () => __('Примітка'))
                     ->helperText('Необовʼязково. Потрапить у журнал поруч із переходом.')
                     ->rows(2)
                     ->maxLength(255),

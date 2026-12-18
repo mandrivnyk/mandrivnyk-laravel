@@ -71,7 +71,7 @@ class ViewStockSyncRun extends Page implements HasTable
     protected function getHeaderActions(): array
     {
         return [
-            Action::make('back')->label('Усі прогони')->color('gray')
+            Action::make('back')->label(fn () => __('Усі прогони'))->color('gray')
                 ->url(StockSyncSupplierResource::getUrl('runs')),
         ];
     }
@@ -114,11 +114,11 @@ class ViewStockSyncRun extends Page implements HasTable
                 ->with(['variant', 'product.translations']))
             ->defaultSort(fn (Builder $query) => $query->orderBy('row_number')->orderBy('id'))
             ->columns([
-                TextColumn::make('row_number')->label('Рядок')->placeholder('—')->toggleable()
+                TextColumn::make('row_number')->label(fn () => __('Рядок'))->placeholder('—')->toggleable()
                     ->state(fn (StockSyncItem $item): ?string => $item->status === StockSyncItemStatus::Zeroed
                         ? null
                         : (string) $item->row_number),
-                TextColumn::make('status')->label('Стан')->badge()
+                TextColumn::make('status')->label(fn () => __('Стан'))->badge()
                     ->formatStateUsing(fn (StockSyncItemStatus $state): string => match ($state) {
                         StockSyncItemStatus::Matched => 'Зіставлено',
                         StockSyncItemStatus::Unmatched => 'Немає в каталозі',
@@ -126,17 +126,17 @@ class ViewStockSyncRun extends Page implements HasTable
                         StockSyncItemStatus::Invalid => 'Непридатний',
                         StockSyncItemStatus::Zeroed => 'Обнулено',
                     }),
-                TextColumn::make('vendor_code')->label('Артикул')->placeholder('—')->toggleable()
+                TextColumn::make('vendor_code')->label(fn () => __('Артикул'))->placeholder('—')->toggleable()
                     ->state(fn (StockSyncItem $item): ?string => self::words($item->vendor_code) ?? self::words($item->variant?->article)),
-                TextColumn::make('name')->label('Назва')->placeholder('—')->toggleable()
+                TextColumn::make('name')->label(fn () => __('Назва'))->placeholder('—')->toggleable()
                     ->state(fn (StockSyncItem $item): ?string => self::words($item->name) ?? self::productName($item)),
-                TextColumn::make('stock_change')->label('Залишок: було → стало')->toggleable()
+                TextColumn::make('stock_change')->label(fn () => __('Залишок: було → стало'))->toggleable()
                     ->state(fn (StockSyncItem $item): ?string => self::pair($item->stock_from, $item->stock_to, false)),
-                TextColumn::make('price_change')->label('Ціна: було → стало')->toggleable()
+                TextColumn::make('price_change')->label(fn () => __('Ціна: було → стало'))->toggleable()
                     ->state(fn (StockSyncItem $item): ?string => self::pair($item->price_from, $item->price_to, true)),
-                TextColumn::make('used_price_change')->label('Ціна бв: було → стало')->toggleable()
+                TextColumn::make('used_price_change')->label(fn () => __('Ціна бв: було → стало'))->toggleable()
                     ->state(fn (StockSyncItem $item): ?string => self::pair($item->used_price_from, $item->used_price_to, true)),
-                TextColumn::make('message')->label('Примітка')->placeholder('—')->toggleable(),
+                TextColumn::make('message')->label(fn () => __('Примітка'))->placeholder('—')->toggleable(),
             ])
             ->recordActions([
                 $this->createProductAction(),
@@ -154,7 +154,7 @@ class ViewStockSyncRun extends Page implements HasTable
      */
     private function createProductAction(): Action
     {
-        return Action::make('createProduct')->label('Створити товар')
+        return Action::make('createProduct')->label(fn () => __('Створити товар'))
             ->icon(Heroicon::OutlinedPlusCircle)->color('gray')
             ->visible(fn (StockSyncItem $item): bool => $item->status === StockSyncItemStatus::Unmatched)
             ->modalHeading('Створити товар із рядка прайса')
@@ -162,7 +162,7 @@ class ViewStockSyncRun extends Page implements HasTable
             ->modalSubmitActionLabel('Створити чернетку')
             ->schema([
                 Select::make('categoryId')
-                    ->label('Категорія')
+                    ->label(fn () => __('Категорія'))
                     ->options(fn (): array => CatalogueCategory::query()
                         ->with('translations')
                         ->orderBy('sort')

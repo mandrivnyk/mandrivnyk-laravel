@@ -48,7 +48,7 @@ final class OrderFormDates
                 ->required(fn (Get $get): bool => ! $get('individual_dates'))
                 ->afterOrEqual('shared_from'),
             Toggle::make('individual_dates')
-                ->label('Різні строки для позицій')
+                ->label(fn () => __('Різні строки для позицій'))
                 ->helperText('Типово всі позиції беруть спільні дати. Увімкніть, коли позиції на різні дати.')
                 ->default(false)
                 ->live()
