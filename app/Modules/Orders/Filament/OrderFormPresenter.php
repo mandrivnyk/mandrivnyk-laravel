@@ -27,20 +27,19 @@ use Throwable;
  */
 final class OrderFormPresenter
 {
-    public const NOT_PRICED = 'Для цього строку тариф не налаштований: замовлення з цією позицією не збережеться.';
-
-    public const CONFLICT_HINT = 'Збереження це не забороняє: рішення за вами.';
-
-    private const BOOKING_STATUS = [
-        'request' => 'заявка',
-        'verbal' => 'підтверджено по телефону',
-        'paid' => 'оплачена бронь',
-        'issued' => 'видано',
-        'returned' => 'здано',
-        'cancelled' => 'скасовано',
-    ];
-
-    public const NEW_CLIENT_TWIN = 'Клієнт зі схожим телефоном уже є: %s. Можливо, варто вибрати його, а не заводити нового.';
+    /** P-680: the former NOT_PRICED, CONFLICT_HINT and NEW_CLIENT_TWIN constants are inline `__()` now: a constant cannot call it. */
+    private static function bookingStatus(string $value): string
+    {
+        return match ($value) {
+            'request' => __('заявка'),
+            'verbal' => __('підтверджено по телефону'),
+            'paid' => __('оплачена бронь'),
+            'issued' => __('видано'),
+            'returned' => __('здано'),
+            'cancelled' => __('скасовано'),
+            default => $value,
+        };
+    }
 
     /** P-175: what the match was, said per twin. */
     public const TWIN_BY_KEY = 'збіг за останніми дев’ятьма цифрами';
@@ -57,7 +56,7 @@ final class OrderFormPresenter
 
     public static function clientLabel(Client $client): string
     {
-        return trim(($client->name ?: 'без імені').($client->phone ? ', '.$client->phone : ''));
+        return trim(($client->name ?: __('без імені')).($client->phone ? ', '.$client->phone : ''));
     }
 
     /** @return array<int, string> id => name */
@@ -91,7 +90,7 @@ final class OrderFormPresenter
 
         return $twins->isEmpty()
             ? null
-            : sprintf(self::NEW_CLIENT_TWIN, $twins->map(fn (Client $c) => self::clientLabel($c).' ('.self::twinReason($c, $phone).')')->implode('; '));
+            : sprintf(__('Клієнт зі схожим телефоном уже є: %s. Можливо, варто вибрати його, а не заводити нового.'), $twins->map(fn (Client $c) => self::clientLabel($c).' ('.self::twinReason($c, $phone).')')->implode('; '));
     }
 
     /** P-175: by the key when the last nine digits agree, else by the written number. */
@@ -99,7 +98,7 @@ final class OrderFormPresenter
     {
         $key = PhoneKey::of($phone);
 
-        return $key !== null && $twin->phone_key === $key ? self::TWIN_BY_KEY : self::TWIN_BY_TEXT;
+        return $key !== null && $twin->phone_key === $key ? __(self::TWIN_BY_KEY) : __(self::TWIN_BY_TEXT);
     }
 
     /**
@@ -155,7 +154,7 @@ final class OrderFormPresenter
             $stored = true;
             $depositRaw = $saved->deposit_amount === null ? null : round((float) $saved->deposit_amount, 2);
             $differs = $depositRaw !== $todayRaw;
-            $note = 'Застава позиції збережена: це число записане в замовленні.';
+            $note = __('Застава позиції збережена: це число записане в замовленні.');
         }
 
         return [
@@ -171,7 +170,7 @@ final class OrderFormPresenter
             'deposit_raw' => $depositRaw,
             'deposit_note' => $note,
             'deposit_stored' => $stored,
-            'deposit_today' => $differs ? (OrderCardPresenter::money($todayRaw) ?? 'невідомо') : null,
+            'deposit_today' => $differs ? (OrderCardPresenter::money($todayRaw) ?? __('невідомо')) : null,
             'deposit_today_raw' => $todayRaw,
         ];
     }
@@ -228,11 +227,11 @@ final class OrderFormPresenter
     public static function conflictLines(Collection $bookings): array
     {
         return $bookings->map(fn ($b): string => sprintf(
-            '%s, %d шт., замовлення №%d, %s',
+            __('%s, %d шт., замовлення №%d, %s'),
             ShopTime::span($b->date_from, $b->date_to),
             $b->quantity,
             $b->order_id,
-            self::BOOKING_STATUS[$b->status->value] ?? $b->status->value,
+            self::bookingStatus($b->status->value),
         ))->all();
     }
 

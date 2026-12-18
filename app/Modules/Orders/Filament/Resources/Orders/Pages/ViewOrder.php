@@ -100,7 +100,7 @@ class ViewOrder extends ViewRecord
         $blocks = OrderCardBlock::strict($order);
 
         if ($blocks === null) {
-            Notification::make()->title('Порядок не збережено')->body('Блоки повернуто на місце: список не збігається з блоками картки.')->danger()->send();
+            Notification::make()->title(__('Порядок не збережено'))->body(__('Блоки повернуто на місце: список не збігається з блоками картки.'))->danger()->send();
 
             return false;
         }
@@ -123,7 +123,7 @@ class ViewOrder extends ViewRecord
         $known = OrderCardBlock::tryFrom($block);
 
         if ($known === null) {
-            Notification::make()->title('Ширину не збережено')->body('Такого блока на картці немає.')->danger()->send();
+            Notification::make()->title(__('Ширину не збережено'))->body(__('Такого блока на картці немає.'))->danger()->send();
 
             return false;
         }
@@ -150,7 +150,7 @@ class ViewOrder extends ViewRecord
             report($e);
             $user->order_card_blocks = $previous;
             $user->syncOriginal();
-            Notification::make()->title('Порядок не збережено')->body('Блоки повернуто на місце. Спробуйте ще раз.')->danger()->send();
+            Notification::make()->title(__('Порядок не збережено'))->body(__('Блоки повернуто на місце. Спробуйте ще раз.'))->danger()->send();
 
             return false;
         }
@@ -171,7 +171,7 @@ class ViewOrder extends ViewRecord
         $columns = OrderItemColumn::strict($order);
 
         if ($columns === null) {
-            Notification::make()->title('Порядок не збережено')->body('Стовпці повернуто на місце: список не збігається зі стовпцями блоку.')->danger()->send();
+            Notification::make()->title(__('Порядок не збережено'))->body(__('Стовпці повернуто на місце: список не збігається зі стовпцями блоку.'))->danger()->send();
 
             return false;
         }
@@ -192,7 +192,7 @@ class ViewOrder extends ViewRecord
             report($e);
             $user->order_item_columns = $previous;
             $user->syncOriginal();
-            Notification::make()->title('Порядок не збережено')->body('Стовпці повернуто на місце. Спробуйте ще раз.')->danger()->send();
+            Notification::make()->title(__('Порядок не збережено'))->body(__('Стовпці повернуто на місце. Спробуйте ще раз.'))->danger()->send();
 
             return false;
         }

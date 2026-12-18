@@ -173,15 +173,15 @@ class ModelCapacityScreen extends Page
         }
 
         if ($errors !== []) {
-            Notification::make()->danger()->title('Нічого не збережено')
-                ->body('Місткість — ціле число від 0. Не прийнято: '.implode(', ', array_map(fn ($v, $id) => "товар {$id}: «{$v}»", $errors, array_keys($errors))).'.')
+            Notification::make()->danger()->title(__('Нічого не збережено'))
+                ->body(__('Місткість — ціле число від 0. Не прийнято: :items.', ['items' => implode(', ', array_map(fn ($v, $id) => __('товар :id: «:value»', ['id' => $id, 'value' => $v]), $errors, array_keys($errors)))]))
                 ->persistent()->send();
 
             return;
         }
         if ($entered === []) {
-            Notification::make()->warning()->title('Нічого не введено')
-                ->body('Нових чи змінених чисел немає. Порожнє поле нічого не пише й не стирає збереженого: порожнє означає «невідомо».'.$this->keptNote($kept))->send();
+            Notification::make()->warning()->title(__('Нічого не введено'))
+                ->body(__('Нових чи змінених чисел немає. Порожнє поле нічого не пише й не стирає збереженого: порожнє означає «невідомо».').$this->keptNote($kept))->send();
 
             return;
         }
@@ -195,14 +195,14 @@ class ModelCapacityScreen extends Page
             $seen = $this->loaded[$product->id] ?? null;
 
             if ($product->tracks_units || $product->fleet_units_exists) {
-                $skipped[] = "товар {$product->id} (за цей час його перевели на поштучний облік або в нього зʼявилися одиниці, рядок не чіпали)";
+                $skipped[] = __('товар :id (за цей час його перевели на поштучний облік або в нього зʼявилися одиниці, рядок не чіпали)', ['id' => $product->id]);
 
                 continue;
             }
             // "Changed while you were typing": the stored value is no longer what the screen
             // showed. Separate from "already has a value", which is just a correction.
             if ($current !== $seen) {
-                $skipped[] = "товар {$product->id}: число змінив хтось інший, поки ви набирали (було ".($seen ?? 'порожньо').', стало '.($current ?? 'порожньо').", ваше {$entered[$product->id]} не записано)";
+                $skipped[] = __('товар :id: число змінив хтось інший, поки ви набирали (було :was, стало :now, ваше :yours не записано)', ['id' => $product->id, 'was' => $seen ?? __('порожньо'), 'now' => $current ?? __('порожньо'), 'yours' => $entered[$product->id]]);
 
                 continue;
             }
@@ -210,22 +210,22 @@ class ModelCapacityScreen extends Page
                 $product->update(['fleet_capacity' => $entered[$product->id]]);
                 $saved++;
             } catch (RuntimeException $e) {
-                $skipped[] = "товар {$product->id}: {$e->getMessage()}";
+                $skipped[] = __('товар :id: :message', ['id' => $product->id, 'message' => $e->getMessage()]);
             }
         }
         foreach (array_diff(array_keys($entered), $found) as $id) {
-            $skipped[] = "товару {$id} немає";
+            $skipped[] = __('товару :id немає', ['id' => $id]);
         }
 
         $this->reload();
-        $n = Notification::make()->title("Збережено моделей: {$saved}")->persistent();
+        $n = Notification::make()->title(__('Збережено моделей: :count', ['count' => $saved]))->persistent();
         if ($skipped === []) {
             $n->success();
             if ($kept !== []) {
                 $n->body(ltrim($this->keptNote($kept)));
             }
         } else {
-            $n->body('Не збережено: '.implode('; ', $skipped).'.'.$this->keptNote($kept))->warning();
+            $n->body(__('Не збережено: :items.', ['items' => implode('; ', $skipped)]).$this->keptNote($kept))->warning();
         }
         $n->send();
     }
@@ -233,6 +233,6 @@ class ModelCapacityScreen extends Page
     /** @param list<int> $kept */
     private function keptNote(array $kept): string
     {
-        return $kept === [] ? '' : ' Поле очищено, але збережене число лишилося без змін: '.implode(', ', $kept).'.';
+        return $kept === [] ? '' : ' '.__('Поле очищено, але збережене число лишилося без змін: :items.', ['items' => implode(', ', $kept)]);
     }
 }

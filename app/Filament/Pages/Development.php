@@ -104,7 +104,7 @@ class Development extends Page
 
     public function getSubheading(): ?string
     {
-        return 'Картки з репозиторію, лише читання. Змінити картку можна тільки у її файлі.';
+        return __('Картки з репозиторію, лише читання. Змінити картку можна тільки у її файлі.');
     }
 
     #[Computed]
@@ -231,12 +231,12 @@ class Development extends Page
 
     public function ownerCheckWhere(TaskCard $card): HtmlString
     {
-        return $this->ownerCheckHtml(OwnerCheckList::where($card->ownerCheck) ?? '**Де:** (рядка «Де» немає)');
+        return $this->ownerCheckHtml(OwnerCheckList::where($card->ownerCheck) ?? __('**Де:** (рядка «Де» немає)'));
     }
 
     public function ownerCheckWhat(TaskCard $card): HtmlString
     {
-        return $this->ownerCheckHtml(OwnerCheckList::what($card->ownerCheck) ?? '**Що:** (рядка «Що» окремим абзацом немає, див. картку)');
+        return $this->ownerCheckHtml(OwnerCheckList::what($card->ownerCheck) ?? __('**Що:** (рядка «Що» окремим абзацом немає, див. картку)'));
     }
 
     /** @return list<string> */

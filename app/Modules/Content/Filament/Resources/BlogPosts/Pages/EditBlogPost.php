@@ -25,7 +25,7 @@ class EditBlogPost extends EditRecord
     {
         $record = $this->getRecord();
 
-        return $record instanceof BlogPost ? (string) $record->title : 'Стаття';
+        return $record instanceof BlogPost ? (string) $record->title : __('Стаття');
     }
 
     protected function getRedirectUrl(): ?string

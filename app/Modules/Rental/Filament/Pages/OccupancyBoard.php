@@ -89,7 +89,7 @@ class OccupancyBoard extends Page
 
     public function getSubheading(): ?string
     {
-        return 'Лише читання. Стовпець — одна річ, рядок — один день.';
+        return __('Лише читання. Стовпець — одна річ, рядок — один день.');
     }
 
     public function monthStart(): CarbonImmutable
@@ -197,7 +197,7 @@ class OccupancyBoard extends Page
 
     public static function orderNumber(?int $number): string
     {
-        return OrderNumber::format($number) ?? 'без номера';
+        return OrderNumber::format($number) ?? __('без номера');
     }
 
     public function monthUrl(?int $shift): string

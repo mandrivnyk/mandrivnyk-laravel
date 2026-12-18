@@ -104,7 +104,7 @@ class BlogPostResource extends SentenceCaseResource
         // and left a hole the height of a body. Now the short ones pair up - «Стаття» beside «Публікація»,
         // «SEO» beside «Фото» - and the text takes the full width below, where a body has room to be one.
         return $schema->components([
-            Section::make('Стаття')->columnSpan(1)->schema([
+            Section::make(__('Стаття'))->columnSpan(1)->schema([
                 TextInput::make('title')->label(fn () => __('Заголовок'))->required()->maxLength(255)->columnSpanFull(),
                 // The address is editable and says what it costs: whoever holds the old one gets a 404, and
                 // the legacy's addresses are in the SEO snapshot (P-03). The same stance as the pages of
@@ -118,14 +118,14 @@ class BlogPostResource extends SentenceCaseResource
                             ->where('blog_id', $record?->blog_id)
                             ->ignore($record?->getKey()),
                     ])
-                    ->helperText('Частина адреси статті на вітрині. Зміна ламає посилання, яке вже в когось є: стара адреса почне віддавати 404.')
+                    ->helperText(__('Частина адреси статті на вітрині. Зміна ламає посилання, яке вже в когось є: стара адреса почне віддавати 404.'))
                     ->columnSpanFull(),
                 Toggle::make('comments_allowed')->label(fn () => __('Дозволити коментарі'))->columnSpanFull(),
             ]),
-            Section::make('Публікація')->columnSpan(1)->schema([
+            Section::make(__('Публікація'))->columnSpan(1)->schema([
                 Select::make('status')
                     ->label(fn () => __('Стан'))
-                    ->options(self::STATUSES)
+                    ->options(self::statuses())
                     ->required()
                     ->native(false)
                     ->columnSpanFull(),
@@ -142,7 +142,7 @@ class BlogPostResource extends SentenceCaseResource
                 Textarea::make('meta_description')->label(fn () => __('Опис у пошуку'))->rows(2)->columnSpanFull(),
                 Textarea::make('meta_keywords')->label(fn () => __('Ключові слова'))->rows(2)->columnSpanFull(),
             ]),
-            Section::make('Фото')->columnSpan(1)->schema([
+            Section::make(__('Фото'))->columnSpan(1)->schema([
                 // The same disk and the same shape as every other picture a person uploads here (P-548): the
                 // public disk, so `public/storage` serves it, and the path is what the column holds.
                 FileUpload::make('featured_image')
@@ -151,20 +151,20 @@ class BlogPostResource extends SentenceCaseResource
                     ->disk('public')
                     ->directory('blog')
                     ->maxSize(5120)
-                    ->helperText('Показується в бічному каталозі вітрини й на головній. Поки фото немає — рядок статті лишається без мініатюри.')
+                    ->helperText(__('Показується в бічному каталозі вітрини й на головній. Поки фото немає — рядок статті лишається без мініатюри.'))
                     ->columnSpanFull(),
             ]),
             // P-638 (the owner, доробка 2, 08.11): the body is a rich-text field the height of a page, and
             // a page the owner is not editing right now should not have to be scrolled past. The block
             // folds. It arrives OPEN, because the text is what the screen is for and a reader who came to
             // read it should not have to ask twice; folding is for when he is done with it.
-            Section::make('Текст')->columnSpanFull()->collapsible()->schema([
+            Section::make(__('Текст'))->columnSpanFull()->collapsible()->schema([
                 // The bodies came from legacy as HTML and the storefront renders them as HTML (P-313), so
                 // the editor stores HTML too. The teaser is a field of its own in legacy, not a cut of the
                 // body: the storefront shows it in the list and the body on the page.
                 RichEditor::make('body_before_cut')
                     ->label(fn () => __('Тизер'))
-                    ->helperText('Показується в переліку статей. Порожній — перелік показує початок тіла.')
+                    ->helperText(__('Показується в переліку статей. Порожній — перелік показує початок тіла.'))
                     ->columnSpanFull(),
                 TextInput::make('cut_link_label')->label(fn () => __('Напис посилання «читати далі»'))->maxLength(255)->columnSpanFull(),
                 RichEditor::make('body')->label(fn () => __('Тіло статті'))->columnSpanFull(),
@@ -176,14 +176,17 @@ class BlogPostResource extends SentenceCaseResource
      * The four states legacy writes, and no more (`BlogImporter::POST_STATUSES`): a fifth would be a value
      * the storefront has never been asked to read.
      *
-     * @var array<string, string>
+     * @return array<string, string>
      */
-    public const STATUSES = [
-        'published' => 'Опубліковано',
-        'draft' => 'Чернетка',
-        'scheduled' => 'За розкладом',
-        'deadline' => 'До дати',
-    ];
+    public static function statuses(): array
+    {
+        return [
+            'published' => __('Опубліковано'),
+            'draft' => __('Чернетка'),
+            'scheduled' => __('За розкладом'),
+            'deadline' => __('До дати'),
+        ];
+    }
 
     public static function table(Table $table): Table
     {
@@ -191,8 +194,8 @@ class BlogPostResource extends SentenceCaseResource
             ->defaultSort('published_at', 'desc')
             ->modifyQueryUsing(fn ($query) => $query->with('blog'))
             ->columns([
-                ImageColumn::make('featured_image')->label(fn () => __('Фото'))->disk('public')->height(40)->toggleable(),
-                TextColumn::make('title')->label(fn () => __('Стаття'))->searchable()->wrap()
+                ImageColumn::make('featured_image')->label(fn () => __(__('Фото')))->disk('public')->height(40)->toggleable(),
+                TextColumn::make('title')->label(fn () => __(__('Стаття')))->searchable()->wrap()
                     ->description(fn (BlogPost $record): string => (string) $record->slug),
                 TextColumn::make('blog.locale')->label(fn () => __('Мова'))->toggleable(),
                 TextColumn::make('status')->label(fn () => __('Стан'))->toggleable(),

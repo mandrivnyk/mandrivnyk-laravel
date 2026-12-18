@@ -29,14 +29,14 @@ class ViewClient extends ViewRecord
                 ->label(fn () => __('Скасувати привласнення'))
                 ->color('danger')
                 ->requiresConfirmation()
-                ->modalDescription('Акаунт перестане бачити замовлення, які йому віддало це привласнення (усі рядки цього номера, що ним віддані). Клієнти й замовлення не змінюються. Скасування запишеться; сам акаунт не зможе привласнити номер знову, але менеджер може повернути скасоване на сторінці «Заявки на історію».')
+                ->modalDescription(__('Акаунт перестане бачити замовлення, які йому віддало це привласнення (усі рядки цього номера, що ним віддані). Клієнти й замовлення не змінюються. Скасування запишеться; сам акаунт не зможе привласнити номер знову, але менеджер може повернути скасоване на сторінці «Заявки на історію».'))
                 ->visible(fn (): bool => $this->activeClaim() !== null && Gate::allows('revokeClaim', $this->getRecord()))
                 ->action(function (): void {
                     $claim = $this->activeClaim();
                     $user = auth()->user();
                     abort_unless($claim !== null && $user instanceof User && Gate::allows('revokeClaim', $this->getRecord()), 403);
                     ClaimRevocation::revoke($claim, $user);
-                    Notification::make()->title('Привласнення скасовано')->success()->send();
+                    Notification::make()->title(__('Привласнення скасовано'))->success()->send();
                 }),
         ];
     }

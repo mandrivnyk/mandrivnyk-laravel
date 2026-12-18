@@ -77,14 +77,14 @@ class CatalogueCategoryResource extends SentenceCaseResource
                 // only, comes last.
                 // P-674 (ADR 0041): one tab per language of `config('locales.content')`, in its order.
                 // Two of them were written out here, and a third would have had to be written out too.
-                Tabs::make('Переклади')
+                Tabs::make(__('Переклади'))
                     ->tabs(array_values(array_map(
                         fn (string $locale, string $endonym) => Tab::make($locale)
                             ->label($endonym)
                             // The badge says «немає» for a language this record has no row in - the
                             // normal state of a new language, not a fault (ADR 0009: a missing
                             // translation is never invented from another).
-                            ->badge(fn (?CatalogueCategory $record) => ($record && ! $record->translations->firstWhere('locale', $locale)) ? 'немає' : null)
+                            ->badge(fn (?CatalogueCategory $record) => ($record && ! $record->translations->firstWhere('locale', $locale)) ? __('немає') : null)
                             ->badgeColor('warning')
                             ->schema(static::translationFieldset($locale)),
                         array_keys(LanguageNames::content()),
@@ -94,7 +94,7 @@ class CatalogueCategoryResource extends SentenceCaseResource
                 // P-639: «Основне» passed 600 px when P-643 gave it the upload field (477 -> 684 measured on
                 // 1600), and the rule of that card says a block taller than a window folds. Its own guard
                 // is what caught this one.
-                Section::make('Основне')
+                Section::make(__('Основне'))
                     ->collapsible()
                     ->schema([
                         Select::make('parent_id')
@@ -112,14 +112,14 @@ class CatalogueCategoryResource extends SentenceCaseResource
                             ->native(false),
                         TextInput::make('slug')
                             ->label(fn () => __('Адреса (slug)'))
-                            ->helperText('Останній сегмент адреси категорії; повний шлях будується з батьківських. Унікальний серед усіх категорій.')
+                            ->helperText(__('Останній сегмент адреси категорії; повний шлях будується з батьківських. Унікальний серед усіх категорій.'))
                             ->required()
                             ->maxLength(255)
                             ->unique(ignoreRecord: true)
                             ->validationMessages([
-                                'required' => 'Вкажіть адресу категорії: без неї категорія не матиме сторінки на сайті.',
-                                'unique' => 'Така адреса вже є в іншої категорії: адреса має бути унікальною серед усіх категорій.',
-                                'max' => 'Адреса задовга: не більше 255 символів.',
+                                'required' => __('Вкажіть адресу категорії: без неї категорія не матиме сторінки на сайті.'),
+                                'unique' => __('Така адреса вже є в іншої категорії: адреса має бути унікальною серед усіх категорій.'),
+                                'max' => __('Адреса задовга: не більше 255 символів.'),
                             ]),
                         // P-632 (the owner, 07.11): the sign this section wears beside its name in the side
                         // catalogue of the storefront. Here and not in the language tabs beside the short
@@ -131,7 +131,7 @@ class CatalogueCategoryResource extends SentenceCaseResource
                             ->options(CategoryIcons::options())
                             ->searchable()
                             ->native(false)
-                            ->placeholder('Без іконки'),
+                            ->placeholder(__('Без іконки')),
                         // P-643 (the owner, 08.11): his own drawing for this section, which the storefront
                         // shows INSTEAD of the one above. Two fields and not one: clearing this hands the
                         // section back to its glyph, with nothing else to put back. Beside the select and
@@ -143,7 +143,7 @@ class CatalogueCategoryResource extends SentenceCaseResource
                             ->disk('public')
                             ->directory('catalogue-icons')
                             ->maxSize(256)
-                            ->helperText('SVG або PNG, до 256 КБ. Якщо завантажена — показується вона, а не вибраний вище гліф. Прибрати файл — повернеться гліф.'),
+                            ->helperText(__('SVG або PNG, до 256 КБ. Якщо завантажена — показується вона, а не вибраний вище гліф. Прибрати файл — повернеться гліф.')),
                         Toggle::make('is_active')
                             ->label(fn () => __('Активна'))
                             ->default(true),
@@ -153,7 +153,7 @@ class CatalogueCategoryResource extends SentenceCaseResource
                         // cap of six are the home page's own and are not touched here.
                         Toggle::make('show_on_homepage')
                             ->label(fn () => __('Показувати на головній'))
-                            ->helperText('Категорія потрапляє в блок «Популярні категорії» на головній. Там показано перші шість у порядку каталогу.'),
+                            ->helperText(__('Категорія потрапляє в блок «Популярні категорії» на головній. Там показано перші шість у порядку каталогу.')),
                         TextInput::make('legacy_id')
                             ->label(fn () => __('ID у легасі'))
                             ->numeric()
@@ -165,7 +165,7 @@ class CatalogueCategoryResource extends SentenceCaseResource
                 // P-51: the category's one picture, edit page only (a category
                 // being created has none yet). P-57: upload, replace and remove
                 // are the buttons in the view (`ManagesCategoryImage`).
-                Section::make('Зображення')
+                Section::make(__('Зображення'))
                     ->visible(fn (?CatalogueCategory $record): bool => $record !== null)
                     ->schema([
                         View::make('filament.rental.catalogue.category-image')
@@ -238,7 +238,7 @@ class CatalogueCategoryResource extends SentenceCaseResource
                 TextColumn::make('parent.id')
                     ->label(fn () => __('Батьківська категорія'))
                     ->state(fn (CatalogueCategory $record) => $record->parent ? static::categoryLabel($record->parent) : null)
-                    ->placeholder('— корінь —')
+                    ->placeholder(__('— корінь —'))
                     ->toggleable(),
                 TextColumn::make('sort')
                     ->label(fn () => __('Сортування'))
@@ -272,10 +272,10 @@ class CatalogueCategoryResource extends SentenceCaseResource
                 EditAction::make(),
                 // P-279: the journal of this category, in a window; the words are the labels of the form.
                 Action::make('journal')->label(fn () => __('Журнал'))->icon(Heroicon::OutlinedClipboardDocumentList)->color('gray')
-                    ->modalHeading(fn (CatalogueCategory $record) => 'Журнал категорії «'.static::categoryLabel($record).'»')
+                    ->modalHeading(fn (CatalogueCategory $record) => __('Журнал категорії «:name»', ['name' => static::categoryLabel($record)]))
                     ->modalContent(fn (CatalogueCategory $record) => view('filament.rental.catalogue.journal', ['journal' => CatalogueJournal::about(CatalogueEvent::CATEGORY, $record->id)]))
                     ->modalSubmitAction(false)
-                    ->modalCancelActionLabel('Закрити'),
+                    ->modalCancelActionLabel(__('Закрити')),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
@@ -309,7 +309,7 @@ class CatalogueCategoryResource extends SentenceCaseResource
                 }
 
                 Notification::make()
-                    ->title('Видалення категорій')
+                    ->title(__('Видалення категорій'))
                     ->body($result->sentence())
                     ->send();
             })

@@ -45,6 +45,6 @@ trait RecordsLostDemand
         (new LostDemand)->record((int) $actorId, $product, $fromDate, $toDate, $quantity, $exceptOrderId);
         $this->lostDemandRecorded[] = $key;
 
-        Notification::make()->title('Записано як втрачений попит')->success()->send();
+        Notification::make()->title(__('Записано як втрачений попит'))->success()->send();
     }
 }

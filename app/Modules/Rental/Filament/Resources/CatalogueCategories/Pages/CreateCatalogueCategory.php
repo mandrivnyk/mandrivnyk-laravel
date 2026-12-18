@@ -32,7 +32,7 @@ class CreateCatalogueCategory extends CreateRecord
 
     public function getTitle(): string|Htmlable
     {
-        return 'Створити категорію';
+        return __('Створити категорію');
     }
 
     protected function mutateFormDataBeforeCreate(array $data): array

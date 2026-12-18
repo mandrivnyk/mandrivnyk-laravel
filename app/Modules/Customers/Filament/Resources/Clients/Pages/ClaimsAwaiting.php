@@ -47,7 +47,7 @@ class ClaimsAwaiting extends Page
 
     public function getBreadcrumb(): string
     {
-        return 'Заявки на історію';
+        return __('Заявки на історію');
     }
 
     /** @return list<array<string, mixed>> */
@@ -85,13 +85,13 @@ class ClaimsAwaiting extends Page
         return Action::make('openNumber')
             ->label(fn () => __('Відчинити номер'))
             ->requiresConfirmation()
-            ->modalHeading('Відчинити номер для акаунта')
-            ->modalDescription('Лічильник хибних фактів за цим номером починається знову: ще три спроби, межа та сама. Для номера понад межу номерів акаунт зможе вказати саме цей номер. Слід лишиться: хто, коли, для якого акаунта й номера.')
+            ->modalHeading(__('Відчинити номер для акаунта'))
+            ->modalDescription(__('Лічильник хибних фактів за цим номером починається знову: ще три спроби, межа та сама. Для номера понад межу номерів акаунт зможе вказати саме цей номер. Слід лишиться: хто, коли, для якого акаунта й номера.'))
             ->action(function (array $arguments): void {
                 $user = $this->manager();
                 $account = CustomerAccount::query()->findOrFail((int) ($arguments['account'] ?? 0));
                 $done = ClaimReopening::openNumber($account, (string) ($arguments['key'] ?? ''), $user);
-                Notification::make()->{$done ? 'success' : 'warning'}()->title($done ? 'Номер відчинено' : 'Номер уже не замкнений')->send();
+                Notification::make()->{$done ? 'success' : 'warning'}()->title($done ? __('Номер відчинено') : __('Номер уже не замкнений'))->send();
             });
     }
 
@@ -100,8 +100,8 @@ class ClaimsAwaiting extends Page
         return Action::make('reinstate')
             ->label(fn () => __('Повернути'))
             ->requiresConfirmation()
-            ->modalHeading('Повернути скасоване привласнення')
-            ->modalDescription('Акаунт знову побачить рівно ті рядки, які скасування зняло. Якщо їх не можна визначити напевно, нічого не повертається.')
+            ->modalHeading(__('Повернути скасоване привласнення'))
+            ->modalDescription(__('Акаунт знову побачить рівно ті рядки, які скасування зняло. Якщо їх не можна визначити напевно, нічого не повертається.'))
             ->action(function (array $arguments): void {
                 $user = $this->manager();
                 $claim = AccountClaim::query()->findOrFail((int) ($arguments['claim'] ?? 0));
@@ -112,7 +112,7 @@ class ClaimsAwaiting extends Page
 
                     return;
                 }
-                Notification::make()->{$done ? 'success' : 'warning'}()->title($done ? 'Привласнення повернуто' : 'Привласнення не було скасоване')->send();
+                Notification::make()->{$done ? 'success' : 'warning'}()->title($done ? __('Привласнення повернуто') : __('Привласнення не було скасоване'))->send();
             });
     }
 
@@ -122,11 +122,11 @@ class ClaimsAwaiting extends Page
             ->label(fn () => __('Скасувати привласнення'))
             ->color('danger')
             ->requiresConfirmation()
-            ->modalDescription('Акаунт перестане бачити замовлення, які йому віддало це привласнення. Клієнти й замовлення не змінюються. Скасування можна повернути.')
+            ->modalDescription(__('Акаунт перестане бачити замовлення, які йому віддало це привласнення. Клієнти й замовлення не змінюються. Скасування можна повернути.'))
             ->action(function (array $arguments): void {
                 $user = $this->manager();
                 $done = ClaimRevocation::revoke(AccountClaim::query()->findOrFail((int) ($arguments['claim'] ?? 0)), $user);
-                Notification::make()->{$done ? 'success' : 'warning'}()->title($done ? 'Привласнення скасовано' : 'Уже скасовано')->send();
+                Notification::make()->{$done ? 'success' : 'warning'}()->title($done ? __('Привласнення скасовано') : __('Уже скасовано'))->send();
             });
     }
 
@@ -143,8 +143,8 @@ class ClaimsAwaiting extends Page
     {
         return Action::make('hand')
             ->label(fn () => __('Віддати'))
-            ->modalHeading('Віддати рядки акаунту')
-            ->modalDescription('Віддаються ті самі привʼязки, що й автоматично; «Скасувати привласнення» на картці клієнта зніме їх разом з іншими. Рядок персоналу віддати не можна.')
+            ->modalHeading(__('Віддати рядки акаунту'))
+            ->modalDescription(__('Віддаються ті самі привʼязки, що й автоматично; «Скасувати привласнення» на картці клієнта зніме їх разом з іншими. Рядок персоналу віддати не можна.'))
             ->schema(fn (array $arguments): array => [
                 CheckboxList::make('clients')->label(fn () => __('Які рядки віддати'))->required()->options($this->freeRows($arguments)),
                 Textarea::make('reason')->label(fn () => __('Чому'))->required()->maxLength(1000),
@@ -158,7 +158,7 @@ class ClaimsAwaiting extends Page
 
                     return;
                 }
-                Notification::make()->{$done ? 'success' : 'warning'}()->title($done ? 'Віддано' : 'Заявку вже розглянуто')->send();
+                Notification::make()->{$done ? 'success' : 'warning'}()->title($done ? __('Віддано') : __('Заявку вже розглянуто'))->send();
             });
     }
 
@@ -167,8 +167,8 @@ class ClaimsAwaiting extends Page
         return Action::make('refuse')
             ->label(fn () => __('Відмовити'))
             ->color('danger')
-            ->modalHeading('Відмовити в заявці')
-            ->modalDescription('Нічого більше за цією заявкою не віддається. Акаунт побачить, що менеджер відмовив; причину бачить лише персонал.')
+            ->modalHeading(__('Відмовити в заявці'))
+            ->modalDescription(__('Нічого більше за цією заявкою не віддається. Акаунт побачить, що менеджер відмовив; причину бачить лише персонал.'))
             ->schema([Textarea::make('reason')->label(fn () => __('Чому'))->required()->maxLength(1000)])
             ->action(function (array $data, array $arguments): void {
                 $claim = $this->claim($arguments);
@@ -179,7 +179,7 @@ class ClaimsAwaiting extends Page
 
                     return;
                 }
-                Notification::make()->{$done ? 'success' : 'warning'}()->title($done ? 'Відмовлено' : 'Заявку вже розглянуто')->send();
+                Notification::make()->{$done ? 'success' : 'warning'}()->title($done ? __('Відмовлено') : __('Заявку вже розглянуто'))->send();
             });
     }
 
@@ -189,7 +189,7 @@ class ClaimsAwaiting extends Page
         $options = [];
         foreach (ClaimDecision::rows($this->claim($arguments)) as $row) {
             if ($row['state'] === ClaimDecision::FREE) {
-                $options[$row['id']] = ($row['name'] ?: 'без імені').', замовлень: '.$row['orders'].' (№ '.implode(', ', $row['numbers']).')';
+                $options[$row['id']] = ($row['name'] ?: __('без імені')).', '.__('замовлень: :n', ['n' => $row['orders']]).' (№ '.implode(', ', $row['numbers']).')';
             }
         }
 

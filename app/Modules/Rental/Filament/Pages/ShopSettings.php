@@ -112,49 +112,49 @@ class ShopSettings extends Page
         // path, so the save below does not know the tabs exist.
         return $schema->components([
             Tabs::make('settings')->tabs([
-                Tab::make('Назва й контакти')->schema([
+                Tab::make(__('Назва й контакти'))->schema([
                     // P-674: one field per language of `config('locales.content')`. Russian stays REQUIRED
                     // and the others do not: the storefront's Russian pages are the ones that exist today,
                     // and a shop with no name there would have a hole in its header. An empty language is
                     // the normal state of a language nobody has written yet (ADR 0009).
-                    Section::make('Назва')->compact()->columns(2)->schema(array_values(array_map(
+                    Section::make(__('Назва'))->compact()->columns(2)->schema(array_values(array_map(
                         fn (string $locale, string $endonym) => TextInput::make('name_'.$locale)
                             // «Назва · Українська», not «Українська»: the journal quotes this label into
                             // a line of its own (P-277), where a bare endonym would not say what changed.
-                            ->label('Назва · '.$endonym)
+                            ->label(fn () => __('Назва').' · '.$endonym)
                             ->required($locale === 'ru')
                             ->maxLength(255)
-                            ->helperText($locale === 'ru' ? null : 'Порожня, доки не введена: з іншої мови не підставляється.'),
+                            ->helperText($locale === 'ru' ? null : __('Порожня, доки не введена: з іншої мови не підставляється.')),
                         array_keys(LanguageNames::content()),
                         array_values(LanguageNames::content()),
                     ))),
                     // P-549: two of the three lines of the storefront header (the third, where to pick up, is the location's address: Локації), one field per language; an empty one leaves no place in the header and is never filled from the other language.
-                    Section::make('Умови в шапці вітрини')->compact()->columns(2)->schema([
+                    Section::make(__('Умови в шапці вітрини'))->compact()->columns(2)->schema([
                         // P-674: delivery and payment, one field per language, grouped by TERM and not by
                         // language - the way they are read, one line of the header under the other.
-                        ...self::termFields('terms_delivery', 'Доставка'),
-                        ...self::termFields('terms_payment', 'Оплата', 'Стоять у шапці кожної сторінки вітрини під рядком про самовивіз, який береться з адреси локації «shop» (екран «Локації»). Порожній рядок у шапці не показується; з іншої мови він не підставляється.'),
+                        ...self::termFields('terms_delivery', __('Доставка')),
+                        ...self::termFields('terms_payment', __('Оплата'), __('Стоять у шапці кожної сторінки вітрини під рядком про самовивіз, який береться з адреси локації «shop» (екран «Локації»). Порожній рядок у шапці не показується; з іншої мови він не підставляється.')),
                     ]),
-                    Section::make('Контакти')->compact()->columns(2)->schema([
+                    Section::make(__('Контакти'))->compact()->columns(2)->schema([
                         TextInput::make('phone')->label(fn () => __('Телефон'))->required()->maxLength(64)
-                            ->helperText('Показується на вітрині і в тексті листів так, як записано.'),
+                            ->helperText(__('Показується на вітрині і в тексті листів так, як записано.')),
                         TextInput::make('sender_email')->label(fn () => __('Пошта відправника'))->email()->required()->maxLength(255)
-                            ->helperText('Лише налаштування: самі по собі листи від цього не розсилаються.'),
+                            ->helperText(__('Лише налаштування: самі по собі листи від цього не розсилаються.')),
                     ]),
-                    Section::make('Знак')->compact()->schema([
+                    Section::make(__('Знак'))->compact()->schema([
                         FileUpload::make('brand_mark')->label(fn () => __('Знак у шапці вітрини'))
                             ->disk('public')->directory('shop')->visibility('public')
                             ->image()->acceptedFileTypes(['image/png', 'image/jpeg', 'image/webp', 'image/gif'])
                             ->maxSize(2048)
-                            ->helperText(fn (): string => ($this->markIsShipped ? 'Зараз стоїть знак із чинного сайту; поле порожнє, поки ви не поставите свій файл. ' : 'Порожньо: стоїть наш векторний знак. ').'Знак із чинного сайту — 150×137, на вітрині він стоїть шириною 150 px; свій файл роблять такої ж ширини, а для чіткості на екранах із подвійною щільністю — удвічі більшим.'),
+                            ->helperText(fn (): string => ($this->markIsShipped ? __('Зараз стоїть знак із чинного сайту; поле порожнє, поки ви не поставите свій файл.').' ' : __('Порожньо: стоїть наш векторний знак.').' ').__('Знак із чинного сайту — 150×137, на вітрині він стоїть шириною 150 px; свій файл роблять такої ж ширини, а для чіткості на екранах із подвійною щільністю — удвічі більшим.')),
                     ]),
                 ]),
-                Tab::make('Години роботи')->schema([
+                Tab::make(__('Години роботи'))->schema([
                     Radio::make('hours_mode')
                         ->label(fn () => __('Години роботи'))
                         ->options([
-                            RentalShopSetting::HOURS_ALWAYS => 'Цілодобово',
-                            RentalShopSetting::HOURS_DAYS => 'За днями',
+                            RentalShopSetting::HOURS_ALWAYS => __('Цілодобово'),
+                            RentalShopSetting::HOURS_DAYS => __('За днями'),
                         ])
                         ->required()
                         ->live(),
@@ -167,113 +167,113 @@ class ShopSettings extends Page
                     Grid::make(2)->extraAttributes(['class' => 'adm-set-pair'])
                         ->visible(fn (Get $get): bool => $get('hours_mode') === RentalShopSetting::HOURS_DAYS)
                         ->schema([
-                            $time('hours_from', 'З')
+                            $time('hours_from', __('З'))
                                 ->visible(fn (Get $get): bool => $get('hours_mode') === RentalShopSetting::HOURS_DAYS),
-                            $time('hours_to', 'До')
+                            $time('hours_to', __('До'))
                                 ->visible(fn (Get $get): bool => $get('hours_mode') === RentalShopSetting::HOURS_DAYS)
                                 ->rule(fn (Get $get): \Closure => function (string $attribute, mixed $value, \Closure $fail) use ($get): void {
                                     if (is_string($value) && is_string($get('hours_from')) && $value <= $get('hours_from')) {
-                                        $fail('Кінець має бути пізніше за початок.');
+                                        $fail(__('Кінець має бути пізніше за початок.'));
                                     }
                                 }),
                         ]),
                 ]),
-                Tab::make('Замовлення')->schema([
+                Tab::make(__('Замовлення'))->schema([
                     TextInput::make('order_number_format')
                         ->label(fn () => __('Формат номера замовлення'))
                         ->required()
                         ->maxLength(64)
                         ->rule(fn (): \Closure => function (string $attribute, mixed $value, \Closure $fail): void {
                             if (! is_string($value) || substr_count($value, RentalShopSetting::ORDER_ID_PLACEHOLDER) !== 1) {
-                                $fail('Формат має містити '.RentalShopSetting::ORDER_ID_PLACEHOLDER.' рівно один раз.');
+                                $fail(__('Формат має містити :placeholder рівно один раз.', ['placeholder' => RentalShopSetting::ORDER_ID_PLACEHOLDER]));
                             }
                         })
-                        ->helperText('Лише показ: у базі номер лишається числом. Пошук знаходить і число, і номер із префіксом.'),
+                        ->helperText(__('Лише показ: у базі номер лишається числом. Пошук знаходить і число, і номер із префіксом.')),
                 ]),
-                Tab::make('Застава')->schema([
+                Tab::make(__('Застава'))->schema([
                     // P-149: the deposit rule. New orders copy it; orders already made keep what they copied.
                     TextInput::make('deposit_document_percent')
                         ->label(fn () => __('Застава: частка грішми, коли залишено документ, %'))
                         ->extraFieldWrapperAttributes(['class' => 'adm-set-narrow'])
                         ->numeric()->integer()->minValue(0)->maxValue(100)
                         ->required()
-                        ->helperText('50 — половина (чинне правило). Зміна діє на нові замовлення; створені лишаються, як були.'),
+                        ->helperText(__('50 — половина (чинне правило). Зміна діє на нові замовлення; створені лишаються, як були.')),
                     TagsInput::make('deposit_documents')
                         ->label(fn () => __('Застава: прийнятні документи'))
                         ->required()
-                        ->helperText('Кожен документ — окремий запис (Enter).'),
+                        ->helperText(__('Кожен документ — окремий запис (Enter).')),
                     TagsInput::make('deposit_forms')
                         ->label(fn () => __('Застава: форми внеску'))
                         ->required()
-                        ->helperText('Готівка, переказ на рахунок тощо. Документ — не форма внеску, а те, що зменшує суму.'),
+                        ->helperText(__('Готівка, переказ на рахунок тощо. Документ — не форма внеску, а те, що зменшує суму.')),
                 ]),
-                Tab::make('Вигляд строку')->schema([
+                Tab::make(__('Вигляд строку'))->schema([
                     // P-285: a closed list, each with its live example (the same code that writes the screens writes the example).
                     Radio::make('term_format')
                         ->label(fn () => __('Як писати строк'))
                         ->options(self::termFormatLabels())
                         ->descriptions(self::termFormatExamples())
-                        ->helperText('Один день — одна дата; різні роки — обидві дати повні; різні місяці згортають лише рік. Журнали подій пишуться по-старому в будь-якому разі. Рік у заголовку працює, коли всі строки таблиці одного року; інакше рік пишуть самі клітинки.'),
+                        ->helperText(__('Один день — одна дата; різні роки — обидві дати повні; різні місяці згортають лише рік. Журнали подій пишуться по-старому в будь-якому разі. Рік у заголовку працює, коли всі строки таблиці одного року; інакше рік пишуть самі клітинки.')),
                     Radio::make('term_days_place')
                         ->label(fn () => __('Де писати довжину строку'))
                         ->options([
-                            RentalShopSetting::DAYS_UNDER => 'Другим рядком',
-                            RentalShopSetting::DAYS_INLINE => 'У тому самому рядку',
+                            RentalShopSetting::DAYS_UNDER => __('Другим рядком'),
+                            RentalShopSetting::DAYS_INLINE => __('У тому самому рядку'),
                         ])
                         ->descriptions([
-                            RentalShopSetting::DAYS_UNDER => '20.08 — 29.08.2026, нижче (9 днів)',
-                            RentalShopSetting::DAYS_INLINE => '20.08 — 29.08.2026 (9 днів)',
+                            RentalShopSetting::DAYS_UNDER => __('20.08 — 29.08.2026, нижче (9 днів)'),
+                            RentalShopSetting::DAYS_INLINE => __('20.08 — 29.08.2026 (9 днів)'),
                         ]),
                     // P-287: a plain tick; off means no colour at all, on means P-267 as it was.
                     Checkbox::make('term_tones')
                         ->label(fn () => __('Підсвічувати строки'))
-                        ->helperText('Увімкнено: різні строки в одному замовленні — різними кольорами, однакові — одним. Вимкнено: жодного кольору. Замовлення, де всі строки однакові, не фарбується в жодному стані.'),
+                        ->helperText(__('Увімкнено: різні строки в одному замовленні — різними кольорами, однакові — одним. Вимкнено: жодного кольору. Замовлення, де всі строки однакові, не фарбується в жодному стані.')),
                     Radio::make('term_repeat')
                         ->label(fn () => __('Однаковий строк'))
                         ->options([
-                            RentalShopSetting::REPEAT_EACH => 'У кожному рядку',
-                            RentalShopSetting::REPEAT_ONCE => 'Один раз на групу',
+                            RentalShopSetting::REPEAT_EACH => __('У кожному рядку'),
+                            RentalShopSetting::REPEAT_ONCE => __('Один раз на групу'),
                         ])
                         ->descriptions([
-                            RentalShopSetting::REPEAT_EACH => 'Як було досі: строк стоїть у кожній позиції.',
-                            RentalShopSetting::REPEAT_ONCE => 'Оренда (5) · 20.08 — 29.08.2026: строк у рядку групи, стовпця «Строк» у таблиці немає. Діє, лише коли строк справді один для всіх; щойно строки різні, стовпець повертається.',
+                            RentalShopSetting::REPEAT_EACH => __('Як було досі: строк стоїть у кожній позиції.'),
+                            RentalShopSetting::REPEAT_ONCE => __('Оренда (5) · 20.08 — 29.08.2026: строк у рядку групи, стовпця «Строк» у таблиці немає. Діє, лише коли строк справді один для всіх; щойно строки різні, стовпець повертається.'),
                         ]),
                 ]),
-                Tab::make('Вигляд списків')->schema([
+                Tab::make(__('Вигляд списків'))->schema([
                     // P-286: one choice for every list of the admin (the lines are drawn by `.adm-grid`, see admin-base.css).
                     Radio::make('list_grid')
                         ->label(fn () => __('Лінії в списках'))
                         ->options([
-                            RentalShopSetting::GRID_ROWS => 'Між рядками',
-                            RentalShopSetting::GRID_BOTH => 'Між рядками й стовпцями',
-                            RentalShopSetting::GRID_COLS => 'Лише між стовпцями',
-                            RentalShopSetting::GRID_NONE => 'Без ліній',
+                            RentalShopSetting::GRID_ROWS => __('Між рядками'),
+                            RentalShopSetting::GRID_BOTH => __('Між рядками й стовпцями'),
+                            RentalShopSetting::GRID_COLS => __('Лише між стовпцями'),
+                            RentalShopSetting::GRID_NONE => __('Без ліній'),
                         ])
                         ->descriptions([
-                            RentalShopSetting::GRID_ROWS => 'Як було досі: лише горизонтальні лінії.',
-                            RentalShopSetting::GRID_BOTH => 'Горизонтальні й вертикальні.',
-                            RentalShopSetting::GRID_COLS => 'Лише вертикальні.',
-                            RentalShopSetting::GRID_NONE => 'Жодної лінії; рядок через рядок лишається тлом.',
+                            RentalShopSetting::GRID_ROWS => __('Як було досі: лише горизонтальні лінії.'),
+                            RentalShopSetting::GRID_BOTH => __('Горизонтальні й вертикальні.'),
+                            RentalShopSetting::GRID_COLS => __('Лише вертикальні.'),
+                            RentalShopSetting::GRID_NONE => __('Жодної лінії; рядок через рядок лишається тлом.'),
                         ])
-                        ->helperText('Діє на всі списки адмінки одразу: журнали, події, застава, позиції замовлення, парк, розробка. Лінія тієї самої ледь помітної барви, що й досі, товщиною 1 піксель. Після збереження сторінка перечитується.'),
+                        ->helperText(__('Діє на всі списки адмінки одразу: журнали, події, застава, позиції замовлення, парк, розробка. Лінія тієї самої ледь помітної барви, що й досі, товщиною 1 піксель. Після збереження сторінка перечитується.')),
                 ]),
-                Tab::make('Акція')->schema([
+                Tab::make(__('Акція'))->schema([
                     // P-393: the one switch of the promo; the days and the billed days are not a setting.
                     Checkbox::make('weekend_enabled')
                         ->label(fn () => __('Акція «Вікенд»'))
-                        ->helperText('Увімкнено: оренда з пʼятниці до понеділка рахується як дві доби. Вимкнено: як звичайна оренда, три доби, і на вітрині акції в розрахунку немає. Товар із власним налаштуванням акції (увімкнено чи вимкнено) йде за ним, а не за цим полем.'),
+                        ->helperText(__('Увімкнено: оренда з пʼятниці до понеділка рахується як дві доби. Вимкнено: як звичайна оренда, три доби, і на вітрині акції в розрахунку немає. Товар із власним налаштуванням акції (увімкнено чи вимкнено) йде за ним, а не за цим полем.')),
                 ]),
-                Tab::make('Закриті дні')->schema([
+                Tab::make(__('Закриті дні'))->schema([
                     // P-404: the days the shop gives nothing out, the same for every product; the storefront calendar reads them.
                     TagsInput::make('blocked_dates')
                         ->label(fn () => __('Закриті дні'))
                         ->placeholder('25.12.2026')
                         ->nestedRecursiveRules([fn (): \Closure => function (string $attribute, mixed $value, \Closure $fail): void {
                             if (! is_string($value) || ClosedDatesEditor::parse($value) === null) {
-                                $fail('«'.(is_string($value) ? $value : '').'» — не дата. Пишіть так: 25.12.2026.');
+                                $fail(__('«:value» — не дата. Пишіть так: 25.12.2026.', ['value' => is_string($value) ? $value : '']));
                             }
                         }])
-                        ->helperText('Порожньо — закритих днів немає. Кожен день — окремий запис (Enter), у вигляді 25.12.2026. Дні однакові для всіх товарів; на вітрині покупець бачить їх у календарі. Минулі дні лишаються в переліку, доки їх не прибрати самому.'),
+                        ->helperText(__('Порожньо — закритих днів немає. Кожен день — окремий запис (Enter), у вигляді 25.12.2026. Дні однакові для всіх товарів; на вітрині покупець бачить їх у календарі. Минулі дні лишаються в переліку, доки їх не прибрати самому.')),
                 ]),
             ]),
         ]);
@@ -283,12 +283,12 @@ class ShopSettings extends Page
     private static function termFormatLabels(): array
     {
         return [
-            RentalShopSetting::TERM_FULL => 'Повний',
-            RentalShopSetting::TERM_YEAR_ONCE => 'Рік один раз',
-            RentalShopSetting::TERM_YEAR_ONCE_DASH => 'Рік один раз, короткий дефіс',
-            RentalShopSetting::TERM_MONTH_ONCE => 'Місяць один раз',
-            RentalShopSetting::TERM_MONTH_WORD => 'Місяць словом',
-            RentalShopSetting::TERM_MONTH_WORD_HEAD => 'Місяць словом, рік у заголовку',
+            RentalShopSetting::TERM_FULL => __('Повний'),
+            RentalShopSetting::TERM_YEAR_ONCE => __('Рік один раз'),
+            RentalShopSetting::TERM_YEAR_ONCE_DASH => __('Рік один раз, короткий дефіс'),
+            RentalShopSetting::TERM_MONTH_ONCE => __('Місяць один раз'),
+            RentalShopSetting::TERM_MONTH_WORD => __('Місяць словом'),
+            RentalShopSetting::TERM_MONTH_WORD_HEAD => __('Місяць словом, рік у заголовку'),
         ];
     }
 
@@ -399,10 +399,10 @@ class ShopSettings extends Page
     {
         return [
             Action::make('journal')->label(fn () => __('Журнал'))->icon(Heroicon::OutlinedClipboardDocumentList)->color('gray')
-                ->modalHeading('Журнал налаштувань прокату')
+                ->modalHeading(__('Журнал налаштувань прокату'))
                 ->modalContent(fn () => view('filament.rental.shop-settings-journal', ['journal' => ShopSettingsJournal::recent()]))
                 ->modalSubmitAction(false)
-                ->modalCancelActionLabel('Закрити'),
+                ->modalCancelActionLabel(__('Закрити')),
         ];
     }
 
@@ -472,7 +472,7 @@ class ShopSettings extends Page
 
         $this->markIsShipped = str_starts_with((string) RentalShopSetting::fetch()->brand_mark, '/');
 
-        Notification::make()->success()->title('Збережено')->send();
+        Notification::make()->success()->title(__('Збережено'))->send();
 
         // P-286: the lines are chosen by a marker the layout writes into every page, so the page that was open
         // wears the old ones until it is read again; the notification above is flashed and survives the redirect.

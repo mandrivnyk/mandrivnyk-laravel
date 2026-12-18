@@ -227,8 +227,8 @@ class RentalCatalogue extends Page implements HasTable
     private function rejectReorder(): void
     {
         Notification::make()
-            ->title('Порядок не змінено')
-            ->body('Категорію можна переставляти лише серед сестер одного батька, або список за цей час змінився. Щоб перенести категорію до іншого батька, змініть поле «Батьківська категорія» у її формі.')
+            ->title(__('Порядок не змінено'))
+            ->body(__('Категорію можна переставляти лише серед сестер одного батька, або список за цей час змінився. Щоб перенести категорію до іншого батька, змініть поле «Батьківська категорія» у її формі.'))
             ->warning()
             ->send();
     }
@@ -263,10 +263,10 @@ class RentalCatalogue extends Page implements HasTable
         }
 
         if ($this->categoryId === null || $this->selectedNode() === null) {
-            return 'спершу виберіть одну категорію в дереві ліворуч';
+            return __('спершу виберіть одну категорію в дереві ліворуч');
         }
 
-        return 'вимкніть перемикач «включно з підкатегоріями» — інакше в списку товари з різних категорій, і спільного порядку немає';
+        return __('вимкніть перемикач «включно з підкатегоріями» — інакше в списку товари з різних категорій, і спільного порядку немає');
     }
 
     /**
@@ -416,8 +416,8 @@ class RentalCatalogue extends Page implements HasTable
                 $result = CategoryMembership::add($category, $records->pluck('id'));
 
                 Notification::make()
-                    ->title('Додано в категорію')
-                    ->body("Додано: {$result->added}. Уже було в категорії: {$result->alreadyPresent}.")
+                    ->title(__('Додано в категорію'))
+                    ->body(__('Додано: :added. Уже було в категорії: :present.', ['added' => $result->added, 'present' => $result->alreadyPresent]))
                     ->success()
                     ->send();
             })
@@ -456,7 +456,7 @@ class RentalCatalogue extends Page implements HasTable
             ->color('danger')
             ->visible(fn (): bool => $this->selectedNode() !== null)
             ->tooltip(fn (): ?string => $this->includeDescendants
-                ? 'Прибирає лише з вибраної категорії, не з підкатегорій. Товари, що лежать глибше, будуть пропущені — скільки саме, скаже повідомлення.'
+                ? __('Прибирає лише з вибраної категорії, не з підкатегорій. Товари, що лежать глибше, будуть пропущені — скільки саме, скаже повідомлення.')
                 : null)
             ->requiresConfirmation()
             ->action(function (EloquentCollection $records): void {
@@ -471,19 +471,19 @@ class RentalCatalogue extends Page implements HasTable
 
                 $result = CategoryMembership::remove($category, $records);
 
-                $message = "Прибрано: {$result->removed}. Пропущено (канонічна категорія товару): {$result->skippedCount()}."
-                    ." Не належать цій категорії: {$result->notBelongingCount()}.";
+                $message = __('Прибрано: :removed. Пропущено (канонічна категорія товару): :skipped.', ['removed' => $result->removed, 'skipped' => $result->skippedCount()])
+                    .' '.__('Не належать цій категорії: :count.', ['count' => $result->notBelongingCount()]);
 
                 if ($result->skipped !== []) {
                     $names = collect($result->skipped)
                         ->map(fn (CatalogueProduct $product) => $this->productDisplayName($product))
                         ->implode(', ');
 
-                    $message .= " Пропущені товари: {$names}. Змінити канонічну категорію можна у формі товару.";
+                    $message .= ' '.__('Пропущені товари: :names. Змінити канонічну категорію можна у формі товару.', ['names' => $names]);
                 }
 
                 Notification::make()
-                    ->title('Прибрано з категорії')
+                    ->title(__('Прибрано з категорії'))
                     ->body($message)
                     ->send();
             })

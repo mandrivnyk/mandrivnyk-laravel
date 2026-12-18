@@ -46,6 +46,16 @@ class TermFormatTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // P-680: a Livewire test builds the panel WITHOUT its middleware, so nothing pins the
+        // language and `app.locale` - `en` - answers `__()`. Over HTTP `SetAdminLocale` pins it
+        // from the user, defaulting to `locales.default` (P-671/P-672); this is that same pin.
+        app()->setLocale((string) config('locales.default'));
+    }
+
     private const ONE_DAY = ['2026-09-02', '2026-09-02'];
 
     private const ONE_MONTH = ['2026-08-20', '2026-08-29'];

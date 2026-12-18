@@ -73,7 +73,7 @@ class EditStockSyncSupplier extends EditRecord
     /** The legacy's own sentence after "Зберегти профіль". */
     protected function getSavedNotificationTitle(): ?string
     {
-        return 'Профіль збережено.';
+        return __('Профіль збережено.');
     }
 
     protected function getFormActions(): array
@@ -85,16 +85,16 @@ class EditStockSyncSupplier extends EditRecord
             Action::make('deleteProfile')->label(fn () => __('Видалити'))->color('danger')
                 ->visible(fn (): bool => StockSyncSupplierResource::canDelete($this->getRecord()))
                 ->requiresConfirmation()
-                ->modalHeading(fn (): string => 'Видалити профіль «'.$this->getRecord()->name.'»?')
+                ->modalHeading(fn (): string => __('Видалити профіль «:name»?', ['name' => $this->getRecord()->name]))
                 // P-535: the runs go, the line about the credentials stays; the old "with its journal" promised both gone.
-                ->modalDescription('Разом із профілем зникнуть журнал його прогонів синхронізації та збережений файл прайсу. Запис у журналі доступів лишиться: у ньому буде код профілю, хто й коли його видалив.')
+                ->modalDescription(__('Разом із профілем зникнуть журнал його прогонів синхронізації та збережений файл прайсу. Запис у журналі доступів лишиться: у ньому буде код профілю, хто й коли його видалив.'))
                 ->action(function (): void {
                     $profile = $this->getRecord();
                     StockSyncSupplierJournal::deleted(auth()->user(), $profile->code, StockSyncSupplierJournal::held($profile));
                     // The runs and their rows go with it (foreign keys cascade); the kept price file is a file, so by hand.
                     SavedPriceFile::forget($profile);
                     $profile->delete();
-                    Notification::make()->title('Профіль видалено.')->success()->send();
+                    Notification::make()->title(__('Профіль видалено.'))->success()->send();
                     $this->redirect(StockSyncSupplierResource::getUrl('index'));
                 }),
         ];
@@ -107,7 +107,7 @@ class EditStockSyncSupplier extends EditRecord
                 ->label(fn () => __('Стерти пароль'))
                 ->color('danger')
                 ->requiresConfirmation()
-                ->modalDescription('Збережений пароль буде видалено. Логін і адреса лишаться. Порожнє поле пароля у формі цього не робить: стирання тільки тут.')
+                ->modalDescription(__('Збережений пароль буде видалено. Логін і адреса лишаться. Порожнє поле пароля у формі цього не робить: стирання тільки тут.'))
                 ->action(function (): void {
                     $record = $this->getRecord();
                     $had = $record->auth_password !== null;
@@ -116,7 +116,7 @@ class EditStockSyncSupplier extends EditRecord
                         StockSyncSupplierJournal::erased(auth()->user(), $record->code);
                     }
                     $this->refreshFormData(['new_password']);
-                    Notification::make()->title('Пароль стерто')->success()->send();
+                    Notification::make()->title(__('Пароль стерто'))->success()->send();
                 }),
         ];
     }

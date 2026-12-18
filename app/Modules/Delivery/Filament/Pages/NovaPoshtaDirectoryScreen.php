@@ -56,12 +56,12 @@ class NovaPoshtaDirectoryScreen extends Page
     public static function reasonLabel(string $code): string
     {
         return match (true) {
-            $code === 'timeout' => 'не відповіла вчасно (таймаут)',
-            $code === 'connection' => 'зʼєднання не відкрилось',
-            $code === 'http_429' => 'служба обмежила частоту запитів (код 429)',
-            $code === 'refused' => 'служба відповіла відмовою',
-            $code === 'not_a_list' => 'відповідь без списку відділень',
-            str_starts_with($code, 'http_') => 'код відповіді '.substr($code, 5),
+            $code === 'timeout' => __('не відповіла вчасно (таймаут)'),
+            $code === 'connection' => __('зʼєднання не відкрилось'),
+            $code === 'http_429' => __('служба обмежила частоту запитів (код 429)'),
+            $code === 'refused' => __('служба відповіла відмовою'),
+            $code === 'not_a_list' => __('відповідь без списку відділень'),
+            str_starts_with($code, 'http_') => __('код відповіді').' '.substr($code, 5),
             default => $code,
         };
     }

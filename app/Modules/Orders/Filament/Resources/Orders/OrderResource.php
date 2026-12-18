@@ -100,10 +100,10 @@ class OrderResource extends SentenceCaseResource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([OrderFormWidth::group([
-            Section::make('Клієнт')->columnSpanFull()->extraAttributes(['class' => 'adm-ord-block'])->schema([
+            Section::make(__('Клієнт'))->columnSpanFull()->extraAttributes(['class' => 'adm-ord-block'])->schema([
                 Radio::make('client_mode')
                     ->label(fn () => __('Клієнт'))
-                    ->options(['existing' => 'Наявний', 'new' => 'Новий'])
+                    ->options(['existing' => __('Наявний'), 'new' => __('Новий')])
                     ->default('existing')
                     ->inline()
                     ->live()
@@ -124,16 +124,16 @@ class OrderResource extends SentenceCaseResource
                     ->label(fn () => __('Телефон'))
                     ->maxLength(255)
                     ->live(onBlur: true)
-                    ->helperText(fn (Get $get): ?string => OrderFormPresenter::twinNote($get('new_client_phone')) ?? PhoneShape::HINT)
+                    ->helperText(fn (Get $get): ?string => OrderFormPresenter::twinNote($get('new_client_phone')) ?? PhoneShape::hint())
                     ->visible(fn (Get $get): bool => $get('client_mode') === 'new')
                     ->required(fn (Get $get): bool => $get('client_mode') === 'new'),
             ]),
-            Section::make('Позиції')->columnSpanFull()->extraAttributes(['class' => 'adm-ord-lines'])->schema([
+            Section::make(__('Позиції'))->columnSpanFull()->extraAttributes(['class' => 'adm-ord-lines'])->schema([
                 Grid::make(['default' => 1, 'sm' => 2])->schema(OrderFormDates::sharedFields(todayByDefault: true)),
                 Repeater::make('items')
                     ->columns(['default' => 1, 'sm' => 4])
                     ->label(fn () => __('Позиції прокату'))
-                    ->addActionLabel('Додати позицію')
+                    ->addActionLabel(__('Додати позицію'))
                     ->minItems(1)
                     ->defaultItems(1)
                     ->required()
@@ -152,8 +152,8 @@ class OrderResource extends SentenceCaseResource
                             'recorded' => $livewire->lostDemandRecorded ?? [],
                             'line' => OrderFormDates::previewOf($get),
                             'first' => OrderFormDates::isFirstLine($get, $component),
-                            'notPriced' => OrderFormPresenter::NOT_PRICED,
-                            'hint' => OrderFormPresenter::CONFLICT_HINT,
+                            'notPriced' => __('Для цього строку тариф не налаштований: замовлення з цією позицією не збережеться.'),
+                            'hint' => __('Збереження це не забороняє: рішення за вами.'),
                         ]),
                     ]),
                 View::make('filament.orders.create-total')->viewData(fn (Get $get): array => [
@@ -161,16 +161,16 @@ class OrderResource extends SentenceCaseResource
                 ]),
             ]),
             OrderFormDeposit::section(edit: false),
-            Section::make('Звідки замовлення')->columnSpanFull()->extraAttributes(['class' => 'adm-ord-block'])->schema([
+            Section::make(__('Звідки замовлення'))->columnSpanFull()->extraAttributes(['class' => 'adm-ord-block'])->schema([
                 // P-221: a fact somebody names. The default is the commonest one at the rental
                 // point (the client comes in); choosing "Не вказано" stores nothing, not a guess.
                 Select::make('channel')
                     ->label(fn () => __('Канал'))
                     ->options(fn (): array => OrderCardPresenter::channelOptions())
                     ->default(OrderChannel::WalkIn->value)
-                    ->placeholder('Не вказано'),
+                    ->placeholder(__('Не вказано')),
             ]),
-            Section::make('Статус')->columnSpanFull()->extraAttributes(['class' => 'adm-ord-block'])->schema([
+            Section::make(__('Статус'))->columnSpanFull()->extraAttributes(['class' => 'adm-ord-block'])->schema([
                 // P-174: buttons, not a list. Every part comes from the statuses' settings
                 // (P-91): the words, the order (`sort_order`), the colour and the icon. A
                 // status with no colour is drawn gray, Filament's neutral, never an invented one.
@@ -227,7 +227,7 @@ class OrderResource extends SentenceCaseResource
                 View::make('filament.orders.order')->viewData(fn (?Order $record): array => ['order' => $record]),
             ]),
             OrderCardBlock::Client->value => fn (): Section => Section::make(fn (?Order $record) => OrderCardPresenter::clientHeading($record))->key('order-card-client')->schema([]),
-            OrderCardBlock::Items->value => fn (): Section => Section::make('Позиції')->schema([
+            OrderCardBlock::Items->value => fn (): Section => Section::make(__('Позиції'))->schema([
                 View::make('filament.orders.items')->viewData(fn (?Order $record): array => [
                     'groups' => $record ? OrderCardPresenter::itemGroups($record) : null,
                     'orderId' => $record?->getKey(),
@@ -240,10 +240,10 @@ class OrderResource extends SentenceCaseResource
                     'deposit' => $record ? OrderDepositPresenter::card($record) : null,
                 ]),
             ]),
-            OrderCardBlock::Delivery->value => fn (): Section => Section::make('Доставка')->schema([
+            OrderCardBlock::Delivery->value => fn (): Section => Section::make(__('Доставка'))->schema([
                 View::make('filament.orders.delivery')->viewData(fn (?Order $record): array => ['order' => $record]),
             ]),
-            OrderCardBlock::Events->value => fn (): Section => Section::make('Події')->schema([
+            OrderCardBlock::Events->value => fn (): Section => Section::make(__('Події'))->schema([
                 View::make('filament.orders.events')->viewData(fn (?Order $record): array => ['order' => $record]),
             ]),
         ];
@@ -296,7 +296,7 @@ class OrderResource extends SentenceCaseResource
                 ? 'fi-orders-row-selected'
                 : null)
             ->defaultSort(fn (Builder $query) => $query->orderByDesc('created_at')->orderByDesc('id'))
-            ->searchPlaceholder('Телефон, імʼя')
+            ->searchPlaceholder(__('Телефон, імʼя'))
             // P-66: a phone-like query goes whole to the client's phone_key, a
             // name is searched word by word, in any order.
             ->searchable()
@@ -378,7 +378,7 @@ class OrderResource extends SentenceCaseResource
                     ->label(fn () => __('Відкрити'))
                     ->iconButton()
                     ->icon(Heroicon::OutlinedEye)
-                    ->tooltip('Відкрити')
+                    ->tooltip(__('Відкрити'))
                     ->action(fn (Order $record, $livewire) => $livewire->selectOrder($record->id)),
             ]);
     }

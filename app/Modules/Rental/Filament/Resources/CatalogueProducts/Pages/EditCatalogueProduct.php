@@ -68,7 +68,7 @@ class EditCatalogueProduct extends EditRecord
 
                     Notification::make()
                         ->danger()
-                        ->title('Неможливо видалити товар')
+                        ->title(__('Неможливо видалити товар'))
                         ->body($check->blockersSentence())
                         ->send();
 

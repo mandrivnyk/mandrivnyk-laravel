@@ -71,7 +71,7 @@ class EditOrder extends EditRecord
         Gate::authorize('update', $order);
 
         if ($order->legacy_id !== null) {
-            Notification::make()->title('Перенесене замовлення не редагується')
+            Notification::make()->title(__('Перенесене замовлення не редагується'))
                 ->body(ImportedOrderIsReadOnly::forEdit()->getMessage())->danger()->persistent()->send();
 
             throw new HttpResponseException(redirect()->to(OrderResource::getUrl('view', ['record' => $order])));
@@ -82,13 +82,13 @@ class EditOrder extends EditRecord
 
     public function getTitle(): string
     {
-        return 'Редагування замовлення';
+        return __('Редагування замовлення');
     }
 
     public function form(Schema $schema): Schema
     {
         return $schema->components([OrderFormWidth::group([
-            Section::make('Клієнт')->columnSpanFull()->extraAttributes(['class' => 'adm-ord-block'])->schema([
+            Section::make(__('Клієнт'))->columnSpanFull()->extraAttributes(['class' => 'adm-ord-block'])->schema([
                 Radio::make('client_mode')
                     ->label(fn () => __('Клієнт'))
                     ->options(fn (?Order $record): array => self::clientModes($record))
@@ -99,12 +99,12 @@ class EditOrder extends EditRecord
                 TextInput::make('client_name')
                     ->label(fn () => __('Імʼя'))
                     ->maxLength(255)
-                    ->helperText(self::CORRECTION_REACH)
+                    ->helperText(fn () => __(self::CORRECTION_REACH))
                     ->visible(fn (Get $get): bool => $get('client_mode') === 'correct')
                     ->required(fn (Get $get): bool => $get('client_mode') === 'correct'),
                 PhoneShape::field(TextInput::make('client_phone'), fn (): ?string => $this->getRecord()->customer?->phone)
                     ->label(fn () => __('Телефон'))
-                    ->helperText(PhoneShape::HINT)
+                    ->helperText(PhoneShape::hint())
                     ->maxLength(255)
                     ->visible(fn (Get $get): bool => $get('client_mode') === 'correct')
                     ->required(fn (Get $get): bool => $get('client_mode') === 'correct'),
@@ -116,12 +116,12 @@ class EditOrder extends EditRecord
                     ->visible(fn (Get $get): bool => $get('client_mode') === 'replace')
                     ->required(fn (Get $get): bool => $get('client_mode') === 'replace'),
             ]),
-            Section::make('Позиції')->columnSpanFull()->extraAttributes(['class' => 'adm-ord-lines'])->schema([
+            Section::make(__('Позиції'))->columnSpanFull()->extraAttributes(['class' => 'adm-ord-lines'])->schema([
                 Grid::make(['default' => 1, 'sm' => 2])->schema(OrderFormDates::sharedFields(todayByDefault: false)),
                 Repeater::make('items')
                     ->columns(['default' => 1, 'sm' => 4])
                     ->label(fn () => __('Позиції прокату'))
-                    ->addActionLabel('Додати позицію')
+                    ->addActionLabel(__('Додати позицію'))
                     ->minItems(1)
                     ->deletable(fn (Get $get): bool => count($get('items') ?? []) > 1)
                     ->required()
@@ -142,8 +142,8 @@ class EditOrder extends EditRecord
                             'line' => OrderFormDates::previewOf($get, $record?->id),
                             'fleetWarning' => OrderFormPresenter::fleetWarning($record?->id, $get('item_id')),
                             'first' => OrderFormDates::isFirstLine($get, $component),
-                            'notPriced' => OrderFormPresenter::NOT_PRICED,
-                            'hint' => OrderFormPresenter::CONFLICT_HINT,
+                            'notPriced' => __('Для цього строку тариф не налаштований: замовлення з цією позицією не збережеться.'),
+                            'hint' => __('Збереження це не забороняє: рішення за вами.'),
                         ]),
                     ]),
                 View::make('filament.orders.create-total')->viewData(fn (Get $get, ?Order $record): array => [
@@ -151,7 +151,7 @@ class EditOrder extends EditRecord
                 ]),
             ]),
             OrderFormDeposit::section(edit: true, exceptOrderId: fn (): ?int => $this->getRecord()?->getKey()),
-            Section::make('Знижка')->columnSpanFull()->extraAttributes(['class' => 'adm-ord-block'])->schema([
+            Section::make(__('Знижка'))->columnSpanFull()->extraAttributes(['class' => 'adm-ord-block'])->schema([
                 TextInput::make('discount_amount')
                     ->label(fn () => __('Сума знижки, грн'))
                     ->numeric()
@@ -161,19 +161,19 @@ class EditOrder extends EditRecord
                 Select::make('discount_reason')
                     ->label(fn () => __('Причина знижки'))
                     ->options(self::reasonOptions())
-                    ->placeholder('— без знижки —')
+                    ->placeholder(__('— без знижки —'))
                     ->live()
                     ->required(fn (Get $get): bool => is_numeric($get('discount_amount')) && (float) $get('discount_amount') > 0)
-                    ->helperText('Без причини знижка не зберігається.'),
+                    ->helperText(__('Без причини знижка не зберігається.')),
             ]),
-            Section::make('Доставка')->columnSpanFull()->extraAttributes(['class' => 'adm-ord-block'])->schema([
+            Section::make(__('Доставка'))->columnSpanFull()->extraAttributes(['class' => 'adm-ord-block'])->schema([
                 // P-269: typed by the manager; no branch directory, no carrier API. Empty is "not recorded", never pickup.
                 Select::make('delivery_method')
                     ->label(fn () => __('Спосіб'))
                     ->options(fn (): array => DeliveryMethod::options())
-                    ->placeholder('Не вказано')
+                    ->placeholder(__('Не вказано'))
                     ->live()
-                    ->helperText('Одержувач платить перевізникові; у суму замовлення доставка не входить.'),
+                    ->helperText(__('Одержувач платить перевізникові; у суму замовлення доставка не входить.')),
                 TextInput::make('delivery_city')
                     ->label(fn () => __('Місто'))
                     ->maxLength(255)
@@ -191,14 +191,14 @@ class EditOrder extends EditRecord
                     ->maxLength(500)
                     ->visible(fn (Get $get): bool => self::deliveryIs($get, DeliveryMethod::Address)),
             ]),
-            Section::make('Звідки замовлення')->columnSpanFull()->extraAttributes(['class' => 'adm-ord-block'])->schema([
+            Section::make(__('Звідки замовлення'))->columnSpanFull()->extraAttributes(['class' => 'adm-ord-block'])->schema([
                 // P-223: the channel is a fact about the past; correcting it leaves a line in the journal.
                 // Empty is an answer ("not known", P-221), so the field is never required.
                 Select::make('channel')
                     ->label(fn () => __('Канал'))
                     ->options(fn (): array => OrderCardPresenter::channelOptions())
-                    ->placeholder('Не вказано')
-                    ->helperText('Виправлення каналу лишає запис у журналі замовлення.'),
+                    ->placeholder(__('Не вказано'))
+                    ->helperText(__('Виправлення каналу лишає запис у журналі замовлення.')),
             ]),
         ])]);
     }
@@ -215,21 +215,21 @@ class EditOrder extends EditRecord
     public static function reasonOptions(): array
     {
         return [
-            DiscountReason::Student->value => 'Студент',
-            DiscountReason::Military->value => 'Військовий',
-            DiscountReason::Regular->value => 'Постійний клієнт',
-            DiscountReason::Manual->value => 'Інше (вручну)',
+            DiscountReason::Student->value => __('Студент'),
+            DiscountReason::Military->value => __('Військовий'),
+            DiscountReason::Regular->value => __('Постійний клієнт'),
+            DiscountReason::Manual->value => __('Інше (вручну)'),
         ];
     }
 
     /** @return array<string, string> */
     private static function clientModes(?Order $order): array
     {
-        $modes = ['keep' => 'Лишити поточного'];
+        $modes = ['keep' => __('Лишити поточного')];
         if ($order === null || ! self::clientIsImported($order)) {
-            $modes['correct'] = 'Виправити імʼя й телефон поточного';
+            $modes['correct'] = __('Виправити імʼя й телефон поточного');
         }
-        $modes['replace'] = 'Замінити іншим клієнтом';
+        $modes['replace'] = __('Замінити іншим клієнтом');
 
         return $modes;
     }
@@ -297,7 +297,7 @@ class EditOrder extends EditRecord
                 ),
             );
         } catch (OrderLineRefused|OrderEditRefused|ImportedOrderIsReadOnly $e) {
-            Notification::make()->title('Замовлення не збережено')->body($e->getMessage())->danger()->persistent()->send();
+            Notification::make()->title(__('Замовлення не збережено'))->body($e->getMessage())->danger()->persistent()->send();
 
             throw new Halt;
         }
@@ -310,12 +310,12 @@ class EditOrder extends EditRecord
         $order = $this->edited?->order;
 
         if ($this->edited !== null && ! $this->edited->changed()) {
-            return Notification::make()->title('Змін немає: нічого не записано')->warning();
+            return Notification::make()->title(__('Змін немає: нічого не записано'))->warning();
         }
 
         $notification = Notification::make()
-            ->title(OrderCardPresenter::noticeTitle($order?->number, 'збережено'))
-            ->body('Сума: '.OrderCardPresenter::money($order?->total_amount))
+            ->title(OrderCardPresenter::noticeTitle($order?->number, __('збережено')))
+            ->body(__('Сума: :sum', ['sum' => OrderCardPresenter::money($order?->total_amount)]))
             ->success();
 
         if ($this->edited?->hasConflicts()) {
@@ -325,7 +325,7 @@ class EditOrder extends EditRecord
             $notification
                 ->warning()
                 ->persistent()
-                ->body('Сума: '.OrderCardPresenter::money($order->total_amount).'. Є накладки з іншими бронюваннями: '.$lines.'. Замовлення збережено; рішення за вами.');
+                ->body(__('Сума: :sum. Є накладки з іншими бронюваннями: :lines. Замовлення збережено; рішення за вами.', ['sum' => OrderCardPresenter::money($order->total_amount), 'lines' => $lines]));
         }
 
         return $notification;

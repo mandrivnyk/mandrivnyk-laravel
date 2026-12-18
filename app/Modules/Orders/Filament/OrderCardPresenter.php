@@ -70,7 +70,7 @@ final class OrderCardPresenter
             return $formatted;
         }
 
-        return $formatted.($long ? ' — '.self::NUMBER_PROVISIONAL_NOTE : ' ('.self::NUMBER_PROVISIONAL.')');
+        return $formatted.($long ? ' — '.__(self::NUMBER_PROVISIONAL_NOTE) : ' ('.__(self::NUMBER_PROVISIONAL).')');
     }
 
     /**
@@ -82,7 +82,7 @@ final class OrderCardPresenter
     {
         $label = self::numberLabel($number, long: false);
 
-        return $label === null ? 'Замовлення '.$verb : 'Замовлення '.$label.' '.$verb;
+        return $label === null ? __('Замовлення :verb', ['verb' => $verb]) : __('Замовлення :number :verb', ['number' => $label, 'verb' => $verb]);
     }
 
     public const DEPOSIT_UNKNOWN_HINT = 'Легасі не зберегло суму застави. Це не означає, що застави не брали.';
@@ -195,7 +195,7 @@ final class OrderCardPresenter
      */
     public static function grip(): HtmlString
     {
-        return new HtmlString('<span class="adm-ord-grip" data-order-card-grip title="'.e(self::GRIP_HINT).'">&#x2807;</span>');
+        return new HtmlString('<span class="adm-ord-grip" data-order-card-grip title="'.e(__(self::GRIP_HINT)).'">&#x2807;</span>');
     }
 
     /**
@@ -217,7 +217,7 @@ final class OrderCardPresenter
             ->link()
             ->color('gray')
             ->disabled()
-            ->label(self::FORCED_WIDE_NOTE)
+            ->label(fn () => __(self::FORCED_WIDE_NOTE))
             ->extraAttributes(['data-card-span-note' => $block->value]);
     }
 
@@ -235,7 +235,7 @@ final class OrderCardPresenter
             ->iconButton()
             ->icon(Heroicon::OutlinedArrowsRightLeft)
             ->color('gray')
-            ->label($next > $span ? 'Розтягнути блок «'.$block->title().'» на всю ширину'.self::WIDE_BLOCK_HINT : 'Звузити блок «'.$block->title().'» до половини ширини')
+            ->label(fn () => $next > $span ? __('Розтягнути блок «:block» на всю ширину', ['block' => __($block->title())]).__(self::WIDE_BLOCK_HINT) : __('Звузити блок «:block» до половини ширини', ['block' => __($block->title())]))
             ->extraAttributes(['data-card-span-button' => $block->value])
             ->action(fn ($livewire) => $livewire->cycleCardBlockSpan($block->value));
     }
@@ -250,7 +250,7 @@ final class OrderCardPresenter
     public static function orderHeading(?Order $order): HtmlString
     {
         if ($order === null) {
-            return new HtmlString('Замовлення');
+            return new HtmlString(e(__('Замовлення')));
         }
 
         $steps = null;
@@ -275,7 +275,7 @@ final class OrderCardPresenter
     public static function clientHeading(?Order $order): HtmlString|string
     {
         return $order === null
-            ? 'Клієнт'
+            ? __('Клієнт')
             : new HtmlString(view('filament.orders.client-heading', ['order' => $order])->render());
     }
 
@@ -285,7 +285,7 @@ final class OrderCardPresenter
     public static function depositHeading(?Order $order): HtmlString|string
     {
         return $order === null
-            ? 'Застава'
+            ? __('Застава')
             : new HtmlString(view('filament.orders.deposit-heading', ['deposit' => OrderDepositPresenter::card($order)])->render());
     }
 
@@ -314,7 +314,7 @@ final class OrderCardPresenter
      */
     public static function eventTypeLabel(?OrderEventType $type): string
     {
-        return $type === null ? '—' : (self::EVENT_TYPE[$type->value] ?? $type->value);
+        return $type === null ? '—' : (isset(self::EVENT_TYPE[$type->value]) ? __(self::EVENT_TYPE[$type->value]) : $type->value);
     }
 
     /**
@@ -336,10 +336,10 @@ final class OrderCardPresenter
             return $event->actor->name;
         }
         if ($event->legacy_actor_id !== null) {
-            return self::STAFF_ACTOR;
+            return __(self::STAFF_ACTOR);
         }
 
-        return self::isSiteRequest($order) ? self::SITE_ACTOR : self::NO_ACTOR;
+        return self::isSiteRequest($order) ? __(self::SITE_ACTOR) : self::NO_ACTOR;
     }
 
     /**
@@ -355,10 +355,10 @@ final class OrderCardPresenter
         $notes = [];
 
         if ($order->events->contains(fn (OrderEvent $e) => $e->actor_id === null && $e->legacy_actor_id !== null)) {
-            $notes[] = self::STAFF_ACTOR_NOTE;
+            $notes[] = __(self::STAFF_ACTOR_NOTE);
         }
         if ($order->events->contains(fn (OrderEvent $e) => $e->actor_id === null && $e->legacy_actor_id === null)) {
-            $notes[] = self::isSiteRequest($order) ? self::SITE_ACTOR_NOTE : self::NO_ACTOR_NOTE;
+            $notes[] = __(self::isSiteRequest($order) ? self::SITE_ACTOR_NOTE : self::NO_ACTOR_NOTE);
         }
 
         return $notes;
@@ -389,7 +389,7 @@ final class OrderCardPresenter
         }
 
         return sprintf(
-            $order->events->whereNull('actor_id')->count() === 1 ? self::JOURNAL_NEVER_CONTINUED : self::JOURNAL_ENDS_BEFORE_STATUS,
+            __($order->events->whereNull('actor_id')->count() === 1 ? self::JOURNAL_NEVER_CONTINUED : self::JOURNAL_ENDS_BEFORE_STATUS),
             self::statusLabel($order->status),
         );
     }
@@ -454,12 +454,12 @@ final class OrderCardPresenter
     public static function delivery(Order $order): array
     {
         $rows = array_filter([
-            'Спосіб' => $order->delivery_method === null ? null : self::DELIVERY_METHOD[$order->delivery_method->value],
-            'Місто' => $order->delivery_city,
-            'Відділення' => $order->delivery_branch_name,
-            'Адреса відділення' => $order->delivery_branch_address,
-            'Вибір' => filled($order->delivery_city_ref) || filled($order->delivery_branch_ref) ? self::DELIVERY_PICKED : null,
-            'Адреса доставки' => $order->delivery_address,
+            __('Спосіб') => $order->delivery_method === null ? null : __(self::DELIVERY_METHOD[$order->delivery_method->value]),
+            __('Місто') => $order->delivery_city,
+            __('Відділення') => $order->delivery_branch_name,
+            __('Адреса відділення') => $order->delivery_branch_address,
+            __('Вибір') => filled($order->delivery_city_ref) || filled($order->delivery_branch_ref) ? __(self::DELIVERY_PICKED) : null,
+            __('Адреса доставки') => $order->delivery_address,
         ], fn ($value) => filled($value));
 
         if ($rows !== []) {
@@ -470,8 +470,8 @@ final class OrderCardPresenter
 
         return [
             'unknown' => true,
-            'reason' => $migrated ? self::DELIVERY_NOT_STORED : self::DELIVERY_NOT_RECORDED,
-            'hint' => $migrated ? self::DELIVERY_NOT_STORED_HINT : null,
+            'reason' => __($migrated ? self::DELIVERY_NOT_STORED : self::DELIVERY_NOT_RECORDED),
+            'hint' => $migrated ? __(self::DELIVERY_NOT_STORED_HINT) : null,
             'rows' => [],
         ];
     }
@@ -708,10 +708,15 @@ final class OrderCardPresenter
     public static function days(int $count): string
     {
         $last = $count % 10;
-        $word = ($count % 100 >= 11 && $count % 100 <= 14) ? 'днів' : match (true) {
-            $last === 1 => 'день',
-            $last >= 2 && $last <= 4 => 'дні',
-            default => 'днів',
+        // P-680: Ukrainian needs three forms; the other languages two (one, many).
+        if (app()->getLocale() !== 'uk') {
+            return $count.' '.($count === 1 ? __('день') : __('днів'));
+        }
+
+        $word = ($count % 100 >= 11 && $count % 100 <= 14) ? __('днів') : match (true) {
+            $last === 1 => __('день'),
+            $last >= 2 && $last <= 4 => __('дні'),
+            default => __('днів'),
         };
 
         return $count.' '.$word;
@@ -723,7 +728,7 @@ final class OrderCardPresenter
      */
     private static function totalDays(?string $agreed): ?string
     {
-        return $agreed === null || $agreed === self::TOTAL_DIFFERENT ? $agreed : self::days((int) $agreed);
+        return $agreed === null ? null : ($agreed === self::TOTAL_DIFFERENT ? __(self::TOTAL_DIFFERENT) : self::days((int) $agreed));
     }
 
     /** P-275: the word for a column in which the lines do not agree. */
@@ -748,7 +753,7 @@ final class OrderCardPresenter
         $bookings = $items->map(fn (OrderItem $i) => $i->rentalBooking)->filter(fn ($b) => $b !== null);
 
         $agree = function (string $field) use ($bookings): ?string {
-            $values = $bookings->map(fn ($b) => $field === 'days' ? (string) $b->billed_days : ($b->is_weekend ? 'так' : 'ні'))->unique();
+            $values = $bookings->map(fn ($b) => $field === 'days' ? (string) $b->billed_days : ($b->is_weekend ? __('так') : __('ні')))->unique();
 
             return match ($values->count()) {
                 0 => null,
@@ -766,7 +771,7 @@ final class OrderCardPresenter
             'quantity' => rtrim(rtrim((string) $items->sum(fn (OrderItem $i) => (float) $i->quantity), '0'), '.'),
             'total' => self::money($items->sum(fn (OrderItem $i) => (float) $i->total_price)),
             'days' => self::totalDays($agree('days')),
-            'weekend' => $agree('weekend'),
+            'weekend' => ($w = $agree('weekend')) === self::TOTAL_DIFFERENT ? __(self::TOTAL_DIFFERENT) : $w,
             'prepay' => self::money($prepayKnown->sum(fn (OrderItem $i) => round((float) $i->total_price * self::PREPAYMENT_RATE))),
             'prepay_state' => $state($prepayKnown->count(), $items->count()),
             'prepay_missing' => $items->count() - $prepayKnown->count(),

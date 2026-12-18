@@ -86,7 +86,7 @@ class UserResource extends SentenceCaseResource
     /** The refusal of an action, in the words the action gave, on the screen instead of a white page. */
     public static function refusal(AccessRefused|AuthorizationException|InvalidArgumentException $e): void
     {
-        Notification::make()->danger()->title('Не вдалося')->body($e->getMessage())->persistent()->send();
+        Notification::make()->danger()->title(__('Не вдалося'))->body($e->getMessage())->persistent()->send();
     }
 
     public static function table(Table $table): Table
@@ -96,9 +96,9 @@ class UserResource extends SentenceCaseResource
             ->columns([
                 TextColumn::make('name')->label(fn () => __('Імʼя'))->weight('bold')->searchable(),
                 TextColumn::make('email')->label('Email')->searchable()->toggleable(),
-                TextColumn::make('role_name')->label(fn () => __('Роль'))->placeholder('Без ролі')->toggleable(),
+                TextColumn::make('role_name')->label(fn () => __('Роль'))->placeholder(__('Без ролі'))->toggleable(),
                 TextColumn::make('in_panel')->label(fn () => __('У панелі'))->badge()->toggleable()
-                    ->formatStateUsing(fn ($state): string => $state ? 'Так' : 'Ні')
+                    ->formatStateUsing(fn ($state): string => $state ? __('Так') : __('Ні'))
                     ->color(fn ($state) => $state ? 'success' : 'gray'),
             ])
             ->recordActions([
@@ -115,17 +115,17 @@ class UserResource extends SentenceCaseResource
 
                             return;
                         }
-                        Notification::make()->success()->title('Роль змінено')->send();
+                        Notification::make()->success()->title(__('Роль змінено'))->send();
                     }),
                 Action::make('journal')->label(fn () => __('Журнал'))->icon(Heroicon::OutlinedClipboardDocumentList)->color('gray')
-                    ->modalHeading(fn (User $record) => 'Журнал доступу: '.$record->name)
+                    ->modalHeading(fn (User $record) => __('Журнал доступу: :name', ['name' => $record->name]))
                     ->modalContent(fn (User $record) => view('filament.access.journal', ['journal' => AccessJournal::about($record)]))
                     ->modalSubmitAction(false)
-                    ->modalCancelActionLabel('Закрити'),
+                    ->modalCancelActionLabel(__('Закрити')),
                 Action::make('revoke')->label(fn () => __('Відкликати доступ'))->icon(Heroicon::OutlinedNoSymbol)->color('danger')
                     ->visible(fn (User $record) => $record->role !== null)
                     ->requiresConfirmation()
-                    ->modalDescription('Роль буде знято, і людина більше не ввійде до панелі. Сам запис лишається: користувача не видаляють, він записаний автором у журналах.')
+                    ->modalDescription(__('Роль буде знято, і людина більше не ввійде до панелі. Сам запис лишається: користувача не видаляють, він записаний автором у журналах.'))
                     ->action(function (User $record): void {
                         try {
                             (new RevokeAccess)(auth()->user(), $record);
@@ -134,7 +134,7 @@ class UserResource extends SentenceCaseResource
 
                             return;
                         }
-                        Notification::make()->success()->title('Доступ відкликано')->send();
+                        Notification::make()->success()->title(__('Доступ відкликано'))->send();
                     }),
             ]);
     }

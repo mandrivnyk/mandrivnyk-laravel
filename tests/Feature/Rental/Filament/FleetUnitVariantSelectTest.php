@@ -29,6 +29,11 @@ class FleetUnitVariantSelectTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+
+        // P-680: a Livewire test builds the panel WITHOUT its middleware, so nothing pins the
+        // language and `app.locale` - `en` - answers `__()`. Over HTTP `SetAdminLocale` pins it
+        // from the user, defaulting to `locales.default` (P-671/P-672); this is that same pin.
+        app()->setLocale((string) config('locales.default'));
         $this->depot = Location::create(['code' => 'p541', 'name' => 'P541', 'role' => LocationRole::Customer, 'address' => 'Kyiv', 'is_active' => true]);
     }
 

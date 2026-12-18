@@ -115,6 +115,6 @@ class EditStaticPage extends EditRecord
 
     protected function getSavedNotificationTitle(): ?string
     {
-        return 'Сторінку збережено.';
+        return __('Сторінку збережено.');
     }
 }

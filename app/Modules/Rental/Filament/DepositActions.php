@@ -40,8 +40,8 @@ final class DepositActions
     {
         return Action::make('takeDeposit')
             ->label(fn () => __('Узяти заставу'))
-            ->modalHeading('Узяти заставу')
-            ->modalSubmitActionLabel('Узяти')
+            ->modalHeading(__('Узяти заставу'))
+            ->modalSubmitActionLabel(__('Узяти'))
             ->schema(fn (): array => [
                 Select::make('kind')->label(fn () => __('Що лишив клієнт'))
                     ->options(DepositTaking::options())
@@ -58,20 +58,20 @@ final class DepositActions
                 TextInput::make('amount')->label(fn () => __('Скільки взято, грн'))
                     ->numeric()->minValue(0.01)
                     ->default(fn (): ?float => ($o = $order()) === null ? null : (new TakeDeposit)->expectedFor($o->load('items.rentalBooking', 'deposits'), false))
-                    ->helperText('Очікується за правилом для цього вибору; запишіть те, що справді взято.')
+                    ->helperText(__('Очікується за правилом для цього вибору; запишіть те, що справді взято.'))
                     ->visible(fn (Get $get): bool => DepositTaking::tryFrom((string) $get('kind')) !== null)
                     ->required(),
                 TextInput::make('document_kind')->label(fn () => __('Який документ'))
                     ->maxLength(64)
                     ->datalist(fn (): array => ($o = $order()) !== null && $o->deposit_documents ? array_values((array) $o->deposit_documents) : RentalShopSetting::current()->depositRule()->documents)
-                    ->helperText('Лише вид. Номер документа не записується.')
+                    ->helperText(__('Лише вид. Номер документа не записується.'))
                     ->visible(fn (Get $get): bool => DepositTaking::tryFrom((string) $get('kind'))?->withDocument() === true)
                     ->required(fn (Get $get): bool => DepositTaking::tryFrom((string) $get('kind'))?->withDocument() === true),
             ])
             ->action(function (array $data) use ($order, $after): void {
                 $o = $order();
                 if ($o === null) {
-                    Notification::make()->danger()->title('Замовлення не знайдено')->send();
+                    Notification::make()->danger()->title(__('Замовлення не знайдено'))->send();
 
                     return;
                 }
@@ -83,12 +83,12 @@ final class DepositActions
                         isset($data['amount']) && $data['amount'] !== '' ? (float) $data['amount'] : null,
                         $data['document_kind'] ?? null);
                 } catch (DepositRefused $e) {
-                    Notification::make()->danger()->title('Заставу не взято')->body($e->getMessage())->persistent()->send();
+                    Notification::make()->danger()->title(__('Заставу не взято'))->body($e->getMessage())->persistent()->send();
 
                     return;
                 }
                 $after();
-                Notification::make()->success()->title('Заставу взято')->send();
+                Notification::make()->success()->title(__('Заставу взято'))->send();
             });
     }
 
@@ -98,18 +98,18 @@ final class DepositActions
         return Action::make('returnAllDeposits')
             ->label(fn () => __('Повернути всю заставу'))
             ->requiresConfirmation()
-            ->modalHeading('Повернути всю заставу')
+            ->modalHeading(__('Повернути всю заставу'))
             ->modalDescription(function () use ($order): string {
                 $held = ($o = $order()) === null ? collect() : $o->deposits()->where('status', DepositStatus::Held->value)->orderBy('id')->get();
 
-                return ($held->isEmpty() ? 'На руках нічого немає.' : 'Повертається все, що на руках: '.$held->map(fn (Deposit $d): string => DepositWords::what($d))->implode(', ').'.')
-                    .' Якщо щось утримано — закрийте цю частину кнопкою «Утримати».';
+                return ($held->isEmpty() ? __('На руках нічого немає.') : __('Повертається все, що на руках: :what.', ['what' => $held->map(fn (Deposit $d): string => DepositWords::what($d))->implode(', ')]))
+                    .' '.__('Якщо щось утримано — закрийте цю частину кнопкою «Утримати».');
             })
-            ->modalSubmitActionLabel('Повернути все')
+            ->modalSubmitActionLabel(__('Повернути все'))
             ->action(function () use ($order, $after): void {
                 $o = $order();
                 if ($o === null) {
-                    Notification::make()->danger()->title('Замовлення не знайдено')->send();
+                    Notification::make()->danger()->title(__('Замовлення не знайдено'))->send();
 
                     return;
                 }
@@ -118,12 +118,12 @@ final class DepositActions
                 try {
                     (new ReturnWholeDeposit)($o, auth()->user());
                 } catch (DepositRefused $e) {
-                    Notification::make()->danger()->title('Заставу не повернуто')->body($e->getMessage())->persistent()->send();
+                    Notification::make()->danger()->title(__('Заставу не повернуто'))->body($e->getMessage())->persistent()->send();
 
                     return;
                 }
                 $after();
-                Notification::make()->success()->title('Заставу повернуто')->send();
+                Notification::make()->success()->title(__('Заставу повернуто'))->send();
             });
     }
 
@@ -132,13 +132,13 @@ final class DepositActions
         return Action::make('returnDeposit')
             ->label(fn () => __('Повернути'))
             ->requiresConfirmation()
-            ->modalHeading('Повернути заставу повністю')
-            ->modalDescription(fn (array $arguments, ?Model $record): string => ($d = self::find($arguments, $record)) === null ? '' : DepositWords::what($d).'. Повертається все; якщо щось утримано — закрийте кнопкою «Утримати».')
-            ->modalSubmitActionLabel('Повернути')
+            ->modalHeading(__('Повернути заставу повністю'))
+            ->modalDescription(fn (array $arguments, ?Model $record): string => ($d = self::find($arguments, $record)) === null ? '' : __(':what. Повертається все; якщо щось утримано — закрийте кнопкою «Утримати».', ['what' => DepositWords::what($d)]))
+            ->modalSubmitActionLabel(__('Повернути'))
             ->action(function (array $arguments, ?Model $record) use ($after): void {
                 $deposit = self::find($arguments, $record);
                 if ($deposit === null) {
-                    Notification::make()->danger()->title('Заставу не знайдено')->send();
+                    Notification::make()->danger()->title(__('Заставу не знайдено'))->send();
 
                     return;
                 }
@@ -148,12 +148,12 @@ final class DepositActions
                 try {
                     (new ReturnDeposit)($deposit, auth()->user());
                 } catch (DepositRefused $e) {
-                    Notification::make()->danger()->title('Заставу не повернуто')->body($e->getMessage())->persistent()->send();
+                    Notification::make()->danger()->title(__('Заставу не повернуто'))->body($e->getMessage())->persistent()->send();
 
                     return;
                 }
                 $after();
-                Notification::make()->success()->title('Заставу повернуто')->send();
+                Notification::make()->success()->title(__('Заставу повернуто'))->send();
             });
     }
 
@@ -162,13 +162,13 @@ final class DepositActions
         return Action::make('withholdDeposit')
             ->label(fn () => __('Утримати'))
             ->color('danger')
-            ->modalHeading('Утримати заставу повністю або частково')
-            ->modalDescription(fn (array $arguments, ?Model $record): string => ($d = self::find($arguments, $record)) === null ? '' : DepositWords::what($d).'. Скажіть, скільки повертається, за що утримано і за якою річчю.')
-            ->modalSubmitActionLabel('Утримати')
+            ->modalHeading(__('Утримати заставу повністю або частково'))
+            ->modalDescription(fn (array $arguments, ?Model $record): string => ($d = self::find($arguments, $record)) === null ? '' : __(':what. Скажіть, скільки повертається, за що утримано і за якою річчю.', ['what' => DepositWords::what($d)]))
+            ->modalSubmitActionLabel(__('Утримати'))
             ->schema([
                 TextInput::make('returned_amount')->label(fn () => __('Скільки повертається, грн'))
                     ->numeric()->minValue(0)->default(0)->required()
-                    ->helperText('0 — утримується вся застава.'),
+                    ->helperText(__('0 — утримується вся застава.')),
                 Textarea::make('reason')->label(fn () => __('За що утримано'))->rows(3)->required()->maxLength(WithholdDeposit::MAX_REASON),
                 Select::make('unit_id')->label(fn () => __('За якою річчю'))
                     ->searchable()
@@ -181,7 +181,7 @@ final class DepositActions
             ->action(function (array $arguments, array $data, ?Model $record) use ($after): void {
                 $deposit = self::find($arguments, $record);
                 if ($deposit === null) {
-                    Notification::make()->danger()->title('Заставу не знайдено')->send();
+                    Notification::make()->danger()->title(__('Заставу не знайдено'))->send();
 
                     return;
                 }
@@ -191,12 +191,12 @@ final class DepositActions
                 try {
                     (new WithholdDeposit)($deposit, auth()->user(), (float) $data['returned_amount'], $data['reason'] ?? null, FleetUnit::query()->find($data['unit_id'] ?? null));
                 } catch (DepositRefused $e) {
-                    Notification::make()->danger()->title('Заставу не утримано')->body($e->getMessage())->persistent()->send();
+                    Notification::make()->danger()->title(__('Заставу не утримано'))->body($e->getMessage())->persistent()->send();
 
                     return;
                 }
                 $after();
-                Notification::make()->success()->title('Заставу закрито з утриманням')->send();
+                Notification::make()->success()->title(__('Заставу закрито з утриманням'))->send();
             });
     }
 

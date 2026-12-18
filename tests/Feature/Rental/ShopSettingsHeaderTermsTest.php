@@ -23,6 +23,16 @@ class ShopSettingsHeaderTermsTest extends TestCase
     use CreatesStorefrontRecords;
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // P-680: a Livewire test builds the panel WITHOUT its middleware, so nothing pins the
+        // language and `app.locale` - `en` - answers `__()`. Over HTTP `SetAdminLocale` pins it
+        // from the user, defaulting to `locales.default` (P-671/P-672); this is that same pin.
+        app()->setLocale((string) config('locales.default'));
+    }
+
     /** @return list<string> the lines of the header's list of terms, minus the pickup one (it is not a setting) */
     /** P-619: the home page wears the owner's SOLAR theme; this reads the storefront's own header, which
      * every other page still has. */

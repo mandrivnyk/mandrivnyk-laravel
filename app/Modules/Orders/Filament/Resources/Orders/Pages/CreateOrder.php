@@ -47,7 +47,7 @@ class CreateOrder extends CreateRecord
                 OrderChannel::tryFrom((string) ($data['channel'] ?? '')),
             );
         } catch (OrderLineRefused|OrderEditRefused $e) {
-            Notification::make()->title('Замовлення не збережено')->body($e->getMessage())->danger()->persistent()->send();
+            Notification::make()->title(__('Замовлення не збережено'))->body($e->getMessage())->danger()->persistent()->send();
 
             throw new Halt;
         }
@@ -59,8 +59,8 @@ class CreateOrder extends CreateRecord
     {
         $order = $this->created?->order;
         $notification = Notification::make()
-            ->title(OrderCardPresenter::noticeTitle($order?->number, 'створено'))
-            ->body('Сума: '.OrderCardPresenter::money($order?->total_amount))
+            ->title(OrderCardPresenter::noticeTitle($order?->number, __('створено')))
+            ->body(__('Сума: :sum', ['sum' => OrderCardPresenter::money($order?->total_amount)]))
             ->success();
 
         if ($this->created?->hasConflicts()) {
@@ -70,7 +70,7 @@ class CreateOrder extends CreateRecord
             $notification
                 ->warning()
                 ->persistent()
-                ->body('Сума: '.OrderCardPresenter::money($order->total_amount).'. Є накладки з іншими бронюваннями: '.$lines.'. Замовлення збережено; рішення за вами.');
+                ->body(__('Сума: :sum. Є накладки з іншими бронюваннями: :lines. Замовлення збережено; рішення за вами.', ['sum' => OrderCardPresenter::money($order->total_amount), 'lines' => $lines]));
         }
 
         return $notification;

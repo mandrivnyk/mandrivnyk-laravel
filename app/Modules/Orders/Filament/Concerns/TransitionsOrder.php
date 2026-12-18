@@ -37,13 +37,13 @@ trait TransitionsOrder
             ->modalHeading(function (array $arguments): string {
                 $to = OrderStatus::tryFrom((string) ($arguments['status'] ?? ''));
 
-                return $to === null ? 'Змінити статус' : 'Перевести в стан «'.OrderCardPresenter::statusLabel($to).'»';
+                return $to === null ? __('Змінити статус') : __('Перевести в стан «:status»', ['status' => OrderCardPresenter::statusLabel($to)]);
             })
-            ->modalSubmitActionLabel('Перевести')
+            ->modalSubmitActionLabel(__('Перевести'))
             ->schema([
                 Textarea::make('note')
                     ->label(fn () => __('Примітка'))
-                    ->helperText('Необовʼязково. Потрапить у журнал поруч із переходом.')
+                    ->helperText(__('Необовʼязково. Потрапить у журнал поруч із переходом.'))
                     ->rows(2)
                     ->maxLength(255),
             ])
@@ -52,7 +52,7 @@ trait TransitionsOrder
                 $to = OrderStatus::tryFrom((string) ($arguments['status'] ?? ''));
 
                 if ($order === null || $to === null) {
-                    Notification::make()->danger()->title('Не вдалося змінити статус')->send();
+                    Notification::make()->danger()->title(__('Не вдалося змінити статус'))->send();
 
                     return;
                 }
@@ -63,7 +63,7 @@ trait TransitionsOrder
                 try {
                     $event = (new TransitionOrder)($order, $to, auth()->user(), filled($data['note'] ?? null) ? trim($data['note']) : null);
                 } catch (ImportedOrderIsReadOnly $e) {
-                    Notification::make()->danger()->title('Статус перенесеного замовлення не змінюється')->body($e->getMessage())->persistent()->send();
+                    Notification::make()->danger()->title(__('Статус перенесеного замовлення не змінюється'))->body($e->getMessage())->persistent()->send();
 
                     return;
                 }
@@ -71,12 +71,12 @@ trait TransitionsOrder
                 $this->refreshOrderCard();
 
                 if ($event === null) {
-                    Notification::make()->warning()->title('Замовлення вже в стані «'.OrderCardPresenter::statusLabel($to).'»')->send();
+                    Notification::make()->warning()->title(__('Замовлення вже в стані «:status»', ['status' => OrderCardPresenter::statusLabel($to)]))->send();
 
                     return;
                 }
 
-                Notification::make()->success()->title('Статус змінено на «'.OrderCardPresenter::statusLabel($to).'»')->send();
+                Notification::make()->success()->title(__('Статус змінено на «:status»', ['status' => OrderCardPresenter::statusLabel($to)]))->send();
             });
     }
 }

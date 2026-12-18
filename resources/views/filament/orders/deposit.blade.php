@@ -8,7 +8,7 @@
 @endphp
 
 @if (! $deposit['has_lines'])
-    <p class="fi-orders-muted">{{ D::NO_RENTAL_LINES }}</p>
+    <p class="fi-orders-muted">{{ __(D::NO_RENTAL_LINES) }}</p>
 @else
     @if ($deposit['custom'])
         <div class="fi-orders-create-warning" data-order-deposit="custom">
@@ -33,11 +33,11 @@
     @endif
 
     @if (! $deposit['recorded'])
-        <p class="fi-orders-muted" data-deposit-terms-missing>{{ D::TERMS_NOT_RECORDED }}</p>
+        <p class="fi-orders-muted" data-deposit-terms-missing>{{ __(D::TERMS_NOT_RECORDED) }}</p>
     @endif
     @if ($deposit['unknown_lines'] > 0)
         <p class="fi-orders-muted" data-deposit-unknown>
-            @if ($deposit['partial']){{ D::SOME_UNKNOWN }} @endif
+            @if ($deposit['partial']){{ __(D::SOME_UNKNOWN) }} @endif
             Позицій без суми застави: {{ $deposit['unknown_lines'] }}.
         </p>
     @endif

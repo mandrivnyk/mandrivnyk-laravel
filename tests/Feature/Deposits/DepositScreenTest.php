@@ -44,6 +44,11 @@ class DepositScreenTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+
+        // P-680: a Livewire test builds the panel WITHOUT its middleware, so nothing pins the
+        // language and `app.locale` - `en` - answers `__()`. Over HTTP `SetAdminLocale` pins it
+        // from the user, defaulting to `locales.default` (P-671/P-672); this is that same pin.
+        app()->setLocale((string) config('locales.default'));
         $this->depositLocation();
         $this->manager = User::factory()->fullAccess()->create();
     }

@@ -31,11 +31,11 @@
         <button type="button" class="occ-notes-toggle" data-occ="notes-toggle" aria-expanded="{{ $notesOpen ? 'true' : 'false' }}" wire:click="toggleNotes">
             <span class="occ-notes-caret">{{ $notesOpen ? '▾' : '▸' }}</span>
             <strong>Чого дошка не показує і як її читати</strong>
-            <span class="occ-notes-hint">{{ B::NOT_SHOWN_HINT }}</span>
+            <span class="occ-notes-hint">{{ __(B::NOT_SHOWN_HINT) }}</span>
             <span class="occ-notes-act">{{ $notesOpen ? 'згорнути' : 'розгорнути' }}</span>
         </button>
         @if ($notesOpen)
-            <div class="occ-notice" data-occ="not-shown">{{ B::NOT_SHOWN }}</div>
+            <div class="occ-notice" data-occ="not-shown">{{ __(B::NOT_SHOWN) }}</div>
             <div class="occ-notice" data-occ="how-to-read">
                 Рахуються всі бронювання, крім скасованих, зокрема повернені: усі 3 788 перенесених мають статус «повернено» (виміряно 2026-10-04).
                 Бронювання стоїть у стовпці речі, коли ту річ видано під нього або закріплено за ним наперед (закріплене — пунктирне, з позначкою {{ $mPinned }}); решта — у смузі «не призначено», бо бронь на моделі, а річ призначається при видачі (ADR 0011).
@@ -47,7 +47,7 @@
         @endif
     </div>
     @if (! $grid['has_units'])
-        <div class="occ-notice occ-notice-warn" data-occ="no-units">{{ B::NO_UNITS }}</div>
+        <div class="occ-notice occ-notice-warn" data-occ="no-units">{{ __(B::NO_UNITS) }}</div>
     @endif
     <div class="occ-legend" data-occ="legend">
         @foreach (K::cases() as $kind)
@@ -56,7 +56,7 @@
     </div>
 
     @if ($grid['tabs'] === [])
-        <div class="occ-notice occ-notice-warn" data-occ="no-tabs">{{ B::NO_TABS }}</div>
+        <div class="occ-notice occ-notice-warn" data-occ="no-tabs">{{ __(B::NO_TABS) }}</div>
     @else
         <div class="occ-tabs" data-occ="tabs">
             @foreach ($grid['tabs'] as $tab)

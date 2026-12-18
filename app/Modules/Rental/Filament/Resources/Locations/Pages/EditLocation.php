@@ -33,7 +33,7 @@ class EditLocation extends EditRecord
 
                     Notification::make()
                         ->danger()
-                        ->title('Неможливо видалити локацію')
+                        ->title(__('Неможливо видалити локацію'))
                         ->body($check->blockersSentence())
                         ->send();
 

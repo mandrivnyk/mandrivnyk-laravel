@@ -84,7 +84,7 @@ class Journal extends Page
 
     public function getSubheading(): ?string
     {
-        return 'Журнали зведено для читання. Змінити чи видалити запис тут не можна.';
+        return __('Журнали зведено для читання. Змінити чи видалити запис тут не можна.');
     }
 
     public function updated(string $name): void

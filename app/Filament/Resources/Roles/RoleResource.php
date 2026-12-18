@@ -91,8 +91,8 @@ class RoleResource extends SentenceCaseResource
         foreach (Power::cases() as $power) {
             $screens = PowerMenu::screensOf($power);
             $out[$power->value] = $screens === []
-                ? 'Не відкриває жодного екрана: поки що нічого не стереже, тож екрани «'.$power->label().'» бачить кожен працівник — з цією галочкою й без неї.'
-                : 'Відкриває: '.implode(', ', $screens).'.';
+                ? __('Не відкриває жодного екрана: поки що нічого не стереже, тож екрани «:power» бачить кожен працівник — з цією галочкою й без неї.', ['power' => $power->label()])
+                : __('Відкриває: :screens.', ['screens' => implode(', ', $screens)]);
         }
 
         return $out;
@@ -104,15 +104,15 @@ class RoleResource extends SentenceCaseResource
         $words = array_map(fn (string $w) => '«'.$w.'»', PowerMenu::fullAccessOnlyScreens());
 
         // P-280: three screens now (roles, users, journals): commas, then " і " before the last. For two it is as before.
-        $said = count($words) > 1 ? implode(', ', array_slice($words, 0, -1)).' і '.end($words) : ($words[0] ?? '');
+        $said = count($words) > 1 ? implode(', ', array_slice($words, 0, -1)).' '.__('і').' '.end($words) : ($words[0] ?? '');
 
-        return $said.' не дає жодна галочка — їх відкриває лише повний доступ.';
+        return __(':screens не дає жодна галочка — їх відкриває лише повний доступ.', ['screens' => $said]);
     }
 
     /** The refusal of an action, in the words the action gave, on the screen instead of a white page. */
     public static function refusal(AccessRefused|AuthorizationException $e): void
     {
-        Notification::make()->danger()->title('Не вдалося')->body($e->getMessage())->persistent()->send();
+        Notification::make()->danger()->title(__('Не вдалося'))->body($e->getMessage())->persistent()->send();
     }
 
     public static function form(Schema $schema): Schema
@@ -135,27 +135,27 @@ class RoleResource extends SentenceCaseResource
             ->columns([
                 TextColumn::make('name')->label(fn () => __('Назва'))->weight('bold'),
                 TextColumn::make('is_builtin')->label('')->badge()->toggleable()
-                    ->formatStateUsing(fn (bool $state) => $state ? 'Вбудована' : '')
+                    ->formatStateUsing(fn (bool $state) => $state ? __('Вбудована') : '')
                     ->color('gray'),
                 TextColumn::make('power_codes')->label(fn () => __('Повноваження'))->wrap()->toggleable()
                     ->state(function (Role $role): string {
                         if ($role->is_builtin) {
-                            return 'Усі повноваження';
+                            return __('Усі повноваження');
                         }
                         $held = array_filter(explode(',', (string) $role->getAttribute('power_codes')));
                         $labels = array_map(fn (Power $p) => $p->label(), array_values(array_filter(Power::cases(), fn (Power $p) => in_array($p->value, $held, true))));
 
-                        return $labels === [] ? 'Жодного' : implode(', ', $labels);
+                        return $labels === [] ? __('Жодного') : implode(', ', $labels);
                     }),
                 TextColumn::make('holders_count')->label(fn () => __('Користувачів'))->toggleable(),
             ])
             ->recordActions([
                 EditAction::make()->label(fn () => __('Змінити')),
                 Action::make('journal')->label(fn () => __('Журнал'))->icon(Heroicon::OutlinedClipboardDocumentList)->color('gray')
-                    ->modalHeading(fn (Role $record) => 'Журнал ролі «'.$record->name.'»')
+                    ->modalHeading(fn (Role $record) => __('Журнал ролі «:name»', ['name' => $record->name]))
                     ->modalContent(fn (Role $record) => view('filament.access.journal', ['journal' => AccessJournal::about($record)]))
                     ->modalSubmitAction(false)
-                    ->modalCancelActionLabel('Закрити'),
+                    ->modalCancelActionLabel(__('Закрити')),
                 Action::make('remove')->label(fn () => __('Видалити'))->icon(Heroicon::OutlinedTrash)->color('danger')
                     ->requiresConfirmation()
                     ->action(function (Role $record): void {
@@ -166,7 +166,7 @@ class RoleResource extends SentenceCaseResource
 
                             return;
                         }
-                        Notification::make()->success()->title('Роль видалено')->send();
+                        Notification::make()->success()->title(__('Роль видалено'))->send();
                     }),
             ]);
     }

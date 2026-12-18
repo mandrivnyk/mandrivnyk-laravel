@@ -102,7 +102,7 @@ trait ManagesProductGallery
     {
         return Action::make('uploadImages')
             ->label(fn () => __('Завантажити фото'))
-            ->modalHeading('Завантажити фотографії')
+            ->modalHeading(__('Завантажити фотографії'))
             ->schema([
                 FileUpload::make('images')
                     ->label(fn () => __('Файли'))
@@ -120,7 +120,7 @@ trait ManagesProductGallery
 
                 $this->refreshGalleryRelations();
 
-                Notification::make()->title('Фото завантажено')->success()->send();
+                Notification::make()->title(__('Фото завантажено'))->success()->send();
             });
     }
 
@@ -135,7 +135,7 @@ trait ManagesProductGallery
     {
         return Action::make('replaceImage')
             ->label(fn () => __('Замінити'))
-            ->modalHeading('Замінити фото')
+            ->modalHeading(__('Замінити фото'))
             ->schema([
                 FileUpload::make('file')
                     ->label(fn () => __('Новий файл'))
@@ -153,7 +153,7 @@ trait ManagesProductGallery
                 $this->galleryEditor()->replaceImage($image, $data['file']);
                 $this->refreshGalleryRelations();
 
-                Notification::make()->title('Фото замінено')->success()->send();
+                Notification::make()->title(__('Фото замінено'))->success()->send();
             });
     }
 
@@ -168,8 +168,8 @@ trait ManagesProductGallery
             ->label(fn () => __('Прибрати'))
             ->color('danger')
             ->requiresConfirmation()
-            ->modalHeading('Прибрати фото з галереї')
-            ->modalDescription('Фото буде видалено повністю: рядок галереї і всі його файли на диску. Якщо знадобиться — завантажте зображення заново.')
+            ->modalHeading(__('Прибрати фото з галереї'))
+            ->modalDescription(__('Фото буде видалено повністю: рядок галереї і всі його файли на диску. Якщо знадобиться — завантажте зображення заново.'))
             ->action(function (array $arguments): void {
                 $image = $this->ownedImage($arguments['image'] ?? null);
 
@@ -180,7 +180,7 @@ trait ManagesProductGallery
                 $this->galleryEditor()->deleteImage($image);
                 $this->refreshGalleryRelations();
 
-                Notification::make()->title('Фото прибрано з галереї')->success()->send();
+                Notification::make()->title(__('Фото прибрано з галереї'))->success()->send();
             });
     }
 
@@ -201,7 +201,7 @@ trait ManagesProductGallery
     {
         return Action::make('assignVariants')
             ->label(fn () => __('Варіанти'))
-            ->modalHeading('Показувати це фото у варіантів')
+            ->modalHeading(__('Показувати це фото у варіантів'))
             ->schema(function (array $arguments) {
                 $image = $this->ownedImage($arguments['image'] ?? null);
                 $selected = $image?->variants->pluck('id')->all() ?? [];
@@ -225,7 +225,7 @@ trait ManagesProductGallery
                 $this->galleryEditor()->syncVariantAssignments($this->record, $image, $variantIds);
                 $this->refreshGalleryRelations();
 
-                Notification::make()->title('Варіанти оновлено')->success()->send();
+                Notification::make()->title(__('Варіанти оновлено'))->success()->send();
             });
     }
 

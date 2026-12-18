@@ -74,8 +74,8 @@ class LocationResource extends SentenceCaseResource
                 Select::make('role')
                     ->label(fn () => __('Роль'))
                     ->options([
-                        LocationRole::Customer->value => 'Клієнтська (видача/повернення/продаж)',
-                        LocationRole::Storage->value => 'Лише зберігання',
+                        LocationRole::Customer->value => __('Клієнтська (видача/повернення/продаж)'),
+                        LocationRole::Storage->value => __('Лише зберігання'),
                     ])
                     ->required(),
                 TextInput::make('address')
@@ -158,7 +158,7 @@ class LocationResource extends SentenceCaseResource
                 );
 
                 Notification::make()
-                    ->title('Видалення локацій')
+                    ->title(__('Видалення локацій'))
                     ->body($result->sentence())
                     ->send();
             })

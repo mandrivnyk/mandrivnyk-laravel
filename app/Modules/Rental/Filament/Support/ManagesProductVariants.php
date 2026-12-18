@@ -73,8 +73,8 @@ trait ManagesProductVariants
     {
         Notification::make()
             ->danger()
-            ->title('Цей варіант не редагується')
-            ->body('Варіанти, перенесені з легасі, приходять з ETL і лише читаються; змінювати й видаляти можна тільки створені вручну.')
+            ->title(__('Цей варіант не редагується'))
+            ->body(__('Варіанти, перенесені з легасі, приходять з ETL і лише читаються; змінювати й видаляти можна тільки створені вручну.'))
             ->send();
     }
 
@@ -89,8 +89,8 @@ trait ManagesProductVariants
             Select::make('condition')
                 ->label(fn () => __('Стан'))
                 ->options([
-                    VariantCondition::Used->value => 'Б/в — здається в прокат',
-                    VariantCondition::New->value => 'Новий',
+                    VariantCondition::Used->value => __('Б/в — здається в прокат'),
+                    VariantCondition::New->value => __('Новий'),
                 ])
                 ->required()
                 ->native(false)
@@ -99,11 +99,11 @@ trait ManagesProductVariants
             // LAST of them, where it reads as a note about the whole group, as it did when there were two.
             ...array_values(array_map(
                 fn (string $locale, string $endonym) => TextInput::make('names.'.$locale)
-                    ->label('Назва · '.$endonym)
+                    ->label(fn () => __('Назва').' · '.$endonym)
                     ->maxLength(255)
                     // The note hangs under the last language, as it hung under Russian when there were two.
                     ->helperText($locale === array_key_last(LanguageNames::content())
-                        ? 'Колір і розмір живуть у назві. Порожня мова — без назви цією мовою.'
+                        ? __('Колір і розмір живуть у назві. Порожня мова — без назви цією мовою.')
                         : null),
                 array_keys(LanguageNames::content()),
                 array_values(LanguageNames::content()),
@@ -123,7 +123,7 @@ trait ManagesProductVariants
                 ->live(onBlur: true),
             TextInput::make('sort')
                 ->label(fn () => __('Порядок'))
-                ->helperText('Менше — вище. Серед нових перший за порядком дає ціну товару, коли б/в-варіанта немає.')
+                ->helperText(__('Менше — вище. Серед нових перший за порядком дає ціну товару, коли б/в-варіанта немає.'))
                 ->required()
                 ->numeric()
                 ->integer()
@@ -144,8 +144,8 @@ trait ManagesProductVariants
     {
         return Action::make('createVariant')
             ->label(fn () => __('Додати варіант'))
-            ->modalHeading('Новий варіант')
-            ->modalDescription('Варіант, створений тут, не має зв’язку з легасі й імпорт його не чіпає.')
+            ->modalHeading(__('Новий варіант'))
+            ->modalDescription(__('Варіант, створений тут, не має зв’язку з легасі й імпорт його не чіпає.'))
             ->fillForm(fn (): array => [
                 'sort' => $this->record->variants->isEmpty() ? 0 : ((int) $this->record->variants->max('sort')) + 1,
             ])
@@ -156,7 +156,7 @@ trait ManagesProductVariants
 
                 Notification::make()
                     ->success()
-                    ->title('Варіант додано')
+                    ->title(__('Варіант додано'))
                     ->body(VariantPriceImpact::currentSentence($this->record))
                     ->send();
             });
@@ -166,7 +166,7 @@ trait ManagesProductVariants
     {
         return Action::make('editVariant')
             ->label(fn () => __('Змінити'))
-            ->modalHeading('Змінити варіант')
+            ->modalHeading(__('Змінити варіант'))
             ->fillForm(function (array $arguments): array {
                 $variant = $this->ownedVariant($arguments['variant'] ?? null);
 
@@ -200,7 +200,7 @@ trait ManagesProductVariants
 
                 Notification::make()
                     ->success()
-                    ->title('Варіант збережено')
+                    ->title(__('Варіант збережено'))
                     ->body(VariantPriceImpact::currentSentence($this->record))
                     ->send();
             });
@@ -212,13 +212,13 @@ trait ManagesProductVariants
             ->label(fn () => __('Видалити'))
             ->color('danger')
             ->requiresConfirmation()
-            ->modalHeading('Видалити варіант')
+            ->modalHeading(__('Видалити варіант'))
             ->modalDescription(function (array $arguments): string {
                 $variant = $this->ownedVariant($arguments['variant'] ?? null);
 
                 return $variant === null
-                    ? 'Варіант не знайдено серед створених вручну.'
-                    : 'Разом із варіантом зникнуть його назви, наявність у постачальників і вибір фото. '
+                    ? __('Варіант не знайдено серед створених вручну.')
+                    : __('Разом із варіантом зникнуть його назви, наявність у постачальників і вибір фото.').' '
                         .VariantPriceImpact::deletionSentence($this->record, $variant);
             })
             ->action(function (array $arguments): void {
@@ -235,7 +235,7 @@ trait ManagesProductVariants
                 if ($check->isBlocked()) {
                     Notification::make()
                         ->danger()
-                        ->title('Неможливо видалити варіант')
+                        ->title(__('Неможливо видалити варіант'))
                         ->body($check->blockersSentence())
                         ->send();
 
@@ -247,7 +247,7 @@ trait ManagesProductVariants
 
                 Notification::make()
                     ->success()
-                    ->title('Варіант видалено')
+                    ->title(__('Варіант видалено'))
                     ->body(VariantPriceImpact::currentSentence($this->record))
                     ->send();
             });

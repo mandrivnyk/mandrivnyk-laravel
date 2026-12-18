@@ -45,11 +45,11 @@ final class ProductPriceColumn
     /** Same shape as VariantsBlockPresenter: `number_format(…, 0, ',', ' ')` + " грн". */
     public static function format(mixed $price): string
     {
-        return number_format((float) $price, 0, ',', ' ').' грн';
+        return number_format((float) $price, 0, ',', ' ').' '.__('грн');
     }
 
     public static function emptyPlaceholder(): HtmlString
     {
-        return new HtmlString('<span class="'.self::EMPTY_CLASS.'">'.e(self::EMPTY_TEXT).'</span>');
+        return new HtmlString('<span class="'.self::EMPTY_CLASS.'">'.e(__(self::EMPTY_TEXT)).'</span>');
     }
 }

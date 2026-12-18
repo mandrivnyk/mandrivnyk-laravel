@@ -14,7 +14,7 @@ class CreateBoardGroup extends CreateRecord
     /** P-115: see EditBoardGroup::getTitle(). */
     public function getTitle(): string|Htmlable
     {
-        return 'Створити вкладку дошки';
+        return __('Створити вкладку дошки');
     }
 
     /** P-111: the number is not typed; a new tab goes last (before "Все інше"), and is dragged from there. */

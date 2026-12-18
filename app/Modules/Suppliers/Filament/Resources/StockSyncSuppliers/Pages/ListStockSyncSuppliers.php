@@ -36,14 +36,14 @@ class ListStockSyncSuppliers extends ListRecords
             $rows = app(LegacySupplierPresetRepository::class)->presets();
         } catch (Throwable) {
             // The driver's own message is not shown: it may name the host and the user of the other database.
-            Notification::make()->title('Легасі-база не відповідає, стартові профілі взяти нізвідки.')->danger()->send();
+            Notification::make()->title(__('Легасі-база не відповідає, стартові профілі взяти нізвідки.'))->danger()->send();
 
             return;
         }
 
         $added = count(SupplierPresetImport::run($rows, apply: true)['create']);
         Notification::make()
-            ->title($added > 0 ? 'Додано стартових профілів: '.$added : 'Усі стартові профілі вже є.')
+            ->title($added > 0 ? __('Додано стартових профілів: :count', ['count' => $added]) : __('Усі стартові профілі вже є.'))
             ->success()
             ->send();
     }

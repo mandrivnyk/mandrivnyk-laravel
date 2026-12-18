@@ -23,6 +23,6 @@ class ListDeposits extends ListRecords
         $documents = (clone $held)->where('kind', DepositKind::Document->value)->count();
         $money = (clone $held)->where('kind', '!=', DepositKind::Document->value);
 
-        return 'На руках: '.OrderCardPresenter::money((float) $money->sum('held_amount')).' ('.$money->count().' шт.), документів: '.$documents.'.';
+        return __('На руках: :amount (:count шт.), документів: :documents.', ['amount' => OrderCardPresenter::money((float) $money->sum('held_amount')), 'count' => $money->count(), 'documents' => $documents]);
     }
 }

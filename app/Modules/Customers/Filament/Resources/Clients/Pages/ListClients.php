@@ -18,7 +18,7 @@ class ListClients extends ListRecords
         $waiting = AccountClaim::query()->awaiting()->count();
         // P-432: and how many numbers are shut for an account - nobody asked the manager about them, so the button says so
         $shut = count(ClaimClosures::all());
-        $label = 'Заявки на історію'.($waiting + $shut === 0 ? '' : ': '.implode(', ', array_filter([$waiting > 0 ? "чекають $waiting" : null, $shut > 0 ? "закритих номерів $shut" : null])));
+        $label = __('Заявки на історію').($waiting + $shut === 0 ? '' : ': '.implode(', ', array_filter([$waiting > 0 ? __('чекають :n', ['n' => $waiting]) : null, $shut > 0 ? __('закритих номерів :n', ['n' => $shut]) : null])));
 
         return [
             Action::make('claimsAwaiting')

@@ -124,7 +124,7 @@ final class OrderDepositPresenter
     public static function heading(array $taken): array
     {
         if ($taken === []) {
-            return ['state' => 'none', 'label' => 'Що лишив клієнт:', 'text' => 'Заставу ще не взято.'];
+            return ['state' => 'none', 'label' => __('Що лишив клієнт:'), 'text' => __('Заставу ще не взято.')];
         }
 
         $held = array_values(array_filter($taken, fn (array $t): bool => $t['held']));
@@ -132,19 +132,19 @@ final class OrderDepositPresenter
             $kept = array_filter($taken, fn (array $t): bool => $t['kept']);
 
             return ['state' => 'closed', 'label' => null, 'text' => $kept === []
-                ? 'Заставу закрито: усе повернуто, на руках нічого немає.'
-                : 'Заставу закрито: частину утримано, на руках нічого немає.'];
+                ? __('Заставу закрито: усе повернуто, на руках нічого немає.')
+                : __('Заставу закрито: частину утримано, на руках нічого немає.')];
         }
 
         $names = implode(', ', array_column($held, 'what'));
         $heldDocuments = count(array_filter($held, fn (array $t): bool => $t['document']));
         if ($heldDocuments === count($held)) {
-            return ['state' => 'document', 'label' => null, 'text' => 'На руках лишився лише документ: '.implode(', ', array_column($held, 'doc')).'. Грошей на руках немає.'];
+            return ['state' => 'document', 'label' => null, 'text' => __('На руках лишився лише документ: :docs. Грошей на руках немає.', ['docs' => implode(', ', array_column($held, 'doc'))])];
         }
 
         $documentGivenBack = $heldDocuments === 0 && count(array_filter($taken, fn (array $t): bool => $t['document'])) > 0;
 
-        return ['state' => 'held', 'label' => 'Що лишив клієнт:', 'text' => $names.($documentGivenBack ? ' (документ уже повернуто)' : '')];
+        return ['state' => 'held', 'label' => __('Що лишив клієнт:'), 'text' => $names.($documentGivenBack ? ' '.__('(документ уже повернуто)') : '')];
     }
 
     /** P-210: how many rental positions have really left the shop (booking at issued or returned). Not the order's status. */
@@ -166,13 +166,13 @@ final class OrderDepositPresenter
         }
         $issued = self::issuedCount($order);
 
-        return "Видано речей: {$issued} з {$total}".($issued === 0 ? '. Речі ще на полиці: статус замовлення їх не видає' : '');
+        return __('Видано речей: :issued з :total', ['issued' => $issued, 'total' => $total]).($issued === 0 ? __('. Речі ще на полиці: статус замовлення їх не видає') : '');
     }
 
     /** The marker the list shows next to an order that departs from the rule; null otherwise. */
     public static function listMark(Order $order): ?string
     {
-        return $order->deposit_custom_note === null ? null : 'індивід. застава';
+        return $order->deposit_custom_note === null ? null : __('індивід. застава');
     }
 
     /**
@@ -203,7 +203,7 @@ final class OrderDepositPresenter
         return [
             'full' => $full === null ? null : OrderCardPresenter::money($full),
             'with_document' => $full === null ? null : OrderCardPresenter::money(DepositRule::moneyWithDocument($full, $percent)),
-            'today_full' => ($orderId !== null && $todayFull !== $full) ? (OrderCardPresenter::money($todayFull) ?? 'невідомо') : null,
+            'today_full' => ($orderId !== null && $todayFull !== $full) ? (OrderCardPresenter::money($todayFull) ?? __('невідомо')) : null,
             'percent' => $percent,
             'documents' => $own ? array_values((array) $order->deposit_documents) : $rule->documents,
             'forms' => $own ? array_values((array) $order->deposit_forms) : $rule->forms,

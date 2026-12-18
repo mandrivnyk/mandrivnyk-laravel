@@ -95,7 +95,7 @@ class DepositResource extends SentenceCaseResource
                 TextColumn::make('order.customer.name')->label(fn () => __('Клієнт'))->placeholder('—')->toggleable(),
                 TextColumn::make('kind')->label(fn () => __('Що на руках'))->state(fn (Deposit $record): string => DepositWords::what($record))
                     // P-270: money and a document taken together are one deposit of two rows; the list says so beside each.
-                    ->description(fn (Deposit $record): ?string => ($p = DepositSets::partners($record->order?->deposits ?? collect())[$record->id] ?? null) === null ? null : 'одна застава разом із: '.DepositWords::what($p))
+                    ->description(fn (Deposit $record): ?string => ($p = DepositSets::partners($record->order?->deposits ?? collect())[$record->id] ?? null) === null ? null : __('одна застава разом із: :what', ['what' => DepositWords::what($p)]))
                     ->toggleable(),
                 TextColumn::make('status')->label(fn () => __('Стан'))->badge()
                     ->state(fn (Deposit $record): string => DepositWords::status($record->status))->toggleable(),

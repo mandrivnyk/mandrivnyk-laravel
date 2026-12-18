@@ -110,18 +110,18 @@ class StaticPageResource extends SentenceCaseResource
             // P-639 (the owner, 08.11): each language's block is the whole text of a page - measured 1333 px
             // on 1600 - and a form of two of them cannot be seen at once. They fold.
             $sections[] = Section::make($word)->collapsible()->schema([
-                Text::make('Перекладу цією мовою немає, і форма його не вигадує.')
+                Text::make(__('Перекладу цією мовою немає, і форма його не вигадує.'))
                     ->visible(fn (?StaticPage $record): bool => ! $has($record)),
                 // Plain text, not a disabled field: a field's value reaches the browser through the component's state, and the
                 // address must be on the page for whoever reads it. Nothing named `slug` is in the form, so nothing can move it.
-                Text::make(fn (?StaticPage $record): string => 'Адреса (змінити не можна): '.($record?->translations->firstWhere('locale', $locale)?->slug ?? ''))
+                Text::make(fn (?StaticPage $record): string => __('Адреса (змінити не можна):').' '.($record?->translations->firstWhere('locale', $locale)?->slug ?? ''))
                     ->visible($has),
-                Text::make('Адреса стоїть у знімку SEO: сторінка, що переїхала, дала б 404 тому, хто має стару.')->visible($has),
+                Text::make(__('Адреса стоїть у знімку SEO: сторінка, що переїхала, дала б 404 тому, хто має стару.'))->visible($has),
                 TextInput::make($locale.'.name')->label(fn () => __('Назва (заголовок на сторінці)'))->required()->maxLength(255)->visible($has),
                 TextInput::make($locale.'.title')->label(fn () => __('SEO-заголовок'))->maxLength(255)->visible($has),
                 Textarea::make($locale.'.description')->label(fn () => __('Опис (meta description)'))->rows(3)->visible($has),
                 Textarea::make($locale.'.content')->label(fn () => __('Вміст (HTML як є)'))->rows(30)->visible($has)
-                    ->helperText('Розмітка зберігається побайтово, як введено: без редактора, без перетворень.')
+                    ->helperText(__('Розмітка зберігається побайтово, як введено: без редактора, без перетворень.'))
                     ->extraInputAttributes(['spellcheck' => 'false', 'style' => 'font-family: ui-monospace, monospace; font-size: 0.85rem; tab-size: 4;']),
             ]);
         }
@@ -131,13 +131,13 @@ class StaticPageResource extends SentenceCaseResource
             // this screen as «no columns at all» and so never saw that «Публікація» - two checkboxes, 217 px -
             // stood in the left column with 1140 px of nothing under it while «Українська» filled the right.
             // The blind spot was the guard's, not this screen's: see `AdminFormsAreCompactTest`.
-            Section::make('Публікація')->columnSpanFull()->schema([
+            Section::make(__('Публікація'))->columnSpanFull()->schema([
                 Checkbox::make('is_published')->label(fn () => __('Сторінку опубліковано')),
                 // P-597: ONE switch for BOTH places on purpose - the strip above the header (P-583) and the column
                 // of the footer (P-584) show the same set, and splitting the switch is how two lists of one thing
                 // begin. The order is the order of this list (`sort`), which the table below lets him drag.
                 Checkbox::make('in_info_strip')->label(fn () => __('Показувати у смужці інфо-лінків і у футері'))
-                    ->helperText('Обидва місця беруть один набір. Неопублікована сторінка й сторінка без перекладу цією мовою не показуються в жодному разі.'),
+                    ->helperText(__('Обидва місця беруть один набір. Неопублікована сторінка й сторінка без перекладу цією мовою не показуються в жодному разі.')),
             ]),
             ...$sections,
         ]);

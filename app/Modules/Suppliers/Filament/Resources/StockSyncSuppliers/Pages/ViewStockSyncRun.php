@@ -65,7 +65,7 @@ class ViewStockSyncRun extends Page implements HasTable
 
     public function getTitle(): string
     {
-        return 'Прогін #'.$this->runId;
+        return __('Прогін #:id', ['id' => $this->runId]);
     }
 
     protected function getHeaderActions(): array
@@ -120,11 +120,11 @@ class ViewStockSyncRun extends Page implements HasTable
                         : (string) $item->row_number),
                 TextColumn::make('status')->label(fn () => __('Стан'))->badge()
                     ->formatStateUsing(fn (StockSyncItemStatus $state): string => match ($state) {
-                        StockSyncItemStatus::Matched => 'Зіставлено',
-                        StockSyncItemStatus::Unmatched => 'Немає в каталозі',
-                        StockSyncItemStatus::Ambiguous => 'Неоднозначно',
-                        StockSyncItemStatus::Invalid => 'Непридатний',
-                        StockSyncItemStatus::Zeroed => 'Обнулено',
+                        StockSyncItemStatus::Matched => __('Зіставлено'),
+                        StockSyncItemStatus::Unmatched => __('Немає в каталозі'),
+                        StockSyncItemStatus::Ambiguous => __('Неоднозначно'),
+                        StockSyncItemStatus::Invalid => __('Непридатний'),
+                        StockSyncItemStatus::Zeroed => __('Обнулено'),
                     }),
                 TextColumn::make('vendor_code')->label(fn () => __('Артикул'))->placeholder('—')->toggleable()
                     ->state(fn (StockSyncItem $item): ?string => self::words($item->vendor_code) ?? self::words($item->variant?->article)),
@@ -157,9 +157,9 @@ class ViewStockSyncRun extends Page implements HasTable
         return Action::make('createProduct')->label(fn () => __('Створити товар'))
             ->icon(Heroicon::OutlinedPlusCircle)->color('gray')
             ->visible(fn (StockSyncItem $item): bool => $item->status === StockSyncItemStatus::Unmatched)
-            ->modalHeading('Створити товар із рядка прайса')
+            ->modalHeading(__('Створити товар із рядка прайса'))
             ->modalDescription(fn (StockSyncItem $item): string => ProductFromSupplierRow::summary($item))
-            ->modalSubmitActionLabel('Створити чернетку')
+            ->modalSubmitActionLabel(__('Створити чернетку'))
             ->schema([
                 Select::make('categoryId')
                     ->label(fn () => __('Категорія'))
@@ -183,14 +183,14 @@ class ViewStockSyncRun extends Page implements HasTable
                 // catalogue may have gained exactly this identifier - from another row of the same run.
                 $blocker = $maker->blocker($item);
                 if ($blocker !== null) {
-                    Notification::make()->title('Товар не створено')->body($blocker)->warning()->send();
+                    Notification::make()->title(__('Товар не створено'))->body($blocker)->warning()->send();
 
                     return null;
                 }
 
                 $product = $maker->create($item, CatalogueCategory::findOrFail($data['categoryId']));
 
-                Notification::make()->title('Створено чернетку товару з рядка прайса')->success()->send();
+                Notification::make()->title(__('Створено чернетку товару з рядка прайса'))->success()->send();
 
                 return redirect(CatalogueProductResource::getUrl('edit', ['record' => $product]));
             });

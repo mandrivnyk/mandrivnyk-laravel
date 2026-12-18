@@ -67,6 +67,7 @@ final class ProductReadinessColumn
         return TextColumn::make('readiness')
             ->label(fn () => __('Готовність'))
             ->state(fn (CatalogueProduct $record): array => self::lacks($record))
+            ->formatStateUsing(fn (string $state): string => __($state))
             ->badge()
             ->color(fn (string $state): string => $state === self::NO_VARIANT ? 'danger' : 'warning')
             ->placeholder('—')
@@ -78,10 +79,10 @@ final class ProductReadinessColumn
         return SelectFilter::make('readiness')
             ->label(fn () => __('Незавершені'))
             ->options([
-                'no_variant' => 'Без варіанта',
-                'no_tariff' => 'Без тарифу',
-                'no_name_uk' => 'Без української назви',
-                'no_name_ru' => 'Без російської назви',
+                'no_variant' => __('Без варіанта'),
+                'no_tariff' => __('Без тарифу'),
+                'no_name_uk' => __('Без української назви'),
+                'no_name_ru' => __('Без російської назви'),
             ])
             ->query(fn (Builder $query, array $data): Builder => match ($data['value'] ?? null) {
                 'no_variant' => $query->whereDoesntHave('variants'),

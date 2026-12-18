@@ -43,7 +43,7 @@ class BoardModelOrder extends Page implements HasTable
 
     public function getSubheading(): ?string
     {
-        return 'Перетягніть модель туди, де їй місце у вкладці. Моделі без місця стоять після розставлених, за назвою.';
+        return __('Перетягніть модель туди, де їй місце у вкладці. Моделі без місця стоять після розставлених, за назвою.');
     }
 
     /** @var array<string, string>|null */
@@ -88,7 +88,7 @@ class BoardModelOrder extends Page implements HasTable
                 TextColumn::make('label')->label(fn () => __('Модель'))
                     ->state(fn (CatalogueProduct $r) => $r->short_name ?? LocalizedName::of($r->translations) ?? $r->slug)
                     ->description(fn (CatalogueProduct $r) => $r->short_name === null ? null : (LocalizedName::of($r->translations) ?? $r->slug)),
-                TextColumn::make('board_sort')->label(fn () => __('Місце'))->placeholder('за назвою'),
+                TextColumn::make('board_sort')->label(fn () => __('Місце'))->placeholder(__('за назвою')),
             ]);
     }
 }

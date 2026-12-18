@@ -75,29 +75,29 @@ class ClientResource extends SentenceCaseResource
     public static function infolist(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make('Хто')
+            Section::make(__('Хто'))
                 ->columnSpanFull()
                 ->schema([
                     View::make('filament.customers.who')->viewData(fn (?Client $record): array => ['client' => $record]),
                 ]),
-            Section::make('Звідки')
+            Section::make(__('Звідки'))
                 ->columnSpanFull()
                 ->schema([
                     View::make('filament.customers.origins')->viewData(fn (?Client $record): array => ['client' => $record]),
                 ]),
             // P-278: the old names and phones live here; the card is gated by ClientPolicy::view, and so is this.
-            Section::make('Виправлення даних')
+            Section::make(__('Виправлення даних'))
                 ->columnSpanFull()
                 ->schema([
                     View::make('filament.customers.journal')->viewData(fn (?Client $record): array => ['journal' => ClientJournal::about($record)]),
                 ]),
             // P-426: who claimed the history on this number, what was given and kept back, and whether it was taken back.
-            Section::make('Привласнення історії')
+            Section::make(__('Привласнення історії'))
                 ->columnSpanFull()
                 ->schema([
                     View::make('filament.customers.claims')->viewData(fn (?Client $record): array => ['claims' => self::claimsOn($record), 'attempts' => self::attemptsOn($record)]),
                 ]),
-            Section::make('Замовлення')
+            Section::make(__('Замовлення'))
                 ->columnSpanFull()
                 ->schema([
                     View::make('filament.customers.orders')->viewData(fn (?Client $record): array => ['client' => $record]),
@@ -146,7 +146,7 @@ class ClientResource extends SentenceCaseResource
                 ->withCount('orders')
                 ->withMax('rentalBookings', 'date_from'))
             ->defaultSort(fn (Builder $query) => $query->orderBy('name')->orderBy('id'))
-            ->searchPlaceholder('Телефон, імʼя')
+            ->searchPlaceholder(__('Телефон, імʼя'))
             // P-66: not Filament's per-column word splitting. A phone-like query
             // goes whole to phone_key, a name is searched word by word.
             ->searchable()

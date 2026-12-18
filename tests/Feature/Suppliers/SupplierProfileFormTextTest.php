@@ -32,6 +32,16 @@ class SupplierProfileFormTextTest extends TestCase
     use CreatesStorefrontRecords;
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // P-680: a Livewire test builds the panel WITHOUT its middleware, so nothing pins the
+        // language and `app.locale` - `en` - answers `__()`. Over HTTP `SetAdminLocale` pins it
+        // from the user, defaulting to `locales.default` (P-671/P-672); this is that same pin.
+        app()->setLocale((string) config('locales.default'));
+    }
+
     /** Checked in {@see self::test_the_modals_and_the_notifications_say_the_legacys_words()}: not in the page's markup. */
     private const IN_A_MODAL_OR_A_NOTIFICATION = [
         'діє для всіх постачальників завжди', 'Режим сторони L/R за замовчуванням (якщо профіль його не перевизначає):',

@@ -24,7 +24,7 @@ final class OrderFormDeposit
 {
     public static function section(bool $edit, ?\Closure $exceptOrderId = null): Section
     {
-        return Section::make('Застава')->columnSpanFull()->extraAttributes(['class' => 'adm-ord-block'])->schema([
+        return Section::make(__('Застава'))->columnSpanFull()->extraAttributes(['class' => 'adm-ord-block'])->schema([
             View::make('filament.orders.create-deposit')->viewData(fn (Get $get): array => [
                 'deposit' => OrderDepositPresenter::preview(
                     OrderFormPresenter::depositLines(OrderFormDates::linesOf($get), $exceptOrderId ? $exceptOrderId() : null),
@@ -34,7 +34,7 @@ final class OrderFormDeposit
             ]),
             Toggle::make('deposit_custom')
                 ->label(fn () => __('Індивідуальна застава'))
-                ->helperText('Відступ від правила: інша сума, інший документ чи кілька. Сума й текст вводяться вручну і лишаються в замовленні.')
+                ->helperText(__('Відступ від правила: інша сума, інший документ чи кілька. Сума й текст вводяться вручну і лишаються в замовленні.'))
                 ->default(false)
                 ->live(),
             TextInput::make('deposit_custom_amount')
@@ -48,7 +48,7 @@ final class OrderFormDeposit
                 ->label(fn () => __('Що погоджено'))
                 ->rows(3)
                 ->maxLength(CustomDeposit::NOTE_MAX)
-                ->helperText('Наприклад: «тільки паспорт, без грошей» або «2000 грн і права».')
+                ->helperText(__('Наприклад: «тільки паспорт, без грошей» або «2000 грн і права».'))
                 ->visible(fn (Get $get): bool => (bool) $get('deposit_custom'))
                 ->required(fn (Get $get): bool => (bool) $get('deposit_custom')),
         ]);

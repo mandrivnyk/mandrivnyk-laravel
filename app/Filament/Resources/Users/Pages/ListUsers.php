@@ -13,7 +13,7 @@ class ListUsers extends ListRecords
 
     public function getSubheading(): string|Htmlable|null
     {
-        return UserResource::NOT_DELETED;
+        return __(UserResource::NOT_DELETED);
     }
 
     protected function getHeaderActions(): array

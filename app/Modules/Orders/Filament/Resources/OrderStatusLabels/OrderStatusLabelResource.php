@@ -73,17 +73,17 @@ class OrderStatusLabelResource extends SentenceCaseResource
         return $schema->components([
             TextInput::make('code')
                 ->label(fn () => __('Код (змінити не можна)'))
-                ->helperText('Код тримає правила: силу щабля, зайнятість одиниці, зіставлення з бронюванням.')
+                ->helperText(__('Код тримає правила: силу щабля, зайнятість одиниці, зіставлення з бронюванням.'))
                 ->disabled()
                 ->dehydrated(false),
             TextInput::make('name_uk')->label(fn () => __('Назва українською'))->maxLength(255)
-                ->helperText('Порожня — покажеться код.'),
+                ->helperText(__('Порожня — покажеться код.')),
             TextInput::make('name_ru')->label(fn () => __('Назва російською'))->maxLength(255)
-                ->helperText('Порожня — покажеться код.'),
+                ->helperText(__('Порожня — покажеться код.')),
             Select::make('color')->label(fn () => __('Колір'))->options(OrderStatusLabels::COLORS)->native(false),
             Select::make('icon')->label(fn () => __('Іконка'))->options(OrderStatusLabels::ICONS)->native(false),
             TextInput::make('sort_order')->label(fn () => __('Порядок'))->numeric()->integer()->minValue(0)->maxValue(65535)->required()
-                ->helperText('Лише для ока: порядок кнопок і списків. Нічого не дозволяє й не забороняє.'),
+                ->helperText(__('Лише для ока: порядок кнопок і списків. Нічого не дозволяє й не забороняє.')),
         ]);
     }
 

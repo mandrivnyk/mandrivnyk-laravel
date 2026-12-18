@@ -14,7 +14,7 @@ class EditBoardGroup extends EditRecord
     /** P-115: Filament title-cases the model label ("Змінити Вкладка Дошки"); the accusative is spelled out, as P-113 did for categories. */
     public function getTitle(): string|Htmlable
     {
-        return 'Змінити вкладку дошки';
+        return __('Змінити вкладку дошки');
     }
 
     /** Deleting a group only moves its categories to "Все інше": no product or category is touched. */

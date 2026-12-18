@@ -144,7 +144,7 @@ class FleetModelMapScreen extends Page
                     ->label(fn () => __('Товар'))
                     ->searchable()
                     ->preload()
-                    ->placeholder('Не вибрано: рядок порожній, рішення немає')
+                    ->placeholder(__('Не вибрано: рядок порожній, рішення немає'))
                     ->getSearchResultsUsing(fn (string $search): array => static::search($search))
                     ->getOptionLabelUsing(fn ($value): ?string => static::label((int) $value)),
             ]);
@@ -183,19 +183,19 @@ class FleetModelMapScreen extends Page
     {
         $screen = $this->screen();
         $components = [
-            Text::make(self::COMMIT),
+            Text::make(__(self::COMMIT)),
         ];
         if ($screen['error'] !== null) {
-            $components[] = Text::make('Файл не прочитано: '.$screen['error'].' Створити його можна командою rental:fleet:apply-sheet --sync-map.');
+            $components[] = Text::make(__('Файл не прочитано: :error Створити його можна командою rental:fleet:apply-sheet --sync-map.', ['error' => $screen['error']]));
         } else {
             if ($screen['rows'] === []) {
-                $components[] = Text::make($screen['withUnits'] === 0 && $screen['shortOnly'] === 0 ? self::NO_QUANTITIES : self::DONE);
+                $components[] = Text::make($screen['withUnits'] === 0 && $screen['shortOnly'] === 0 ? __(self::NO_QUANTITIES) : __(self::DONE));
             } else {
                 $short = count(array_filter($screen['rows'], fn ($r) => $r['short_name_only']));
-                $components[] = Text::make('Моделей без товару: '.count($screen['rows']).($short > 0 ? ", з них {$short} без кількості: вони дають лише коротку назву моделі, а не одиниці" : '').'. Кандидат лише підказка: перевірте три числа біля нього, особливо бронювання. Одиниць цей екран не створює.');
+                $components[] = Text::make(__('Моделей без товару: :count', ['count' => count($screen['rows'])]).($short > 0 ? __(', з них :short без кількості: вони дають лише коротку назву моделі, а не одиниці', ['short' => $short]) : '').__('. Кандидат лише підказка: перевірте три числа біля нього, особливо бронювання. Одиниць цей екран не створює.'));
             }
             if ($screen['decided'] !== []) {
-                $components[] = Text::make('Вже зіставлено: '.count($screen['decided']).' (нижче, після моделей без товару). Рішення можна змінити або зняти: очистьте вибір, і рядок у файлі стане порожнім. Одиниць, що вже заведені, ні зміна, ні зняття не видаляє.');
+                $components[] = Text::make(__('Вже зіставлено: :count (нижче, після моделей без товару). Рішення можна змінити або зняти: очистьте вибір, і рядок у файлі стане порожнім. Одиниць, що вже заведені, ні зміна, ні зняття не видаляє.', ['count' => count($screen['decided'])]));
             }
         }
         if ($screen['error'] === null && ($screen['rows'] !== [] || $screen['decided'] !== [])) {
@@ -239,7 +239,7 @@ class FleetModelMapScreen extends Page
             $value = ((array) $this->data)[static::field($key)] ?? null;
             $to = is_numeric($value) && (int) $value > 0 ? (int) $value : null;
             if ($to !== null && ! CatalogueProduct::query()->whereKey($to)->exists()) {
-                $refused[] = $row['model'].' (товару '.$to.' у каталозі немає)';
+                $refused[] = $row['model'].' '.__('(товару :product у каталозі немає)', ['product' => $to]);
 
                 continue;
             }
@@ -250,11 +250,11 @@ class FleetModelMapScreen extends Page
 
         $notes = [];
         if ($refused !== []) {
-            $notes[] = 'Не прийнято, рядок лишився як був: '.implode('; ', $refused).'.';
+            $notes[] = __('Не прийнято, рядок лишився як був: :rows.', ['rows' => implode('; ', $refused)]);
         }
         if ($changes === []) {
-            Notification::make()->warning()->title('Нічого не змінено')
-                ->body(trim('Жоден рядок не відрізняється від файлу, тому файл не чіпали. '.implode(' ', $notes)))->persistent()->send();
+            Notification::make()->warning()->title(__('Нічого не змінено'))
+                ->body(trim(__('Жоден рядок не відрізняється від файлу, тому файл не чіпали.').' '.implode(' ', $notes)))->persistent()->send();
             $this->baseline = $this->baselineOf($screen);
             $this->data = $this->initial($screen);
 
@@ -271,30 +271,30 @@ class FleetModelMapScreen extends Page
         foreach ([...$result['written'], ...$result['cleared']] as $key) {
             $row = $shown[$key];
             if (($row['existing_units'] ?? 0) > 0) {
-                $units[] = $row['model'].': за товаром '.$before[$key].' уже заведено одиниць '.$row['existing_units'];
+                $units[] = __(':model: за товаром :product уже заведено одиниць :units', ['model' => $row['model'], 'product' => $before[$key], 'units' => $row['existing_units']]);
             }
         }
         if ($units !== []) {
-            $notes[] = 'Одиниці вже створені й лишилися на місці: '.implode('; ', $units).'. Якщо вони хибні, видаліть їх руками.';
+            $notes[] = __('Одиниці вже створені й лишилися на місці: :units. Якщо вони хибні, видаліть їх руками.', ['units' => implode('; ', $units)]);
         }
         if ($result['conflict'] !== []) {
-            $notes[] = 'Не записано, бо файл за цей час змінили: '.implode(', ', array_map(fn ($k) => $shown[$k]['model'], array_keys($result['conflict']))).'. Рядки перечитано, перевірте й повторіть.';
+            $notes[] = __('Не записано, бо файл за цей час змінили: :models. Рядки перечитано, перевірте й повторіть.', ['models' => implode(', ', array_map(fn ($k) => $shown[$k]['model'], array_keys($result['conflict'])))]);
         }
         if ($result['missing'] !== []) {
-            $notes[] = 'Нема що знімати, рядка немає у файлі: '.implode(', ', array_map(fn ($k) => $shown[$k]['model'], $result['missing'])).'.';
+            $notes[] = __('Нема що знімати, рядка немає у файлі: :models.', ['models' => implode(', ', array_map(fn ($k) => $shown[$k]['model'], $result['missing']))]);
         }
         if ($result['unchanged'] !== []) {
-            $notes[] = 'Вже було так у файлі: '.implode(', ', array_map(fn ($k) => $shown[$k]['model'], $result['unchanged'])).'.';
+            $notes[] = __('Вже було так у файлі: :models.', ['models' => implode(', ', array_map(fn ($k) => $shown[$k]['model'], $result['unchanged']))]);
         }
 
         if ($done === 0) {
-            Notification::make()->danger()->title('Файл не змінено')->body(implode(' ', $notes))->persistent()->send();
+            Notification::make()->danger()->title(__('Файл не змінено'))->body(implode(' ', $notes))->persistent()->send();
 
             return;
         }
-        $head = 'Записано: '.count($result['written']).', знято: '.count($result['cleared']).', додано рядків: '.count($result['appended']).'.';
-        $n = Notification::make()->title("Змінено рядків: {$done}")
-            ->body($head.' Файл docs/migration/fleet-model-map.tsv змінено: його треба закомітити. '.implode(' ', $notes))->persistent();
+        $head = __('Записано: :written, знято: :cleared, додано рядків: :appended.', ['written' => count($result['written']), 'cleared' => count($result['cleared']), 'appended' => count($result['appended'])]);
+        $n = Notification::make()->title(__('Змінено рядків: :count', ['count' => $done]))
+            ->body($head.' '.__('Файл docs/migration/fleet-model-map.tsv змінено: його треба закомітити.').' '.implode(' ', $notes))->persistent();
         ($notes === [] ? $n->success() : $n->warning())->send();
     }
 }

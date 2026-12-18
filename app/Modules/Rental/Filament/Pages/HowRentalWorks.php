@@ -79,6 +79,6 @@ class HowRentalWorks extends Page
 
     public function getSubheading(): ?string
     {
-        return 'Порядок дій, не підстави рішень. Описано лише те, що є на екранах сьогодні.';
+        return __('Порядок дій, не підстави рішень. Описано лише те, що є на екранах сьогодні.');
     }
 }

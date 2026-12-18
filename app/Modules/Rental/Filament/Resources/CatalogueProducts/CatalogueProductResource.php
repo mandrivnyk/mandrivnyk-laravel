@@ -119,9 +119,9 @@ class CatalogueProductResource extends SentenceCaseResource
             ->icon(Heroicon::OutlinedClipboardDocument)
             ->color('gray')
             ->size('sm')
-            ->modalHeading('Скопіювати тариф з товару')
-            ->modalDescription('Лише товари з тією самою материнською категорією та її підкатегоріями, що мають тариф. Значення тільки заповнять форму - потім натисніть «Зберегти».')
-            ->modalSubmitActionLabel('Заповнити форму')
+            ->modalHeading(__('Скопіювати тариф з товару'))
+            ->modalDescription(__('Лише товари з тією самою материнською категорією та її підкатегоріями, що мають тариф. Значення тільки заповнять форму - потім натисніть «Зберегти».'))
+            ->modalSubmitActionLabel(__('Заповнити форму'))
             ->schema(fn ($livewire, ?CatalogueProduct $record) => [
                 Select::make('source_id')
                     ->label(fn () => __('Товар'))
@@ -129,7 +129,7 @@ class CatalogueProductResource extends SentenceCaseResource
                     ->searchable()
                     ->native(false)
                     ->required()
-                    ->placeholder('Оберіть товар із тарифом'),
+                    ->placeholder(__('Оберіть товар із тарифом')),
             ])
             ->action(function (array $data, Set $set, $livewire, ?CatalogueProduct $record) use ($categoryOf): void {
                 $categoryId = $categoryOf($livewire, $record);
@@ -141,7 +141,7 @@ class CatalogueProductResource extends SentenceCaseResource
                 $state = $source ? TariffCopySource::formState($source) : null;
 
                 if ($state === null) {
-                    Notification::make()->title('Не вдалося взяти тариф цього товару')->danger()->send();
+                    Notification::make()->title(__('Не вдалося взяти тариф цього товару'))->danger()->send();
 
                     return;
                 }
@@ -152,7 +152,7 @@ class CatalogueProductResource extends SentenceCaseResource
                 $set('tariff.weekend_mode', $state['tariff']['weekend_mode']);
                 $set('tariff_tiers', $state['tariff_tiers']);
 
-                Notification::make()->title('Тариф підставлено у форму - натисніть «Зберегти»')->success()->send();
+                Notification::make()->title(__('Тариф підставлено у форму - натисніть «Зберегти»'))->success()->send();
             });
     }
 
@@ -162,7 +162,7 @@ class CatalogueProductResource extends SentenceCaseResource
             ->components([
                 // P-639 (the owner, 08.11): «Основне» is 1261 px on 1600 - taller than the window - so it
                 // folds, and what is under it can be reached without scrolling past the whole of it.
-                Section::make('Основне')
+                Section::make(__('Основне'))
                     ->collapsible()
                     ->schema([
                         TextInput::make('slug')
@@ -172,12 +172,12 @@ class CatalogueProductResource extends SentenceCaseResource
                             ->unique(ignoreRecord: true),
                         TextInput::make('short_name')
                             ->label(fn () => __('Коротка назва для дошки'))
-                            ->helperText('Як модель називає менеджер: «Alfa 2+1», «Bravo 2 Alu». Одна для всіх мов. Видно лише в заголовку стовпця дошки зайнятості; порожньо — дошка показує повну назву каталогу. Нічим не заповнюється автоматично.')
+                            ->helperText(__('Як модель називає менеджер: «Alfa 2+1», «Bravo 2 Alu». Одна для всіх мов. Видно лише в заголовку стовпця дошки зайнятості; порожньо — дошка показує повну назву каталогу. Нічим не заповнюється автоматично.'))
                             ->maxLength(64)
                             ->dehydrateStateUsing(fn (?string $state): ?string => ($state = trim((string) $state)) === '' ? null : $state),
                         TextInput::make('article')
                             ->label(fn () => __('Артикул'))
-                            ->helperText('Похідне: артикул головного варіанта (як у легасі; без головного — першого за порядком). Він може бути не з того варіанта, що ціна. Змінюється на варіанті, не тут.')
+                            ->helperText(__('Похідне: артикул головного варіанта (як у легасі; без головного — першого за порядком). Він може бути не з того варіанта, що ціна. Змінюється на варіанті, не тут.'))
                             ->disabled()
                             ->dehydrated(false),
                         Toggle::make('is_rentable')
@@ -196,7 +196,7 @@ class CatalogueProductResource extends SentenceCaseResource
                             ->schema([
                                 Select::make('catalogue_category_id')
                                     ->label(fn () => __('Категорія'))
-                                    ->helperText('Може бути порожньою — у легасі так само є товари без категорії')
+                                    ->helperText(__('Може бути порожньою — у легасі так само є товари без категорії'))
                                     ->options(
                                         fn () => CatalogueCategory::query()
                                             ->with('translations')
@@ -213,7 +213,7 @@ class CatalogueProductResource extends SentenceCaseResource
                                 // `SyncsExtraCategories` and the helper's own docblock.
                                 Select::make('categories')
                                     ->label(fn () => __('Додаткові категорії'))
-                                    ->helperText('Де товар показується, крім власної категорії. Категорія з поля «Категорія» лишається тут завжди — зняти її можна, лише змінивши саму категорію (ADR 0016).')
+                                    ->helperText(__('Де товар показується, крім власної категорії. Категорія з поля «Категорія» лишається тут завжди — зняти її можна, лише змінивши саму категорію (ADR 0016).'))
                                     ->multiple()
                                     ->options(
                                         fn () => CatalogueCategory::query()
@@ -236,12 +236,12 @@ class CatalogueProductResource extends SentenceCaseResource
                             ]),
                         TextInput::make('min_rental_days')
                             ->label(fn () => __('Мін. днів оренди (перевизначення)'))
-                            ->helperText('Порожньо — діє загальне налаштування')
+                            ->helperText(__('Порожньо — діє загальне налаштування'))
                             ->numeric()
                             ->minValue(1),
                         Toggle::make('tracks_units')
                             ->label(fn () => __('Стежимо за кожною річчю окремо'))
-                            ->helperText('Увімкнено: кожна річ — одиниця в парку, і кількість рахується з них. Вимкнено: кількість вводите тут, одиниць немає. Змінити режим, коли вже щось введено, система не дає: спершу прибріть введене.')
+                            ->helperText(__('Увімкнено: кожна річ — одиниця в парку, і кількість рахується з них. Вимкнено: кількість вводите тут, одиниць немає. Змінити режим, коли вже щось введено, система не дає: спершу прибріть введене.'))
                             ->default(false)
                             ->live()
                             ->rules([
@@ -256,26 +256,26 @@ class CatalogueProductResource extends SentenceCaseResource
                                     // whatever it carries is dropped on save.
                                     $entered = $get('fleet_capacity');
                                     if ($value && ! $record->tracks_units && $entered !== null && $entered !== '') {
-                                        $fail('Спершу очистіть введену місткість: у режимі «стежимо» кількість береться з одиниць.');
+                                        $fail(__('Спершу очистіть введену місткість: у режимі «стежимо» кількість береться з одиниць.'));
                                     }
                                     if (! $value && $record->tracks_units && $record->fleetUnits()->exists()) {
-                                        $fail('У моделі є заведені одиниці: з режиму «стежимо» перемкнути не можна.');
+                                        $fail(__('У моделі є заведені одиниці: з режиму «стежимо» перемкнути не можна.'));
                                     }
                                 },
                             ]),
                         TextInput::make('fleet_capacity')
                             ->label(fn () => __('Скільки є, од.'))
-                            ->helperText('Лише коли за кожною річчю не стежимо. Порожньо означає «невідомо», а не нуль.')
+                            ->helperText(__('Лише коли за кожною річчю не стежимо. Порожньо означає «невідомо», а не нуль.'))
                             ->placeholder(function (Get $get, ?CatalogueProduct $record): string {
                                 if (! $get('tracks_units')) {
-                                    return 'невідомо';
+                                    return __('невідомо');
                                 }
                                 // P-120: mode and number from one source. Units can only exist on a
                                 // model saved as tracked; before the switch is saved there are none,
                                 // whatever capacity is stored (that number is not derived from units).
                                 $units = $record?->tracks_units ? $record->capacity() : null;
 
-                                return $units === null ? 'рахується з одиниць: їх ще не заведено, невідомо' : 'рахується з одиниць: '.$units;
+                                return $units === null ? __('рахується з одиниць: їх ще не заведено, невідомо') : __('рахується з одиниць: :units', ['units' => $units]);
                             })
                             ->numeric()
                             ->minValue(0)
@@ -292,13 +292,13 @@ class CatalogueProductResource extends SentenceCaseResource
                             ->minValue(0),
                         TextInput::make('price')
                             ->label(fn () => __('Ціна на сайті, грн'))
-                            ->helperText('Похідне (ADR 0023): ціна б/в-варіанта; немає б/в — перший новий за сортуванням. Немає жодного варіанта — порожньо, не 0')
-                            ->placeholder('— немає жодного варіанта, ціни немає —')
+                            ->helperText(__('Похідне (ADR 0023): ціна б/в-варіанта; немає б/в — перший новий за сортуванням. Немає жодного варіанта — порожньо, не 0'))
+                            ->placeholder(__('— немає жодного варіанта, ціни немає —'))
                             ->disabled()
                             ->dehydrated(false),
                         TextInput::make('deposit_amount')
                             ->label(fn () => __('Застава, грн'))
-                            ->helperText('Порожньо = порахувати з ціни б/в, а без неї — з ціни нового; 0 = застави немає (ADR 0014). Це різні речі')
+                            ->helperText(__('Порожньо = порахувати з ціни б/в, а без неї — з ціни нового; 0 = застави немає (ADR 0014). Це різні речі'))
                             ->numeric()
                             ->minValue(0),
                         TextInput::make('legacy_id')
@@ -311,21 +311,21 @@ class CatalogueProductResource extends SentenceCaseResource
 
                 // P-674 (ADR 0041): one tab per language of `config('locales.content')`, in its order.
                 // Two of them were written out here, and a third would have had to be written out too.
-                Tabs::make('Переклади')
+                Tabs::make(__('Переклади'))
                     ->tabs(array_values(array_map(
                         fn (string $locale, string $endonym) => Tab::make($locale)
                             ->label($endonym)
                             // The badge says «немає» for a language this record has no row in - the
                             // normal state of a new language, not a fault (ADR 0009: a missing
                             // translation is never invented from another).
-                            ->badge(fn (?CatalogueProduct $record) => ($record && ! $record->translations->firstWhere('locale', $locale)) ? 'немає' : null)
+                            ->badge(fn (?CatalogueProduct $record) => ($record && ! $record->translations->firstWhere('locale', $locale)) ? __('немає') : null)
                             ->badgeColor('warning')
                             ->schema(static::translationFieldset($locale)),
                         array_keys(LanguageNames::content()),
                         array_values(LanguageNames::content()),
                     ))),
 
-                Section::make('Тариф')
+                Section::make(__('Тариф'))
                     ->schema([
                         Actions::make([static::copyTariffAction()])
                             ->key('tariff-copy')
@@ -343,7 +343,7 @@ class CatalogueProductResource extends SentenceCaseResource
                             ->default(0),
                         TextInput::make('tariff.tier_count')
                             ->label(fn () => __('Довжина сходів (днів)'))
-                            ->helperText('Після цього дня застосовується "ціна за кожен наступний день"')
+                            ->helperText(__('Після цього дня застосовується "ціна за кожен наступний день"'))
                             ->required()
                             ->numeric()
                             ->minValue(0)
@@ -351,23 +351,23 @@ class CatalogueProductResource extends SentenceCaseResource
                             ->live(),
                         Select::make('tariff.weekend_mode')
                             ->label(fn () => __('Акція вихідних'))
-                            ->helperText('Порожньо = успадкувати із загальних налаштувань')
+                            ->helperText(__('Порожньо = успадкувати із загальних налаштувань'))
                             ->options([
-                                WeekendMode::Enabled->value => 'Увімкнена для цього товару',
-                                WeekendMode::Disabled->value => 'Вимкнена для цього товару',
+                                WeekendMode::Enabled->value => __('Увімкнена для цього товару'),
+                                WeekendMode::Disabled->value => __('Вимкнена для цього товару'),
                             ]),
                     ])
                     ->columns(2),
 
-                Section::make('Сходинки тарифу')
-                    ->description('Порожнє поле означає, що сходинки на цей день немає, а не нульову ціну.')
+                Section::make(__('Сходинки тарифу'))
+                    ->description(__('Порожнє поле означає, що сходинки на цей день немає, а не нульову ціну.'))
                     ->schema(
                         fn (Get $get) => collect(range(
                             1,
                             min((int) ($get('tariff.tier_count') ?? 0), self::MAX_RENDERED_TIERS)
                         ))->map(
                             fn (int $day) => TextInput::make("tariff_tiers.{$day}")
-                                ->label("День {$day}")
+                                ->label(fn () => __('День :day', ['day' => $day]))
                                 ->numeric()
                                 ->minValue(0)
                         )->all()
@@ -394,8 +394,8 @@ class CatalogueProductResource extends SentenceCaseResource
                 // behind "ще N", so `GALLERY_THUMBNAIL_LIMIT` no longer
                 // exists at all (the variant row's own, narrower, cap is
                 // unaffected).
-                Section::make('Зображення')
-                    ->description('Галерея товару. Варіант із власним набором — лише його підмножина, у таблиці варіантів нижче.')
+                Section::make(__('Зображення'))
+                    ->description(__('Галерея товару. Варіант із власним набором — лише його підмножина, у таблиці варіантів нижче.'))
                     ->visible(fn (?CatalogueProduct $record): bool => $record !== null)
                     ->columnSpanFull()
                     ->schema([
@@ -418,8 +418,8 @@ class CatalogueProductResource extends SentenceCaseResource
                 // therefore nowhere to attach a variant yet — the block's
                 // sibling note on that page says so); on the edit page it
                 // always renders, including for a product with zero variants.
-                Section::make('Ціна й артикул')
-                    ->description('Ціна й артикул товару на сайті не вводяться тут: вони беруться з варіантів (ADR 0023). Спершу збережіть товар — після цього в картці зʼявиться блок «Варіанти», і там додається перший варіант. Без нього у товару не буде ні ціни, ні артикула.')
+                Section::make(__('Ціна й артикул'))
+                    ->description(__('Ціна й артикул товару на сайті не вводяться тут: вони беруться з варіантів (ADR 0023). Спершу збережіть товар — після цього в картці зʼявиться блок «Варіанти», і там додається перший варіант. Без нього у товару не буде ні ціни, ні артикула.'))
                     ->visible(fn (?CatalogueProduct $record): bool => $record === null)
                     // Full width on the create page only: Filament still emits
                     // a hidden section's grid wrapper, and an unconditional
@@ -428,8 +428,8 @@ class CatalogueProductResource extends SentenceCaseResource
                     ->columnSpan(fn (?CatalogueProduct $record) => $record === null ? 'full' : 1)
                     ->schema([]),
 
-                Section::make('Варіанти')
-                    ->description('Створені тут варіанти (позначені «створено вручну») можна змінювати й видаляти. Перенесені з легасі приходять з ETL і stocksync, їх тут лише видно: наступний імпорт переписав би правку.')
+                Section::make(__('Варіанти'))
+                    ->description(__('Створені тут варіанти (позначені «створено вручну») можна змінювати й видаляти. Перенесені з легасі приходять з ETL і stocksync, їх тут лише видно: наступний імпорт переписав би правку.'))
                     ->visible(fn (?CatalogueProduct $record): bool => $record !== null)
                     // P-20, second round: seven columns and up to eighteen
                     // rows do not fit half a page, whatever the gallery
@@ -458,8 +458,8 @@ class CatalogueProductResource extends SentenceCaseResource
                 // ADR 0022/0029: the product's type and characteristics, shown
                 // only. A `View`, not a field: nothing is dehydrated, so the
                 // product's Save cannot write a row of `catalogue_attribute_values`.
-                Section::make('Характеристики')
-                    ->description('Тип товару й значення характеристик, перенесені з легасі. Тут їх лише видно: наступний імпорт переписав би правку (ADR 0029).')
+                Section::make(__('Характеристики'))
+                    ->description(__('Тип товару й значення характеристик, перенесені з легасі. Тут їх лише видно: наступний імпорт переписав би правку (ADR 0029).'))
                     ->visible(fn (?CatalogueProduct $record): bool => $record !== null)
                     // Full width on the two-column form, but not via `columnSpanFull()`:
                     // `CatalogueProductVariantsBlockTest` pins the number of
@@ -494,10 +494,10 @@ class CatalogueProductResource extends SentenceCaseResource
             // all - and nothing fills it automatically: the owner curates it product by product.
             Textarea::make("translations.{$locale}.kit")
                 ->label(fn () => __('Комплектація'))
-                ->helperText('Що видається разом із річчю: «2 дуги у чохлі, 18 кілочків, верхній тент…». Порожньо — вкладки на сайті немає.'),
+                ->helperText(__('Що видається разом із річчю: «2 дуги у чохлі, 18 кілочків, верхній тент…». Порожньо — вкладки на сайті немає.')),
             Textarea::make("translations.{$locale}.extra_info")
                 ->label(fn () => __('Прокатна довідка'))
-                ->helperText('Характеристики й умови видачі, як їх тримає легасі. Переписується імпортом.'),
+                ->helperText(__('Характеристики й умови видачі, як їх тримає легасі. Переписується імпортом.')),
             TextInput::make("translations.{$locale}.seo_title")
                 ->label(fn () => __('SEO-заголовок'))
                 ->maxLength(255),
@@ -577,7 +577,7 @@ class CatalogueProductResource extends SentenceCaseResource
                 TextColumn::make('category.id')
                     ->label(fn () => __('Категорія'))
                     ->state(fn (CatalogueProduct $record) => $record->category ? CatalogueCategoryResource::categoryLabel($record->category) : null)
-                    ->placeholder('— без категорії —')
+                    ->placeholder(__('— без категорії —'))
                     ->toggleable(),
                 // P-675: a tick per language of `config('locales.content')`; de and en come hidden.
                 ...TranslationPresenceColumns::make(),
@@ -653,9 +653,9 @@ class CatalogueProductResource extends SentenceCaseResource
                 // to translate (card task item 4).
                 TernaryFilter::make('has_uk_translation')
                     ->label(fn () => __('Українська версія'))
-                    ->placeholder('Будь-які')
-                    ->trueLabel('Є українська версія')
-                    ->falseLabel('Немає української версії')
+                    ->placeholder(__('Будь-які'))
+                    ->trueLabel(__('Є українська версія'))
+                    ->falseLabel(__('Немає української версії'))
                     ->queries(
                         true: fn (Builder $query) => $query->whereHas('translations', fn (Builder $q) => $q->where('locale', 'uk')),
                         false: fn (Builder $query) => $query->whereDoesntHave('translations', fn (Builder $q) => $q->where('locale', 'uk')),
@@ -676,10 +676,10 @@ class CatalogueProductResource extends SentenceCaseResource
                 static::cloneAction(),
                 // P-279: the journal of this product, in a window; the words are the labels of the form.
                 Action::make('journal')->label(fn () => __('Журнал'))->icon(Heroicon::OutlinedClipboardDocumentList)->color('gray')
-                    ->modalHeading(fn (CatalogueProduct $record) => 'Журнал товару «'.CatalogueJournal::productTitle($record).'»')
+                    ->modalHeading(fn (CatalogueProduct $record) => __('Журнал товару «:name»', ['name' => CatalogueJournal::productTitle($record)]))
                     ->modalContent(fn (CatalogueProduct $record) => view('filament.rental.catalogue.journal', ['journal' => CatalogueJournal::about(CatalogueEvent::PRODUCT, $record->id)]))
                     ->modalSubmitAction(false)
-                    ->modalCancelActionLabel('Закрити'),
+                    ->modalCancelActionLabel(__('Закрити')),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
@@ -705,7 +705,7 @@ class CatalogueProductResource extends SentenceCaseResource
             ->action(function (CatalogueProduct $record) {
                 $copy = app(ProductCloner::class)->clone($record);
 
-                Notification::make()->title('Створено чернетку на базі товару')->success()->send();
+                Notification::make()->title(__('Створено чернетку на базі товару'))->success()->send();
 
                 return redirect(static::getUrl('edit', ['record' => $copy]));
             });
@@ -732,7 +732,7 @@ class CatalogueProductResource extends SentenceCaseResource
                 }
 
                 Notification::make()
-                    ->title('Видалення товарів')
+                    ->title(__('Видалення товарів'))
                     ->body($result->sentence())
                     ->send();
             })

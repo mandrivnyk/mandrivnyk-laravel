@@ -28,7 +28,7 @@ trait LeavesOrderNote
                 $order = $this->transitionOrder();
 
                 if ($order === null) {
-                    Notification::make()->danger()->title('Не вдалося записати')->send();
+                    Notification::make()->danger()->title(__('Не вдалося записати'))->send();
 
                     return;
                 }
@@ -39,12 +39,12 @@ trait LeavesOrderNote
                 $text = is_string($arguments['text'] ?? null) ? trim($arguments['text']) : '';
 
                 if ($text === '') {
-                    Notification::make()->danger()->title('Запис порожній')->body('Напишіть текст запису.')->send();
+                    Notification::make()->danger()->title(__('Запис порожній'))->body(__('Напишіть текст запису.'))->send();
 
                     return;
                 }
                 if (mb_strlen($text) > LeaveOrderNote::MAX_LENGTH) {
-                    Notification::make()->danger()->title('Запис задовгий')->body('Найбільше '.LeaveOrderNote::MAX_LENGTH.' символів.')->send();
+                    Notification::make()->danger()->title(__('Запис задовгий'))->body(__('Найбільше :max символів.', ['max' => LeaveOrderNote::MAX_LENGTH]))->send();
 
                     return;
                 }
@@ -53,7 +53,7 @@ trait LeavesOrderNote
 
                 $this->refreshOrderCard();
 
-                Notification::make()->success()->title('Запис додано до журналу')->send();
+                Notification::make()->success()->title(__('Запис додано до журналу'))->send();
 
                 $this->dispatch('order-note-saved');
             });

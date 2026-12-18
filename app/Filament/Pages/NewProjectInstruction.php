@@ -57,7 +57,7 @@ class NewProjectInstruction extends Page
 
     public function getSubheading(): ?string
     {
-        return 'Що з нашої будови переноситься в новий проект. Текст читається з документа щоразу, числа — з джерел.';
+        return __('Що з нашої будови переноситься в новий проект. Текст читається з документа щоразу, числа — з джерел.');
     }
 
     /** @return array{state: string, text: ?string, dates: list<string>, date: ?string} */

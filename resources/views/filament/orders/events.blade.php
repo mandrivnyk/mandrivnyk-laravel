@@ -58,7 +58,7 @@
 --}}
 @can('leaveNote', $order)
     <div class="adm-ord-journal-note" wire:key="order-note-{{ $order->id }}" x-data="{ open: false, text: '' }" x-on:order-note-saved.window="open = false; text = ''">
-        <button type="button" class="adm-ord-journal-note__button" data-leave-note x-on:click="open = true; $nextTick(() => $refs.note.focus())" x-bind:aria-expanded="open.toString()" aria-expanded="false">{{ P::NOTE_BUTTON }}</button>
+        <button type="button" class="adm-ord-journal-note__button" data-leave-note x-on:click="open = true; $nextTick(() => $refs.note.focus())" x-bind:aria-expanded="open.toString()" aria-expanded="false">{{ __(P::NOTE_BUTTON) }}</button>
         <div class="adm-ord-journal-note__field" data-note-field x-show="open" x-cloak>
             <textarea class="adm-ord-journal-note__text" data-note-text x-ref="note" x-model="text" rows="3" maxlength="{{ \App\Modules\Orders\Actions\LeaveOrderNote::MAX_LENGTH }}" aria-label="Запис"></textarea>
             <p class="adm-ord-journal-note__hint">Потрапить у журнал із вашим імʼям і часом. Змінити чи видалити запис не можна: помилилися — напишіть наступний.</p>

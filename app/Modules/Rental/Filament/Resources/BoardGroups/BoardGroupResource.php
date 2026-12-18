@@ -110,7 +110,7 @@ class BoardGroupResource extends SentenceCaseResource
     {
         $tabs = BoardGroup::query()->orderBy('sort')->orderBy('id')->pluck('name', 'id')->mapWithKeys(fn ($name, $id) => [(string) $id => $name])->all();
 
-        return $tabs + [OccupancyGrid::OTHER => 'Все інше'];
+        return $tabs + [OccupancyGrid::OTHER => __('Все інше')];
     }
 
     /**
@@ -140,13 +140,13 @@ class BoardGroupResource extends SentenceCaseResource
                 ->relationship('categories', 'id')
                 ->multiple()
                 ->options(fn (?BoardGroup $record) => static::freeCategories($record?->id))
-                ->helperText('Категорія може бути лише в одній вкладці. Вкладка бере й усі підкатегорії обраної категорії; якщо підкатегорія обрана в іншій вкладці, її товари йдуть туди. Товар від цього не змінює категорії.')
+                ->helperText(__('Категорія може бути лише в одній вкладці. Вкладка бере й усі підкатегорії обраної категорії; якщо підкатегорія обрана в іншій вкладці, її товари йдуть туди. Товар від цього не змінює категорії.'))
                 ->optionsLimit(500)
                 ->extraFieldWrapperAttributes(['class' => 'rental-board-group-categories'])
                 ->rules([fn (?BoardGroup $record) => function (string $attribute, mixed $value, \Closure $fail) use ($record): void {
                     $taken = array_diff(array_map('intval', (array) $value), array_keys(static::freeCategories($record?->id)));
                     if ($taken !== []) {
-                        $fail('Категорія вже належить іншій вкладці.');
+                        $fail(__('Категорія вже належить іншій вкладці.'));
                     }
                 }]),
         ]);

@@ -40,6 +40,11 @@ class FleetUnitEditJournalTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+
+        // P-680: a Livewire test builds the panel WITHOUT its middleware, so nothing pins the
+        // language and `app.locale` - `en` - answers `__()`. Over HTTP `SetAdminLocale` pins it
+        // from the user, defaulting to `locales.default` (P-671/P-672); this is that same pin.
+        app()->setLocale((string) config('locales.default'));
         $this->depot = Location::create(['code' => 'p551a', 'name' => 'Склад', 'role' => LocationRole::Customer, 'address' => 'Kyiv', 'is_active' => true]);
         $this->shop = Location::create(['code' => 'p551b', 'name' => 'Магазин', 'role' => LocationRole::Customer, 'address' => 'Kyiv', 'is_active' => true]);
         $this->product = CatalogueProduct::create(['slug' => 'p551', 'servicing_days' => 1, 'tracks_units' => true]);

@@ -41,7 +41,7 @@
             <x-admin.date-input class="adm-filt-date" wire:model.live="to" aria-label="До дати" data-journal-to />
             <label class="adm-filt-check">
                 <x-filament::input.checkbox wire:model.live="withImported" data-journal-legacy />
-                {{ \App\Filament\Pages\Journal::SHOW_IMPORTED }}
+                {{ __(\App\Filament\Pages\Journal::SHOW_IMPORTED) }}
             </label>
         </div>
     </x-filament::section>

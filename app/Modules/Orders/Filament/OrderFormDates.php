@@ -37,19 +37,19 @@ final class OrderFormDates
     public static function sharedFields(bool $todayByDefault): array
     {
         return [
-            self::picker('shared_from', 'Видача')
+            self::picker('shared_from', fn () => __('Видача'))
                 ->default($todayByDefault ? fn (): string => ShopTime::dateString() : null)
                 ->live()
                 ->visible(fn (Get $get): bool => ! $get('individual_dates'))
                 ->required(fn (Get $get): bool => ! $get('individual_dates')),
-            self::picker('shared_to', 'Повернення')
+            self::picker('shared_to', fn () => __('Повернення'))
                 ->live()
                 ->visible(fn (Get $get): bool => ! $get('individual_dates'))
                 ->required(fn (Get $get): bool => ! $get('individual_dates'))
                 ->afterOrEqual('shared_from'),
             Toggle::make('individual_dates')
                 ->label(fn () => __('Різні строки для позицій'))
-                ->helperText('Типово всі позиції беруть спільні дати. Увімкніть, коли позиції на різні дати.')
+                ->helperText(__('Типово всі позиції беруть спільні дати. Увімкніть, коли позиції на різні дати.'))
                 ->default(false)
                 ->live()
                 ->afterStateUpdated(fn (bool $state, Get $get, Set $set) => self::switched($state, $get, $set))
@@ -61,13 +61,13 @@ final class OrderFormDates
     public static function lineFields(): array
     {
         return [
-            self::picker('date_from', 'Видача')
+            self::picker('date_from', fn () => __('Видача'))
                 ->default(fn (Get $get): ?string => self::firstLine($get)['date_from'] ?? null)
                 ->live()
                 ->visible(fn (Get $get): bool => (bool) $get('../../individual_dates'))
                 ->required(fn (Get $get): bool => (bool) $get('../../individual_dates'))
                 ->columnSpan(['sm' => 2]),
-            self::picker('date_to', 'Повернення')
+            self::picker('date_to', fn () => __('Повернення'))
                 ->default(fn (Get $get): ?string => self::firstLine($get)['date_to'] ?? null)
                 ->live()
                 ->visible(fn (Get $get): bool => (bool) $get('../../individual_dates'))
@@ -77,7 +77,7 @@ final class OrderFormDates
         ];
     }
 
-    private static function picker(string $name, string $label): DatePicker
+    private static function picker(string $name, \Closure $label): DatePicker
     {
         return DatePicker::make($name)->label($label);
     }
@@ -124,8 +124,8 @@ final class OrderFormDates
         if (count($pairs) > 1) {
             $set('individual_dates', true);
             Notification::make()->warning()->persistent()
-                ->title('Дати позицій різні, спільних не вийде')
-                ->body('Щоб повернутися до спільних дат, зробіть дати всіх позицій однаковими. Зараз: '.implode('; ', $pairs).'.')
+                ->title(__('Дати позицій різні, спільних не вийде'))
+                ->body(__('Щоб повернутися до спільних дат, зробіть дати всіх позицій однаковими. Зараз: :pairs.', ['pairs' => implode('; ', $pairs)]))
                 ->send();
 
             return;

@@ -80,7 +80,7 @@ class ListOrders extends ListRecords
     public function storeListWidth(int $pixels): bool
     {
         if ($pixels < self::MIN_LIST_WIDTH || $pixels > self::MAX_LIST_WIDTH) {
-            Notification::make()->title('Ширину не збережено')->body('Край повернуто на місце: така ширина виходить за межі.')->danger()->send();
+            Notification::make()->title(__('Ширину не збережено'))->body(__('Край повернуто на місце: така ширина виходить за межі.'))->danger()->send();
 
             return false;
         }
@@ -95,7 +95,7 @@ class ListOrders extends ListRecords
             report($e);
             $user->orders_list_width = $previous;
             $user->syncOriginal();
-            Notification::make()->title('Ширину не збережено')->body('Край повернуто на місце. Спробуйте ще раз.')->danger()->send();
+            Notification::make()->title(__('Ширину не збережено'))->body(__('Край повернуто на місце. Спробуйте ще раз.'))->danger()->send();
 
             return false;
         }
@@ -168,14 +168,14 @@ class ListOrders extends ListRecords
                 Group::make([
                     View::make('filament.orders.empty')->visible(fn (): bool => ! $has())
                         ->viewData(fn (): array => ['message' => OrderCardPresenter::EMPTY_SELECTION]),
-                    Section::make('Позиції')->visible($has)->schema([
+                    Section::make(__('Позиції'))->visible($has)->schema([
                         View::make('filament.orders.items')->viewData(fn (): array => [
                             'groups' => $this->selectedOrder() ? OrderCardPresenter::itemGroups($this->selectedOrder()) : null,
                             'orderId' => $this->selectedOrder()?->getKey(),
                             'columns' => Auth::user()?->orderItemColumns() ?? OrderItemColumn::defaultOrder(),
                         ]),
                     ]),
-                    Section::make('Події')->visible($has)->schema([
+                    Section::make(__('Події'))->visible($has)->schema([
                         View::make('filament.orders.events')->viewData($order),
                     ]),
                 ])->extraAttributes(['class' => 'fi-orders-col fi-orders-col-items']),
@@ -185,7 +185,7 @@ class ListOrders extends ListRecords
                     ]),
                     // P-250: the client stands above the delivery (they were the other way round).
                     Section::make(fn () => OrderCardPresenter::clientHeading($this->selectedOrder()))->key('order-card-client')->visible($has)->schema([]),
-                    Section::make('Доставка')->visible($has)->schema([
+                    Section::make(__('Доставка'))->visible($has)->schema([
                         View::make('filament.orders.delivery')->viewData($order),
                     ]),
                 ])->extraAttributes(['class' => 'fi-orders-col fi-orders-col-order']),

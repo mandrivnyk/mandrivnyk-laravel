@@ -21,6 +21,16 @@ class ShopSettingsLayoutTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // P-680: a Livewire test builds the panel WITHOUT its middleware, so nothing pins the
+        // language and `app.locale` - `en` - answers `__()`. Over HTTP `SetAdminLocale` pins it
+        // from the user, defaulting to `locales.default` (P-671/P-672); this is that same pin.
+        app()->setLocale((string) config('locales.default'));
+    }
+
     /** Every field with the label and the note it had before P-151 (copied from the P-149 version of the page). */
     private const FIELDS = [
         // P-674: one field per language of `config('locales.content')`, labelled «Назва · <мова>» -

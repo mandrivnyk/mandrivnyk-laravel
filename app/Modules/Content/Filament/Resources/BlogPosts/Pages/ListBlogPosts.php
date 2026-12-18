@@ -13,6 +13,6 @@ class ListBlogPosts extends ListRecords
 
     public function getTitle(): string|Htmlable
     {
-        return 'Статті блогу';
+        return __('Статті блогу');
     }
 }

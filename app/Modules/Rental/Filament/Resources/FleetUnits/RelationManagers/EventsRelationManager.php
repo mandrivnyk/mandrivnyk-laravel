@@ -42,12 +42,12 @@ class EventsRelationManager extends RelationManager
     {
         return $table
             ->modifyQueryUsing(fn ($query) => $query->with('actor'))
-            ->emptyStateHeading('У журналі ще немає записів')
+            ->emptyStateHeading(__('У журналі ще немає записів'))
             ->defaultSort('occurred_at', 'desc')
             ->columns([
                 TextColumn::make('occurred_at')->label(fn () => __('Коли'))->dateTime()->timezone(ShopTime::zone()),
                 TextColumn::make('type')->label(fn () => __('Подія'))->badge()->formatStateUsing(fn ($state) => $state?->label()),
-                TextColumn::make('actor.name')->label(fn () => __('Хто'))->placeholder('без актора'),
+                TextColumn::make('actor.name')->label(fn () => __('Хто'))->placeholder(__('без актора')),
                 // P-551: an edit of the card changes no state, so its status columns say nothing; what changed is in the note.
                 TextColumn::make('from_status')->label(fn () => __('Було'))->formatStateUsing(fn ($state) => $state?->label())->placeholder('—'),
                 TextColumn::make('to_status')->label(fn () => __('Стало'))

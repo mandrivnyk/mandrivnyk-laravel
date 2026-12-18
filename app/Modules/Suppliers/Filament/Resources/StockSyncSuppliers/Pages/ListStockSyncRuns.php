@@ -84,7 +84,7 @@ class ListStockSyncRuns extends Page implements HasTable
                 TextColumn::make('skus_used')->label(fn () => __('Цін бв'))->numeric()->toggleable(),
                 TextColumn::make('skus_zeroed')->label(fn () => __('Обнулено'))->numeric()->toggleable(),
                 TextColumn::make('user.name')->label(fn () => __('Хто запустив'))->placeholder('—')->toggleable(),
-                TextColumn::make('took_seconds')->label(fn () => __('Тривало'))->placeholder('—')->suffix(' с')->toggleable(),
+                TextColumn::make('took_seconds')->label(fn () => __('Тривало'))->placeholder('—')->suffix(' '.__('с'))->toggleable(),
             ])
             ->filters([
                 SelectFilter::make('stock_sync_supplier_id')->label(fn () => __('Профіль'))
@@ -94,15 +94,15 @@ class ListStockSyncRuns extends Page implements HasTable
 
     public static function modeLabel(StockSyncRunMode $mode): string
     {
-        return $mode === StockSyncRunMode::Import ? 'Застосування' : 'Перегляд';
+        return $mode === StockSyncRunMode::Import ? __('Застосування') : __('Перегляд');
     }
 
     public static function statusLabel(StockSyncRunStatus $status): string
     {
         return match ($status) {
-            StockSyncRunStatus::Done => 'Готово',
-            StockSyncRunStatus::Failed => 'Помилка',
-            StockSyncRunStatus::Running => 'Виконується',
+            StockSyncRunStatus::Done => __('Готово'),
+            StockSyncRunStatus::Failed => __('Помилка'),
+            StockSyncRunStatus::Running => __('Виконується'),
         };
     }
 
@@ -130,27 +130,27 @@ class ListStockSyncRuns extends Page implements HasTable
     {
         return [
             Action::make('preview')->label(fn () => __('Перевірити залишки'))->color('gray')
-                ->modalHeading('Перевірити залишки')
-                ->modalDescription('Каталог не змінюється. Прогін і його рядки залишаться в журналі.')
+                ->modalHeading(__('Перевірити залишки'))
+                ->modalDescription(__('Каталог не змінюється. Прогін і його рядки залишаться в журналі.'))
                 ->schema([Select::make('supplier')->label(fn () => __('Профіль'))->options(fn (): array => $this->profiles())->required()])
                 ->action(fn (array $data) => $this->launch((int) $data['supplier'], apply: false)),
 
             Action::make('apply')->label(fn () => __('Імпортувати в каталог'))
                 ->requiresConfirmation()
-                ->modalHeading('Імпортувати в каталог')
-                ->modalDescription(fn (): string => 'Це ЗМІНИТЬ каталог у базі: '.DB::connection()->getDatabaseName().'. Залишки й ціни стануть такими, як у прайсі.')
-                ->modalSubmitActionLabel('Змінити каталог')
+                ->modalHeading(__('Імпортувати в каталог'))
+                ->modalDescription(fn (): string => __('Це ЗМІНИТЬ каталог у базі: :database. Залишки й ціни стануть такими, як у прайсі.', ['database' => DB::connection()->getDatabaseName()]))
+                ->modalSubmitActionLabel(__('Змінити каталог'))
                 ->schema([Select::make('supplier')->label(fn () => __('Профіль'))->options(fn (): array => $this->profiles())->required()])
                 ->action(fn (array $data) => $this->launch((int) $data['supplier'], apply: true)),
 
             Action::make('forgetFile')->label(fn () => __('Видалити збережений файл'))->color('danger')
                 ->visible(fn (): bool => $this->profilesWithAFile() !== [])
                 ->requiresConfirmation()
-                ->modalDescription('Збережений файл прайсу буде стерто. Прогони й їхні рядки лишаться.')
+                ->modalDescription(__('Збережений файл прайсу буде стерто. Прогони й їхні рядки лишаться.'))
                 ->schema([Select::make('supplier')->label(fn () => __('Профіль'))->options(fn (): array => $this->profilesWithAFile())->required()])
                 ->action(function (array $data): void {
                     SavedPriceFile::forget((int) $data['supplier']);
-                    Notification::make()->title('Збережений файл видалено.')->success()->send();
+                    Notification::make()->title(__('Збережений файл видалено.'))->success()->send();
                 }),
 
             Action::make('profiles')->label(fn () => __('Профілі'))->color('gray')
@@ -168,28 +168,28 @@ class ListStockSyncRuns extends Page implements HasTable
         try {
             if (! $apply) {
                 $report = PreviewRun::of($supplier, userId: auth()->id());
-                Notification::make()->success()->title('Перегляд готово: прогін #'.$report->runId)
-                    ->body('Зіставлено '.$report->counters['rows_matched'].' із '.$report->counters['rows_valid'].' чинних позицій. Каталог не змінено.')->send();
+                Notification::make()->success()->title(__('Перегляд готово: прогін #:id', ['id' => $report->runId]))
+                    ->body(__('Зіставлено :matched із :valid чинних позицій. Каталог не змінено.', ['matched' => $report->counters['rows_matched'], 'valid' => $report->counters['rows_valid']]))->send();
 
                 return;
             }
 
             $result = ApplyRun::of($supplier, userId: auth()->id());
         } catch (FetchFailure $failure) {
-            Notification::make()->danger()->title('Прогін не почався')->body($failure->getMessage())->send();
+            Notification::make()->danger()->title(__('Прогін не почався'))->body($failure->getMessage())->send();
 
             return;
         } catch (Throwable $other) {
             // A reader's own complaint (a damaged archive): the file arrived, so it is not a fetch reason.
-            Notification::make()->danger()->title('Прогін не вдався')->body(mb_substr($other->getMessage(), 0, 300))->send();
+            Notification::make()->danger()->title(__('Прогін не вдався'))->body(mb_substr($other->getMessage(), 0, 300))->send();
 
             return;
         }
 
         $written = $result->written;
-        $summary = 'залишок '.$written['stock'].', ціна '.$written['price'].', ціна бв '.$written['used'].', обнулено '.$written['zeroed'];
+        $summary = __('залишок :stock, ціна :price, ціна бв :used, обнулено :zeroed', ['stock' => $written['stock'], 'price' => $written['price'], 'used' => $written['used'], 'zeroed' => $written['zeroed']]);
         $result->ok
-            ? Notification::make()->success()->title('Каталог змінено: прогін #'.$result->runId)->body($summary)->send()
-            : Notification::make()->danger()->title('Прогін обірвався, каталог не змінений: #'.$result->runId)->body($result->error)->send();
+            ? Notification::make()->success()->title(__('Каталог змінено: прогін #:id', ['id' => $result->runId]))->body($summary)->send()
+            : Notification::make()->danger()->title(__('Прогін обірвався, каталог не змінений: #:id', ['id' => $result->runId]))->body($result->error)->send();
     }
 }

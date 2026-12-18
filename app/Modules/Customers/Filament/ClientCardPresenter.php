@@ -11,16 +11,16 @@ use App\Modules\Customers\Enums\ClientSource;
  */
 final class ClientCardPresenter
 {
-    private const SITE = [
-        'prokat' => 'прокат',
-        'shop' => 'магазин',
-    ];
-
     public static function siteLabel(ClientSource|string|null $site): string
     {
         $value = $site instanceof ClientSource ? $site->value : $site;
 
-        return $value === null ? '' : (self::SITE[$value] ?? $value);
+        return match ($value) {
+            null => '',
+            'prokat' => __('прокат'),
+            'shop' => __('магазин'),
+            default => $value,
+        };
     }
 
     /**
@@ -36,7 +36,7 @@ final class ClientCardPresenter
 
         foreach ($client->legacyLinks as $link) {
             if ($link->source === ClientSource::Shop || $link->source === 'shop') {
-                return 'замовлення в базі магазину, ще не перенесені';
+                return __('замовлення в базі магазину, ще не перенесені');
             }
         }
 

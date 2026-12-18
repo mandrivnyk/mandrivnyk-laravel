@@ -16,7 +16,7 @@ class CreateRolePage extends CreateRecord
 
     public function getTitle(): string|Htmlable
     {
-        return 'Нова роль';
+        return __('Нова роль');
     }
 
     /** The rules are the action's; the actor is the real user, never null (null is the server shell). */

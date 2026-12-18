@@ -94,18 +94,18 @@
                                                         @if (filled($item->name_snapshot))
                                                             {{ $item->name_snapshot }}
                                                         @else
-                                                            <span class="fi-orders-muted">{{ P::NO_NAME }}</span>
+                                                            <span class="fi-orders-muted">{{ __(P::NO_NAME) }}</span>
                                                         @endif
                                                     </a>
                                                 @elseif (filled($item->name_snapshot))
                                                     {{ $item->name_snapshot }}
                                                 @else
-                                                    <span class="fi-orders-muted">{{ P::NO_NAME }}</span>
+                                                    <span class="fi-orders-muted">{{ __(P::NO_NAME) }}</span>
                                                 @endif
                                                 @if (P::productIsGone($item))
-                                                    <span class="fi-orders-gone">{{ P::PRODUCT_GONE }}</span>
+                                                    <span class="fi-orders-gone">{{ __(P::PRODUCT_GONE) }}</span>
                                                 @elseif (($current = P::currentName($item)) === null)
-                                                    <div class="fi-orders-current fi-orders-muted">{{ P::NO_CURRENT_NAME }}</div>
+                                                    <div class="fi-orders-current fi-orders-muted">{{ __(P::NO_CURRENT_NAME) }}</div>
                                                 @elseif (! filled($item->name_snapshot) || P::nameDiffers($item))
                                                     {{-- P-71: shown only when it differs from the snapshot; equal names say nothing twice. No "changed" mark (P-69 decision). --}}
                                                     <div class="fi-orders-current">
@@ -157,7 +157,7 @@
                                         @case('deposit')
                                             <td class="fi-orders-deposit">
                                                 @if ($booking->deposit_amount === null)
-                                                    <span class="fi-orders-muted" title="{{ P::DEPOSIT_UNKNOWN_HINT }}">{{ P::DEPOSIT_UNKNOWN }}</span>
+                                                    <span class="fi-orders-muted" title="{{ __(P::DEPOSIT_UNKNOWN_HINT) }}">{{ __(P::DEPOSIT_UNKNOWN) }}</span>
                                                 @else
                                                     {{ P::money($booking->deposit_amount) }}
                                                 @endif
@@ -212,7 +212,7 @@
                                         @case('deposit')
                                             <td data-total="deposit">
                                                 @if ($total['deposit_state'] === 'none')
-                                                    <span class="fi-orders-muted" title="{{ P::DEPOSIT_UNKNOWN_HINT }}">{{ P::DEPOSIT_UNKNOWN }}</span>
+                                                    <span class="fi-orders-muted" title="{{ __(P::DEPOSIT_UNKNOWN_HINT) }}">{{ __(P::DEPOSIT_UNKNOWN) }}</span>
                                                 @else
                                                     {{ $total['deposit'] }}
                                                     @if ($total['deposit_state'] === 'partial')
@@ -231,8 +231,8 @@
                     <div class="adm-ord-info">
                         <button type="button" class="adm-ord-info__link" data-order-items-info x-on:click="info = ! info" aria-expanded="false" x-bind:aria-expanded="info.toString()">Інфо</button>
                         <div class="adm-ord-info__panel" data-order-items-info-panel x-show="info" x-cloak>
-                            <p class="fi-orders-muted fi-orders-note-prepay">{{ P::PREPAYMENT_NOTE }}</p>
-                            <p class="fi-orders-muted">Застава «невідомо»: {{ P::DEPOSIT_UNKNOWN_HINT }}</p>
+                            <p class="fi-orders-muted fi-orders-note-prepay">{{ __(P::PREPAYMENT_NOTE) }}</p>
+                            <p class="fi-orders-muted">Застава «невідомо»: {{ __(P::DEPOSIT_UNKNOWN_HINT) }}</p>
                         </div>
                     </div>
                 @endif

@@ -19,10 +19,10 @@ class ListCatalogueCategories extends ListRecords
         return [
             // P-279: the journal of the whole list, with the names: a deleted one has no row to open.
             Action::make('journal')->label(fn () => __('Журнал'))->icon(Heroicon::OutlinedClipboardDocumentList)->color('gray')
-                ->modalHeading('Журнал: категорії')
+                ->modalHeading(__('Журнал: категорії'))
                 ->modalContent(fn () => view('filament.rental.catalogue.journal', ['journal' => CatalogueJournal::recent(CatalogueEvent::CATEGORY)]))
                 ->modalSubmitAction(false)
-                ->modalCancelActionLabel('Закрити'),
+                ->modalCancelActionLabel(__('Закрити')),
             CreateAction::make()->label(fn () => __('Створити категорію')),
         ];
     }

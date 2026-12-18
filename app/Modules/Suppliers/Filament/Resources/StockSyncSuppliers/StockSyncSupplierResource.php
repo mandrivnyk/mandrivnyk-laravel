@@ -135,23 +135,23 @@ class StockSyncSupplierResource extends SentenceCaseResource
         // «Аркуш» (313), which differ by 177 px - a step, not a hole.
         return $schema->components([
             Html::make(fn (?StockSyncSupplier $record): HtmlString => new HtmlString(
-                '<strong>'.e($record === null ? 'Новий постачальник' : ($record->name ?: 'Новий постачальник')).'</strong> <span>'
-                .($record === null ? 'новий' : 'id '.$record->id).'</span>'
+                '<strong>'.e($record === null ? __('Новий постачальник') : ($record->name ?: __('Новий постачальник'))).'</strong> <span>'
+                .($record === null ? __('новий') : 'id '.$record->id).'</span>'
             ))->columnSpanFull(),
 
-            Section::make('Профіль')->schema([
+            Section::make(__('Профіль'))->schema([
                 TextInput::make('name')->label(fn () => __('Назва'))->maxLength(255),
                 TextInput::make('code')->label(fn () => __('Код'))->maxLength(32)
-                    ->helperText('Латиниця, цифри та підкреслення: tramp, terra_incognita.')
+                    ->helperText(__('Латиниця, цифри та підкреслення: tramp, terra_incognita.'))
                     ->rule(fn (?StockSyncSupplier $record) => function (string $attribute, mixed $value, Closure $fail) use ($record): void {
                         $code = (string) preg_replace('~[^a-z0-9_]~', '', strtolower((string) $value));
                         if ($code === '') {
-                            $fail('Вкажіть код постачальника латиницею, наприклад tramp.');
+                            $fail(__('Вкажіть код постачальника латиницею, наприклад tramp.'));
                         } elseif (StockSyncSupplier::where('code', $code)->where('id', '!=', $record?->id ?? 0)->exists()) {
-                            $fail('Постачальник з кодом «'.$code.'» уже існує.');
+                            $fail(__('Постачальник з кодом «:code» уже існує.', ['code' => $code]));
                         }
                     }),
-                Fieldset::make('Стан')->schema([
+                Fieldset::make(__('Стан'))->schema([
                     Checkbox::make('is_enabled')->label(fn () => __('Постачальник увімкнений')),
                 ]),
                 $number(TextInput::make('sort')->label(fn () => __('Порядок'))),
@@ -160,42 +160,42 @@ class StockSyncSupplierResource extends SentenceCaseResource
             // «Аркуш» stands HERE, next to «Профіль», and not after the source as it used to: the grid fills
             // row by row, so a short block separated from its neighbour by a full-width one is left alone in
             // half a row - measured 04.12, 1389 px of nothing beside «Профіль» when the two were apart.
-            Section::make('Аркуш')->schema([
-                $number(TextInput::make('sheet_index')->label(fn () => __('Номер аркуша')))->helperText('Перший аркуш — 0.'),
-                $number(TextInput::make('skip_rows')->label(fn () => __('Пропустити рядків')))->helperText('Шапка файлу залишків.'),
+            Section::make(__('Аркуш'))->schema([
+                $number(TextInput::make('sheet_index')->label(fn () => __('Номер аркуша')))->helperText(__('Перший аркуш — 0.')),
+                $number(TextInput::make('skip_rows')->label(fn () => __('Пропустити рядків')))->helperText(__('Шапка файлу залишків.')),
             ]),
 
             // The tallest block of the screen, and the one the owner reads first: full width, and it folds,
             // because P-639's addendum asks a section taller than a window to be foldable. `collapsible()`
             // only gives it the hinge - it opens as it always did.
-            Section::make('Джерело файлу залишків')->columnSpanFull()->collapsible()->schema([
+            Section::make(__('Джерело файлу залишків'))->columnSpanFull()->collapsible()->schema([
                 Select::make('source_type')->label(fn () => __('Тип джерела'))->options(SupplierProfileForm::sourceTypes())
                     ->live()->required(),
                 TextInput::make('source_path')->label(fn () => __('Шлях'))->maxLength(255)
                     ->visible(fn (Get $get): bool => $get('source_type') === 'folder')
-                    ->helperText('Файл або папка на сервері. З папки береться найсвіжіший .xlsx.'),
+                    ->helperText(__('Файл або папка на сервері. З папки береться найсвіжіший .xlsx.')),
                 TextInput::make('source_url')->label(fn () => __('Посилання на файл залишків'))->maxLength(255)->visible($isUrl)
-                    ->helperText('Пряме посилання на .xlsx/.xls/.yml АБО сторінка, де є посилання на файл. Google Sheets — встав звичайне посилання на таблицю (вона має бути «доступна за посиланням»); плагін сам візьме експорт .xlsx.'),
+                    ->helperText(__('Пряме посилання на .xlsx/.xls/.yml АБО сторінка, де є посилання на файл. Google Sheets — встав звичайне посилання на таблицю (вона має бути «доступна за посиланням»); плагін сам візьме експорт .xlsx.')),
                 Select::make('auth_type')->label(fn () => __('Авторизація'))->options(SupplierProfileForm::authTypes())
                     ->live()->required()->visible($isUrl),
                 TextInput::make('auth_login')->label(fn () => __('Логін'))->maxLength(255)->visible($hasEntrance)
-                    ->helperText('Можна лишити порожнім, якщо вхід лише за паролем (напр. Terra).'),
+                    ->helperText(__('Можна лишити порожнім, якщо вхід лише за паролем (напр. Terra).')),
                 // WRITE-ONLY, as P-516 made it: the name is not a column, so nothing can fill it from the record.
                 TextInput::make('new_password')->label(fn () => __('Пароль'))->password()->dehydrated()->visible($hasEntrance)
                     ->autocomplete('new-password')
-                    ->placeholder(fn (?StockSyncSupplier $record): string => $record !== null && self::hasCredentials($record) ? 'збережено — лишіть порожнім' : ''),
-                Text::make(fn (?StockSyncSupplier $record): string => $record !== null && self::hasCredentials($record) ? 'Пароль збережено' : 'Пароля немає')
+                    ->placeholder(fn (?StockSyncSupplier $record): string => $record !== null && self::hasCredentials($record) ? __('збережено — лишіть порожнім') : ''),
+                Text::make(fn (?StockSyncSupplier $record): string => $record !== null && self::hasCredentials($record) ? __('Пароль збережено') : __('Пароля немає'))
                     ->visible($hasEntrance),
                 TextInput::make('auth_url')->label(fn () => __('Адреса форми входу'))->maxLength(255)->visible($isForm)
-                    ->helperText('Куди слати форму входу. Порожнє — та сама адреса, що «Посилання на файл залишків».'),
+                    ->helperText(__('Куди слати форму входу. Порожнє — та сама адреса, що «Посилання на файл залишків».')),
                 TextInput::make('auth_extra.login_field')->label(fn () => __('Ім’я поля логіна'))->visible($isForm)
-                    ->helperText('Порожнє — логін не надсилається (вхід лише паролем).'),
+                    ->helperText(__('Порожнє — логін не надсилається (вхід лише паролем).')),
                 TextInput::make('auth_extra.password_field')->label(fn () => __('Ім’я поля пароля'))->visible($isForm),
                 TextInput::make('auth_extra.link_pattern')->label(fn () => __('Шаблон посилання на файл'))
                     ->visible(fn (Get $get): bool => $get('source_type') === 'url' && ($get('auth_type') !== 'none' || filled($get('source_url'))))
-                    ->helperText('Якщо за посиланням — сторінка: як знайти на ній файл. Порожнє — авто (.xls/.xlsx, перевага «rest»). Можна підрядок (напр. terra-rest) або регекс (~...~).'),
+                    ->helperText(__('Якщо за посиланням — сторінка: як знайти на ній файл. Порожнє — авто (.xls/.xlsx, перевага «rest»). Можна підрядок (напр. terra-rest) або регекс (~...~).')),
                 TextInput::make('media_url')->label(fn () => __('Посилання на XML з фото та описами'))->maxLength(255)->visible($isUrl)
-                    ->helperText('Окремий XML-фід постачальника з фото та описами варіантів (напр. Gorgany b2b.xml). Використовує ту саму авторизацію, що й файл залишків. Порожнє — оновлення фото вимкнено.'),
+                    ->helperText(__('Окремий XML-фід постачальника з фото та описами варіантів (напр. Gorgany b2b.xml). Використовує ту саму авторизацію, що й файл залишків. Порожнє — оновлення фото вимкнено.')),
                 // The legacy's own button inside the section carries the English label "Test connection"; the one
                 // at the bottom is "Перевірити джерело". Both run the same probe.
                 Group::make([
@@ -204,22 +204,22 @@ class StockSyncSupplierResource extends SentenceCaseResource
                             ->action(fn ($livewire) => $livewire->probeSource()),
                     ])->key('probeHere'),
                     Html::make(fn ($livewire): HtmlString => self::probeLine($livewire)),
-                    Text::make('Завантажує файл за цими налаштуваннями й перевіряє, що він читається (профіль спершу збережеться).'),
+                    Text::make(__('Завантажує файл за цими налаштуваннями й перевіряє, що він читається (профіль спершу збережеться).')),
                 ])->visible(fn (Get $get): bool => in_array($get('source_type'), ['url', 'folder'], true)),
             ]),
 
             // P-639 (the owner, 08.11): the three tall blocks of this screen - 645, 1018 and 913 px on 1600 -
             // fold, so the profile can be read without scrolling past the whole of its mapping.
-            Section::make('Колонки')->collapsible()->columnSpanFull()->schema([
+            Section::make(__('Колонки'))->collapsible()->columnSpanFull()->schema([
                 Select::make('column_map.match_target')->label(fn () => __('Зіставляти з полем каталогу'))
                     ->options(SupplierProfileForm::matchTargets())
-                    ->helperText('З яким полем товару порівнювати ключ із файлу залишків. Для цього магазину — штрихкод сканера.'),
+                    ->helperText(__('З яким полем товару порівнювати ключ із файлу залишків. Для цього магазину — штрихкод сканера.')),
                 Select::make('column_map.match')->label(fn () => __('Ключ у файлі залишків'))
                     ->options(SupplierProfileForm::matchFields())
-                    ->helperText('Значення якої колонки файлу залишків є цим ключем.'),
+                    ->helperText(__('Значення якої колонки файлу залишків є цим ключем.')),
                 // A column is typed as a NUMBER or a LETTER; ColumnMap/XlsxFile::normalizeColumn reads both.
                 Grid::make(['default' => 3, 'xl' => 9])->schema(array_map(
-                    fn (string $field, string $label) => TextInput::make('column_map.'.$field)->label($label)->placeholder('A або 0'),
+                    fn (string $field, string $label) => TextInput::make('column_map.'.$field)->label($label)->placeholder(__('A або 0')),
                     array_keys(SupplierProfileForm::columnLabels()),
                     array_values(SupplierProfileForm::columnLabels()),
                 )),
@@ -232,77 +232,69 @@ class StockSyncSupplierResource extends SentenceCaseResource
                 // that form against a fixture, and «за фразою» is OUR mode, not its. What the phrase mode
                 // takes its figure from is said in the phrase field's own hint below.
                 $number(TextInput::make('default_quantity')->label(fn () => __('Стала кількість')))
-                    ->helperText('Використовується для режимів «позначка» і «стала кількість».'),
+                    ->helperText(__('Використовується для режимів «позначка» і «стала кількість».')),
                 // P-661: shown only in the phrase mode - in the other three it would be a field that
                 // changes nothing, and a profile form with 40 of those is already the hard thing to read.
                 Textarea::make('column_map.stock_markers')->label(fn () => __('Фрази «є в наявності»'))->rows(2)
                     ->visible(fn (Get $get): bool => $get('column_map.quantity_mode') === StockSyncQuantity::Marker->value)
-                    ->helperText('Для режиму «за фразою»: значення колонки кількості, які означають «товар є» —'
-                        .' наприклад «В наявності». Одна фраза в рядок; кома й крапка з комою теж розділяють.'
-                        .' Регістр і зайві пробіли не важливі. Такий рядок отримує кількість із поля «Стала'
-                        .' кількість»; будь-яке інше значення (зокрема «Немає в наявності» і порожня комірка) —'
-                        .' 0. Не названо жодної фрази — профіль зберігається режимом «позначка», бо'
-                        .' порівнювати нема з чим.'),
+                    ->helperText(__('Для режиму «за фразою»: значення колонки кількості, які означають «товар є» — наприклад «В наявності». Одна фраза в рядок; кома й крапка з комою теж розділяють. Регістр і зайві пробіли не важливі. Такий рядок отримує кількість із поля «Стала кількість»; будь-яке інше значення (зокрема «Немає в наявності» і порожня комірка) — 0. Не названо жодної фрази — профіль зберігається режимом «позначка», бо порівнювати нема з чим.')),
             ]),
 
-            Section::make('Що записувати в каталог')->collapsible()->columnSpanFull()->schema([
+            Section::make(__('Що записувати в каталог'))->collapsible()->columnSpanFull()->schema([
                 // No column behind it: P-485 dropped `stock_id` (we keep one stock per variant, P-483). Shown, because
                 // the legacy form has it, but with the one value there is, and never written.
-                Select::make('stock')->label(fn () => __('Склад'))->options(self::STOCK_OPTIONS)->default(0)
+                Select::make('stock')->label(fn () => __('Склад'))->options(array_map(fn (string $text): string => __($text), self::STOCK_OPTIONS))->default(0)
                     ->disabled()->dehydrated(false),
                 TextInput::make('price_multiplier')->label(fn () => __('Коефіцієнт ціни'))
-                    ->helperText('Ціна з файлу залишків множиться на це число. Для файлів у валюті — курс.'),
+                    ->helperText(__('Ціна з файлу залишків множиться на це число. Для файлів у валюті — курс.')),
                 Select::make('column_map.price_round_mode')->label(fn () => __('Округлення ціни'))
                     ->options(SupplierProfileForm::roundModes())
-                    ->helperText('Як округлювати ціну нових товарів. Це правило діє і в Імпорті, і у «Виправленні… цін». «Як у файлі» — ціна з файлу залишків без зміни (лише знаки після коми нижче).'),
+                    ->helperText(__('Як округлювати ціну нових товарів. Це правило діє і в Імпорті, і у «Виправленні… цін». «Як у файлі» — ціна з файлу залишків без зміни (лише знаки після коми нижче).')),
                 $number(TextInput::make('column_map.price_round_step')->label(fn () => __('Крок округлення (грн)')))
-                    ->helperText('Для режимів «до найближчого / вгору / вниз»: кратність у гривнях (1, 10, 50, 100).'),
+                    ->helperText(__('Для режимів «до найближчого / вгору / вниз»: кратність у гривнях (1, 10, 50, 100).')),
                 $number(TextInput::make('price_round')->label(fn () => __('Знаків після коми')))
-                    ->helperText('Для режиму «Як у файлі»: скільки знаків після коми лишати (0 — ціла гривня).'),
-                Fieldset::make('Дії')->schema([
+                    ->helperText(__('Для режиму «Як у файлі»: скільки знаків після коми лишати (0 — ціла гривня).')),
+                Fieldset::make(__('Дії'))->schema([
                     Checkbox::make('update_stock')->label(fn () => __('Оновлювати наявність')),
                     Checkbox::make('update_price')->label(fn () => __('Оновлювати ціну')),
                     Checkbox::make('zero_missing')->label(fn () => __('Обнуляти залишок того, чого немає в файлі')),
                 ]),
-                Html::make(new HtmlString('<p>Основне призначення цієї вкладки — <strong>залишки по складу</strong>.'
-                    .' «Обнуляти залишок…» означає: будь-який <strong>новий</strong> товар бренду, якого немає в поточному файлі,'
-                    .' отримає залишок 0 (вживані та товари з порожнім штрихкодом не чіпаються). Увімкніть лише якщо файл'
-                    .' містить <strong>увесь</strong> асортимент бренду — інакше вимкніть, щоб не обнулити те, чого просто нема в цьому файлі.</p>')),
+                Html::make(new HtmlString(__('<p>Основне призначення цієї вкладки — <strong>залишки по складу</strong>. «Обнуляти залишок…» означає: будь-який <strong>новий</strong> товар бренду, якого немає в поточному файлі, отримає залишок 0 (вживані та товари з порожнім штрихкодом не чіпаються). Увімкніть лише якщо файл містить <strong>увесь</strong> асортимент бренду — інакше вимкніть, щоб не обнулити те, чого просто нема в цьому файлі.</p>'))),
             ]),
 
-            Section::make('Правила назв варіантів')->collapsible()->columnSpanFull()->schema([
+            Section::make(__('Правила назв варіантів'))->collapsible()->columnSpanFull()->schema([
                 Html::make(fn (?StockSyncSupplier $record): HtmlString => self::rulesCard($record)),
-                Text::make('Картка вище — збережений стан. Зміни в полях нижче зʼявляться в ній після «Зберегти».'),
+                Text::make(__('Картка вище — збережений стан. Зміни в полях нижче зʼявляться в ній після «Зберегти».')),
                 Actions::make([
                     Action::make('globalColorDictionary')->label(fn () => __('Глобальний словник кольорів'))->color('gray')->size('sm')
-                        ->modalHeading('Глобальний словник кольорів')
+                        ->modalHeading(__('Глобальний словник кольорів'))
                         ->modalContent(fn () => view('filament.suppliers.global-color-dictionary', [
                             'aliases' => ColorDictionary::aliases(),
                             'defaultSide' => SupplierProfileForm::shortSideModes()[ColorDictionary::defaultSideMode()],
                         ]))
-                        ->modalSubmitAction(false)->modalCancelActionLabel('Закрити'),
+                        ->modalSubmitAction(false)->modalCancelActionLabel(__('Закрити')),
                 ])->key('colorDictionary'),
                 Textarea::make('color_aliases_text')->label(fn () => __('Синоніми кольорів'))->rows(3)
-                    ->helperText('Один запис на рядок: написання у файлі = канонічний колір. Наприклад: biege=beige, салатовий=lime.'),
+                    ->helperText(__('Один запис на рядок: написання у файлі = канонічний колір. Наприклад: biege=beige, салатовий=lime.')),
                 Select::make('short_side_mode')->label(fn () => __('Короткі L/R'))->options(SupplierProfileForm::shortSideModes())
-                    ->helperText('Чи вважати окрему літеру L/R лівим або правим варіантом. Явні «L лівий» і «R правий» розпізнаються завжди.'),
+                    ->helperText(__('Чи вважати окрему літеру L/R лівим або правим варіантом. Явні «L лівий» і «R правий» розпізнаються завжди.')),
                 Textarea::make('brand_overrides_text')->label(fn () => __('Правила окремих брендів'))->rows(4)
-                    ->helperText('Один бренд на рядок: Бренд | синонім=колір, ... | never/sleeping_bags/always. Ці правила доповнюють профіль.'),
+                    ->helperText(__('Один бренд на рядок: Бренд | синонім=колір, ... | never/sleeping_bags/always. Ці правила доповнюють профіль.')),
             ]),
 
-            Section::make('Товари б/в')->columnSpanFull()->schema([
-                Fieldset::make('Оновлення')->schema([
+            Section::make(__('Товари б/в'))->columnSpanFull()->schema([
+                Fieldset::make(__('Оновлення'))->schema([
                     Checkbox::make('used_update')->label(fn () => __('Оновлювати ціну вживаного варіанта того самого товару')),
                 ]),
                 TextInput::make('used_multiplier')->label(fn () => __('Частка від РРЦ'))
-                    ->helperText('Ціна б/в = РРЦ × цей коефіцієнт. Наявність вживаних товарів не змінюється.'),
+                    ->helperText(__('Ціна б/в = РРЦ × цей коефіцієнт. Наявність вживаних товарів не змінюється.')),
                 $number(TextInput::make('used_round')->label(fn () => __('Округлення вгору кратно')))
-                    ->helperText('100 — округлити до сотні вгору. 0 — до цілого.'),
+                    ->helperText(__('100 — округлити до сотні вгору. 0 — до цілого.')),
             ]),
 
             // 125 px, but full width all the same: its picklist is two lists with the arrows between them,
             // a three-column grid that has nothing to gain from half a screen.
-            Section::make('Бренди постачальника')->columnSpanFull()->schema(self::brandsPicklist()),
+            Section::make(__('Бренди постачальника'))->columnSpanFull()->schema(self::brandsPicklist()),
         ]);
     }
 
@@ -322,17 +314,17 @@ class StockSyncSupplierResource extends SentenceCaseResource
 
         return [
             Hidden::make('brands'),
-            Text::make('У каталозі не знайдено значень характеристики «Бренд».')->visible(fn () => ! $hasCatalogue()),
+            Text::make(__('У каталозі не знайдено значень характеристики «Бренд».'))->visible(fn () => ! $hasCatalogue()),
             Grid::make(['default' => 1, 'md' => 3])->visible($hasCatalogue)->schema([
                 NativeMultiSelect::make('brands_picked_added')->label(fn () => __('Додані до постачальника'))->dehydrated(false)
                     ->options(fn (Get $get): array => $options($added($get))),
                 Actions::make([
-                    Action::make('brandAdd')->label('←')->tooltip('Додати виділені')->color('gray')
+                    Action::make('brandAdd')->label('←')->tooltip(__('Додати виділені'))->color('gray')
                         ->action(function (Get $get, Set $set) use ($added): void {
                             $set('brands', array_values(array_unique([...$added($get), ...array_values((array) $get('brands_picked_available'))])));
                             $set('brands_picked_available', []);
                         }),
-                    Action::make('brandRemove')->label('→')->tooltip('Прибрати виділені')->color('gray')
+                    Action::make('brandRemove')->label('→')->tooltip(__('Прибрати виділені'))->color('gray')
                         ->action(function (Get $get, Set $set) use ($added): void {
                             $set('brands', array_values(array_diff($added($get), (array) $get('brands_picked_added'))));
                             $set('brands_picked_added', []);
@@ -341,7 +333,7 @@ class StockSyncSupplierResource extends SentenceCaseResource
                 NativeMultiSelect::make('brands_picked_available')->label(fn () => __('Доступні бренди (каталог)'))->dehydrated(false)
                     ->options(fn (Get $get): array => $options($available($get))),
             ]),
-            Text::make('Виділи бренди праворуч і натисни «←», щоб додати (або «→», щоб прибрати). Це значення характеристики «Бренд» товарів — за ними працюють імпорт і звірка. Не забудь «Зберегти профіль».')
+            Text::make(__('Виділи бренди праворуч і натисни «←», щоб додати (або «→», щоб прибрати). Це значення характеристики «Бренд» товарів — за ними працюють імпорт і звірка. Не забудь «Зберегти профіль».'))
                 ->visible($hasCatalogue),
         ];
     }
@@ -356,8 +348,8 @@ class StockSyncSupplierResource extends SentenceCaseResource
         $n = count($brands);
         $mod10 = $n % 10;
         $mod100 = $n % 100;
-        $word = ($mod10 === 1 && $mod100 !== 11) ? 'бренд'
-            : (($mod10 >= 2 && $mod10 <= 4 && ($mod100 < 12 || $mod100 > 14)) ? 'бренди' : 'брендів');
+        $word = ($mod10 === 1 && $mod100 !== 11) ? __('бренд')
+            : (($mod10 >= 2 && $mod10 <= 4 && ($mod100 < 12 || $mod100 > 14)) ? __('бренди') : __('брендів'));
 
         $overrides = [];
         foreach ($rules['brand_overrides'] as $brand => $rule) {
@@ -369,7 +361,7 @@ class StockSyncSupplierResource extends SentenceCaseResource
         }
 
         return new HtmlString(view('filament.suppliers.variant-rules-card', [
-            'name' => $record?->name ?: 'Новий постачальник',
+            'name' => $record?->name ?: __('Новий постачальник'),
             'code' => $record?->code ?? '',
             'brands' => $brands,
             'brandsWord' => $word,
@@ -401,14 +393,14 @@ class StockSyncSupplierResource extends SentenceCaseResource
     public static function probeSentence(array $probe): string
     {
         return $probe['ok']
-            ? $probe['message'].' '.$probe['name'].($probe['sheets'] !== [] ? ' · аркуші: '.implode(', ', $probe['sheets']) : '')
+            ? $probe['message'].' '.$probe['name'].($probe['sheets'] !== [] ? ' · '.__('аркуші').': '.implode(', ', $probe['sheets']) : '')
             : $probe['message'];
     }
 
     public static function table(Table $table): Table
     {
         return $table
-            ->emptyStateHeading('Профілів ще немає')
+            ->emptyStateHeading(__('Профілів ще немає'))
             ->defaultSort(fn (Builder $query): Builder => $query->orderBy('sort')->orderBy('name'))
             ->columns([
                 // The legacy's list is the name with the code under it.
@@ -418,7 +410,7 @@ class StockSyncSupplierResource extends SentenceCaseResource
                 TextColumn::make('auth_type')->label(fn () => __('Вхід'))->toggleable()
                     ->formatStateUsing(fn ($state): string => SupplierProfileForm::authTypes()[$state instanceof StockSyncAuth ? $state->value : (string) $state] ?? (string) $state),
                 TextColumn::make('credentials')->label(fn () => __('Доступи'))->toggleable()
-                    ->state(fn (StockSyncSupplier $record): string => self::hasCredentials($record) ? 'є' : 'немає'),
+                    ->state(fn (StockSyncSupplier $record): string => self::hasCredentials($record) ? __('є') : __('немає')),
             ])
             ->recordActions([
                 EditAction::make(),

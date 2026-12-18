@@ -27,7 +27,7 @@ class CreateUserPage extends CreateRecord
 
     public function getTitle(): string|Htmlable
     {
-        return 'Новий користувач';
+        return __('Новий користувач');
     }
 
     public function form(Schema $schema): Schema
@@ -37,11 +37,11 @@ class CreateUserPage extends CreateRecord
             TextInput::make('email')->label('Email')->email()->required()->maxLength(255)
                 ->unique(User::class, 'email'),
             Select::make('role')->label(fn () => __('Роль'))->options(fn () => UserResource::roleOptions())
-                ->placeholder('Без ролі')
-                ->helperText('Без ролі людина до панелі не ввійде. Роль можна дати й пізніше.'),
+                ->placeholder(__('Без ролі'))
+                ->helperText(__('Без ролі людина до панелі не ввійде. Роль можна дати й пізніше.')),
             TextInput::make('password')->label(fn () => __('Початковий пароль'))->password()->required()->rule(new StartingPassword)
                 ->autocomplete('new-password')
-                ->helperText('Пароль вписуєте ви — для цієї людини, а не вона собі. Змінити його самій їй поки ніде, тож доки немає екрана зміни пароля, його знаєте ви. Щонайменше '.StartingPassword::MIN_CHARACTERS.' символів; вимог до складу немає.'),
+                ->helperText(__('Пароль вписуєте ви — для цієї людини, а не вона собі. Змінити його самій їй поки ніде, тож доки немає екрана зміни пароля, його знаєте ви. Щонайменше :min символів; вимог до складу немає.', ['min' => StartingPassword::MIN_CHARACTERS])),
         ]);
     }
 

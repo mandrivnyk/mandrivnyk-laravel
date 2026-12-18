@@ -72,9 +72,9 @@
             <ul class="adm-arch-edges" data-edges>
                 @foreach ($this->edges() as $edge)
                     <li class="adm-arch-edge" data-edge-from="{{ $edge['from'] }}" data-edge-to="{{ $edge['to'] }}">
-                        <span class="adm-arch-node">{{ \App\Filament\Pages\HowItIsBuilt::OUTSIDE[$edge['from']] ?? $edge['from'] }}</span>
-                        @include('filament.pages.how-it-is-built.arrow', ['kind' => $edge['kind'], 'title' => \App\Filament\Pages\HowItIsBuilt::ARROW_KINDS[$edge['kind']]])
-                        <span class="adm-arch-node">{{ \App\Filament\Pages\HowItIsBuilt::OUTSIDE[$edge['to']] ?? $edge['to'] }}</span>
+                        <span class="adm-arch-node">{{ isset(\App\Filament\Pages\HowItIsBuilt::OUTSIDE[$edge['from']]) ? __(\App\Filament\Pages\HowItIsBuilt::OUTSIDE[$edge['from']]) : $edge['from'] }}</span>
+                        @include('filament.pages.how-it-is-built.arrow', ['kind' => $edge['kind'], 'title' => __(\App\Filament\Pages\HowItIsBuilt::ARROW_KINDS[$edge['kind']])])
+                        <span class="adm-arch-node">{{ isset(\App\Filament\Pages\HowItIsBuilt::OUTSIDE[$edge['to']]) ? __(\App\Filament\Pages\HowItIsBuilt::OUTSIDE[$edge['to']]) : $edge['to'] }}</span>
                         <span class="adm-arch-edge-label">{{ $edge['label'] }}</span>
                     </li>
                 @endforeach
@@ -84,8 +84,8 @@
                 <strong>Легенда.</strong>
                 @foreach (\App\Filament\Pages\HowItIsBuilt::ARROW_KINDS as $kind => $meaning)
                     <span class="adm-arch-legend-item">
-                        @include('filament.pages.how-it-is-built.arrow', ['kind' => $kind, 'title' => $meaning])
-                        {{ $meaning }}
+                        @include('filament.pages.how-it-is-built.arrow', ['kind' => $kind, 'title' => __($meaning)])
+                        {{ __($meaning) }}
                     </span>
                 @endforeach
                 <span class="adm-arch-legend-item"><span class="adm-arch-swatch"></span> служба, що живе постійно</span>

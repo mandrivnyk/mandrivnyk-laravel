@@ -16,7 +16,7 @@ class EditRolePage extends EditRecord
 
     public function getTitle(): string|Htmlable
     {
-        return 'Змінити роль';
+        return __('Змінити роль');
     }
 
     /**

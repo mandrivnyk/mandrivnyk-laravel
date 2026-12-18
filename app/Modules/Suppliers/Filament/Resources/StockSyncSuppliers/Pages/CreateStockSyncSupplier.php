@@ -51,7 +51,7 @@ class CreateStockSyncSupplier extends CreateRecord
     /** The legacy's own sentence after "Зберегти профіль". */
     protected function getCreatedNotificationTitle(): ?string
     {
-        return 'Профіль збережено.';
+        return __('Профіль збережено.');
     }
 
     protected function getFormActions(): array

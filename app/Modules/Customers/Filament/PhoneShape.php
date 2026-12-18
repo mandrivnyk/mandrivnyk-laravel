@@ -31,6 +31,12 @@ final class PhoneShape
 
     public const HINT = 'Цифри, можна з «+», пробілами, дужками й дефісами: від 9 до 15 цифр. Іноземний номер — з «+» і кодом країни.';
 
+    /** The hint in the current language; the constant is the key. */
+    public static function hint(): string
+    {
+        return __(self::HINT);
+    }
+
     /** The refusal, or null when the string has the shape of a phone. */
     public static function refusal(string $value): ?string
     {
@@ -38,17 +44,17 @@ final class PhoneShape
         $rest = str_starts_with($value, '+') ? substr($value, 1) : $value;
 
         if (preg_match('/[^\d\s().\-]/u', $rest, $bad) === 1) {
-            return sprintf('У номері зайвий знак «%s»: можна цифри, пробіли, дужки, дефіс і «+» лише на початку.', $bad[0]);
+            return sprintf(__('У номері зайвий знак «%s»: можна цифри, пробіли, дужки, дефіс і «+» лише на початку.'), $bad[0]);
         }
 
         $digits = strlen(preg_replace('/\D+/', '', $value) ?? '');
 
         if ($digits > self::MAX_DIGITS) {
-            return sprintf('Забагато цифр: %d, найбільше %d (довжина міжнародного номера).', $digits, self::MAX_DIGITS);
+            return sprintf(__('Забагато цифр: %d, найбільше %d (довжина міжнародного номера).'), $digits, self::MAX_DIGITS);
         }
 
         if ($digits < self::MIN_DIGITS) {
-            return sprintf('Замало цифр: %d, найменше %d.', $digits, self::MIN_DIGITS);
+            return sprintf(__('Замало цифр: %d, найменше %d.'), $digits, self::MIN_DIGITS);
         }
 
         return null;

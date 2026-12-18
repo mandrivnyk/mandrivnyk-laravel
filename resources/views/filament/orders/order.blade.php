@@ -25,7 +25,7 @@
 
 {{-- P-217 / P-240: the number moved into the title; the warning about a provisional one stays in words. --}}
 @if (\App\Modules\Orders\Numbering\OrderNumber::isProvisional($order->number))
-    <p class="fi-orders-transition-refusal" data-order-provisional-note>{{ P::NUMBER_PROVISIONAL_NOTE }}</p>
+    <p class="fi-orders-transition-refusal" data-order-provisional-note>{{ __(P::NUMBER_PROVISIONAL_NOTE) }}</p>
 @endif
 
 <dl class="fi-orders-facts">

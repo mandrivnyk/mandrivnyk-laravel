@@ -13,7 +13,7 @@
         <span class="adm-ord-heading__fact fi-orders-muted" data-heading-fact="no-client">Клієнта із цим номером у базі немає.</span>
     @else
         @if (P::isNewClient($order))
-            <span class="adm-ord-heading__fact fi-orders-badge-new" data-heading-fact="new-client">{{ P::NEW_CLIENT }}</span>
+            <span class="adm-ord-heading__fact fi-orders-badge-new" data-heading-fact="new-client">{{ __(P::NEW_CLIENT) }}</span>
         @endif
         {{-- P-266: the name is the way to the client's card, for those who may open it (ClientPolicy::view); the others keep the plain name. --}}
         <span class="adm-ord-heading__fact" data-heading-fact="name">

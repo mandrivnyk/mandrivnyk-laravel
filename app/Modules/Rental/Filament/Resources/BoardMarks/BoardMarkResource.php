@@ -76,7 +76,7 @@ class BoardMarkResource extends SentenceCaseResource
         return $schema->components([
             TextInput::make('code')
                 ->label(fn () => __('Код (змінити не можна)'))
-                ->helperText('Код каже, що позначає буква: початок броні, кінець, усна бронь, закріплена річ.')
+                ->helperText(__('Код каже, що позначає буква: початок броні, кінець, усна бронь, закріплена річ.'))
                 ->disabled()
                 ->dehydrated(false),
             TextInput::make('mark')->label(fn () => __('Буква на дошці'))
@@ -85,13 +85,13 @@ class BoardMarkResource extends SentenceCaseResource
                 ->rule('regex:/^\S+$/u')
                 ->unique(ignoreRecord: true)
                 ->validationMessages([
-                    'regex' => 'Буква не може містити пробілів.',
-                    'unique' => 'Така буква вже є в іншої позначки: дошка з двома однаковими буквами нечитна.',
+                    'regex' => __('Буква не може містити пробілів.'),
+                    'unique' => __('Така буква вже є в іншої позначки: дошка з двома однаковими буквами нечитна.'),
                 ])
-                ->helperText('До '.BoardMark::MAX_LENGTH.' знаків: стовпець одиниці вузький, і довша буква не вміститься. Порожньою бути не може.'),
+                ->helperText(__('До :max знаків: стовпець одиниці вузький, і довша буква не вміститься. Порожньою бути не може.', ['max' => BoardMark::MAX_LENGTH])),
             TextInput::make('name_uk')->label(fn () => __('Пояснення в легенді українською'))->required()->maxLength(255),
             TextInput::make('name_ru')->label(fn () => __('Пояснення в легенді російською'))->maxLength(255)
-                ->helperText('Порожнє — у російському інтерфейсі покажеться українське.'),
+                ->helperText(__('Порожнє — у російському інтерфейсі покажеться українське.')),
         ]);
     }
 

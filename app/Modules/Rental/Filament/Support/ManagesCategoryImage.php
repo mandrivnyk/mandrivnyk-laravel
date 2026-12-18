@@ -42,7 +42,7 @@ trait ManagesCategoryImage
     {
         return Action::make('uploadCategoryImage')
             ->label(fn () => __('Завантажити зображення'))
-            ->modalHeading('Завантажити зображення категорії')
+            ->modalHeading(__('Завантажити зображення категорії'))
             ->schema([
                 FileUpload::make('file')->label(fn () => __('Файл'))->image()->storeFiles(false)->required(),
             ])
@@ -52,7 +52,7 @@ trait ManagesCategoryImage
                 }
 
                 if ($this->currentCategoryImage() !== null) {
-                    Notification::make()->title('У категорії вже є зображення: замініть його')->warning()->send();
+                    Notification::make()->title(__('У категорії вже є зображення: замініть його'))->warning()->send();
 
                     return;
                 }
@@ -60,7 +60,7 @@ trait ManagesCategoryImage
                 $this->categoryImageEditor()->upload($this->record, $data['file']);
                 $this->refreshCategoryImage();
 
-                Notification::make()->title('Зображення завантажено')->success()->send();
+                Notification::make()->title(__('Зображення завантажено'))->success()->send();
             });
     }
 
@@ -73,7 +73,7 @@ trait ManagesCategoryImage
     {
         return Action::make('replaceCategoryImage')
             ->label(fn () => __('Замінити'))
-            ->modalHeading('Замінити зображення категорії')
+            ->modalHeading(__('Замінити зображення категорії'))
             ->schema([
                 FileUpload::make('file')->label(fn () => __('Новий файл'))->image()->storeFiles(false)->required(),
             ])
@@ -87,7 +87,7 @@ trait ManagesCategoryImage
                 $this->categoryImageEditor()->replace($image, $data['file']);
                 $this->refreshCategoryImage();
 
-                Notification::make()->title('Зображення замінено')->success()->send();
+                Notification::make()->title(__('Зображення замінено'))->success()->send();
             });
     }
 
@@ -97,8 +97,8 @@ trait ManagesCategoryImage
             ->label(fn () => __('Прибрати'))
             ->color('danger')
             ->requiresConfirmation()
-            ->modalHeading('Прибрати зображення категорії')
-            ->modalDescription('Зображення буде видалено повністю: рядок і всі його файли на диску. Якщо знадобиться — завантажте його заново.')
+            ->modalHeading(__('Прибрати зображення категорії'))
+            ->modalDescription(__('Зображення буде видалено повністю: рядок і всі його файли на диску. Якщо знадобиться — завантажте його заново.'))
             ->action(function (): void {
                 $image = $this->currentCategoryImage();
 
@@ -109,7 +109,7 @@ trait ManagesCategoryImage
                 $this->categoryImageEditor()->delete($image);
                 $this->refreshCategoryImage();
 
-                Notification::make()->title('Зображення прибрано')->success()->send();
+                Notification::make()->title(__('Зображення прибрано'))->success()->send();
             });
     }
 }

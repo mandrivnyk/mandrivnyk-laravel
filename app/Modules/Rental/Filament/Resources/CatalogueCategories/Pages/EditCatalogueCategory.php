@@ -58,7 +58,7 @@ class EditCatalogueCategory extends EditRecord
     {
         return [
             DeleteAction::make()
-                ->modalHeading('Видалити категорію')
+                ->modalHeading(__('Видалити категорію'))
                 ->modalDescription(fn (CatalogueCategory $record): ?string => static::deletionModalDescription($record))
                 ->before(function (CatalogueCategory $record, DeleteAction $action): void {
                     $this->deletedTitle = CatalogueCategoryResource::categoryLabel($record->loadMissing('translations'));
@@ -70,7 +70,7 @@ class EditCatalogueCategory extends EditRecord
 
                     Notification::make()
                         ->danger()
-                        ->title('Неможливо видалити категорію')
+                        ->title(__('Неможливо видалити категорію'))
                         ->body($check->blockersSentence())
                         ->send();
 
@@ -94,7 +94,7 @@ class EditCatalogueCategory extends EditRecord
         $check = DeletionGuard::forCategory($category);
 
         if ($check->isBlocked()) {
-            return "Видалення буде заблоковано. {$check->blockersSentence()}";
+            return __('Видалення буде заблоковано.').' '.$check->blockersSentence();
         }
 
         $warnings = $check->warningsSentence();
@@ -107,7 +107,7 @@ class EditCatalogueCategory extends EditRecord
             return null;
         }
 
-        return "Категорію буде видалено без блокування, але це не безслідно: {$warnings}";
+        return __('Категорію буде видалено без блокування, але це не безслідно: :warnings', ['warnings' => $warnings]);
     }
 
     protected function mutateFormDataBeforeFill(array $data): array
