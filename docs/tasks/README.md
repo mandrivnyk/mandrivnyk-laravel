@@ -741,7 +741,7 @@
 | P-685 | [Денні числа завмерли](P-685-daily-numbers-stale.md) | porter | done |
 | P-686 | [Мапінг характеристик постачальника](P-686-tramp-write-attributes.md) | porter | review |
 | P-687 | [Унікальний опис товару постачальника](P-687-supplier-product-unique-description.md) | основна сесія | done |
-| P-688 | [Характеристики постачальника у товар](P-688-supplier-attribute-values-into-product.md) | porter | todo |
+| P-688 | [Характеристики постачальника у товар](P-688-supplier-attribute-values-into-product.md) | porter | review |
 
 ## Порядок роботи
 
