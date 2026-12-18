@@ -130,7 +130,7 @@ class AdminLanguageSwitchTest extends TestCase
     public function test_the_menu_offers_exactly_the_three_languages_of_the_decision(): void
     {
         $this->assertSame(['language_uk', 'language_en', 'language_de'], array_keys(LanguageItems::all()));
-        $this->assertSame(array_keys(LanguageItems::NAMES), (array) config('locales.admin'));
+        $this->assertSame(array_keys(LanguageItems::names()), (array) config('locales.admin'));
 
         $labels = array_map(fn ($action) => $action->getLabel(), LanguageItems::all());
 

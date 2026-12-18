@@ -7,6 +7,7 @@ use App\Modules\Rental\Catalogue\VariantPriceImpact;
 use App\Modules\Rental\Deletion\DeletionGuard;
 use App\Modules\Rental\Enums\VariantCondition;
 use App\Modules\Rental\Models\CatalogueProductVariant;
+use App\Support\LanguageNames;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -94,13 +95,19 @@ trait ManagesProductVariants
                 ->required()
                 ->native(false)
                 ->live(),
-            TextInput::make('names.uk')
-                ->label(fn () => __('Назва (українською)'))
-                ->maxLength(255),
-            TextInput::make('names.ru')
-                ->label(fn () => __('Назва (російською)'))
-                ->helperText('Колір і розмір живуть у назві. Порожня мова — без назви цією мовою.')
-                ->maxLength(255),
+            // P-674: one field per language of `config('locales.content')`. The helper text hangs on the
+            // LAST of them, where it reads as a note about the whole group, as it did when there were two.
+            ...array_values(array_map(
+                fn (string $locale, string $endonym) => TextInput::make('names.'.$locale)
+                    ->label('Назва · '.$endonym)
+                    ->maxLength(255)
+                    // The note hangs under the last language, as it hung under Russian when there were two.
+                    ->helperText($locale === array_key_last(LanguageNames::content())
+                        ? 'Колір і розмір живуть у назві. Порожня мова — без назви цією мовою.'
+                        : null),
+                array_keys(LanguageNames::content()),
+                array_values(LanguageNames::content()),
+            )),
             TextInput::make('article')
                 ->label(fn () => __('Артикул'))
                 ->maxLength(64)
@@ -169,10 +176,9 @@ trait ManagesProductVariants
 
                 return [
                     'condition' => $variant->condition->value,
-                    'names' => [
-                        'uk' => $variant->translations->firstWhere('locale', 'uk')?->name,
-                        'ru' => $variant->translations->firstWhere('locale', 'ru')?->name,
-                    ],
+                    'names' => collect(array_keys(LanguageNames::content()))
+                        ->mapWithKeys(fn (string $locale) => [$locale => $variant->translations->firstWhere('locale', $locale)?->name])
+                        ->all(),
                     'article' => $variant->article,
                     'barcode' => $variant->barcode,
                     'price' => $variant->price,

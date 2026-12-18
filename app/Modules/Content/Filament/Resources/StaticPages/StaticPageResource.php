@@ -10,6 +10,7 @@ use App\Modules\Content\Models\StaticPage;
 use App\Modules\Content\Models\StaticPageEvent;
 use App\Modules\Content\OurPages;
 use App\Modules\Rental\ShopTime;
+use App\Support\LanguageNames;
 use BackedEnum;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Checkbox;
@@ -87,13 +88,24 @@ class StaticPageResource extends SentenceCaseResource
         return false;
     }
 
-    /** The locales of the form, in the order they are shown. */
-    public const LOCALES = ['uk' => 'Українська', 'ru' => 'Російська'];
+    /**
+     * The languages of the form, in the order they are shown - `config('locales.content')` since P-674.
+     *
+     * The words come from {@see LanguageNames}, so Russian is «Русский» here as it is on the catalogue
+     * tabs; this screen used to say «Російська», and the two spellings of one language were a thing no
+     * reader could see at once, because they sat in different files.
+     *
+     * @return array<string, string> locale => endonym
+     */
+    public static function locales(): array
+    {
+        return LanguageNames::content();
+    }
 
     public static function form(Schema $schema): Schema
     {
         $sections = [];
-        foreach (self::LOCALES as $locale => $word) {
+        foreach (self::locales() as $locale => $word) {
             $has = fn (?StaticPage $record): bool => $record?->translations->contains('locale', $locale) ?? false;
             // P-639 (the owner, 08.11): each language's block is the whole text of a page - measured 1333 px
             // on 1600 - and a form of two of them cannot be seen at once. They fold.

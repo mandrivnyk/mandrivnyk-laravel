@@ -5,6 +5,7 @@ namespace App\Modules\Rental\Settings;
 use App\Models\User;
 use App\Modules\Rental\Models\RentalShopSetting;
 use App\Modules\Rental\Models\RentalShopSettingEvent;
+use App\Support\LanguageNames;
 use Illuminate\Database\Eloquent\Collection;
 
 /**
@@ -22,13 +23,35 @@ final class ShopSettingsJournal
     public const SHOWN = 50;
 
     /** The keys of the form, in the order of the screen. */
-    public const FIELDS = [
-        'name_uk', 'name_ru', 'terms_delivery_uk', 'terms_delivery_ru', 'terms_payment_uk', 'terms_payment_ru',
-        'phone', 'sender_email', 'brand_mark', 'hours_mode', 'hours_days', 'hours_from', 'hours_to',
-        'order_number_format', 'deposit_document_percent', 'deposit_documents', 'deposit_forms',
-        'term_format', 'term_days_place', 'term_tones', 'term_repeat', 'list_grid', 'weekend_enabled',
-        'blocked_dates',
-    ];
+    /**
+     * P-674: the per-language keys are no longer written out - `name_<locale>` and the terms follow
+     * `config('locales.content')`, so opening a language opens its lines of the journal with it.
+     *
+     * @return list<string>
+     */
+    public static function fields(): array
+    {
+        return array_merge(
+            self::nameKeys(),
+            self::termKeys(),
+            [
+                'phone', 'sender_email', 'brand_mark', 'hours_mode', 'hours_days', 'hours_from', 'hours_to',
+                'order_number_format', 'deposit_document_percent', 'deposit_documents', 'deposit_forms',
+                'term_format', 'term_days_place', 'term_tones', 'term_repeat', 'list_grid', 'weekend_enabled',
+                'blocked_dates',
+            ],
+        );
+    }
+
+    /**
+     * The name of the shop, one key per language: `name_uk`, `name_ru`, …
+     *
+     * @return list<string>
+     */
+    public static function nameKeys(): array
+    {
+        return array_map(fn (string $locale) => 'name_'.$locale, array_keys(LanguageNames::content()));
+    }
 
     /**
      * The three labels that mean nothing alone ("З", "До", "Дні") are said under the label of the mode:
@@ -40,8 +63,16 @@ final class ShopSettingsJournal
     public static function snapshot(RentalShopSetting $row): array
     {
         $row->loadMissing('translations');
-        $values = $row->only(array_diff(self::FIELDS, ['name_uk', 'name_ru', 'blocked_dates', ...self::termKeys()]))
-            + ['name_uk' => $row->nameIn('uk'), 'name_ru' => $row->nameIn('ru'), 'blocked_dates' => ClosedDates::all()]
+        // The name and the terms are TRANSLATIONS, not columns of the row, so they are read one by one;
+        // the rest is `only()` on the row. P-674 made both lists follow `config('locales.content')`.
+        $names = [];
+        foreach (array_keys(LanguageNames::content()) as $locale) {
+            $names['name_'.$locale] = $row->nameIn($locale);
+        }
+
+        $values = $row->only(array_diff(self::fields(), self::nameKeys(), ['blocked_dates'], self::termKeys()))
+            + $names
+            + ['blocked_dates' => ClosedDates::all()]
             + self::termsOf($row);
 
         $days = array_values(array_unique(array_map('intval', (array) $values['hours_days'])));
@@ -51,19 +82,19 @@ final class ShopSettingsJournal
         $values['deposit_forms'] = array_values((array) $values['deposit_forms']);
 
         $ordered = [];
-        foreach (self::FIELDS as $key) {
+        foreach (self::fields() as $key) {
             $ordered[$key] = $values[$key];
         }
 
         return $ordered;
     }
 
-    /** P-549: the keys of the four lines of the header's terms on the screen: `terms_delivery_uk` ... `terms_payment_ru`. */
+    /** P-549: the keys of the header's terms on the screen - `terms_delivery_uk` … - one per language (P-674). */
     public static function termKeys(): array
     {
         $keys = [];
         foreach (RentalShopSetting::TERMS as $term) {
-            foreach (['uk', 'ru'] as $locale) {
+            foreach (array_keys(LanguageNames::content()) as $locale) {
                 $keys[] = "{$term}_{$locale}";
             }
         }
@@ -76,7 +107,7 @@ final class ShopSettingsJournal
     {
         $values = [];
         foreach (RentalShopSetting::TERMS as $term) {
-            foreach (['uk', 'ru'] as $locale) {
+            foreach (array_keys(LanguageNames::content()) as $locale) {
                 $values["{$term}_{$locale}"] = $row->termIn($locale, $term);
             }
         }
@@ -95,7 +126,7 @@ final class ShopSettingsJournal
         $now = now();
         $written = 0;
 
-        foreach (self::FIELDS as $key) {
+        foreach (self::fields() as $key) {
             if (! isset($fields[$key])) {
                 throw new \LogicException("The settings journal has no label for «{$key}».");
             }

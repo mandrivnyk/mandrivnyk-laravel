@@ -271,8 +271,13 @@ class CatalogueJournalTest extends TestCase
 
         $this->assertSame([], array_values(array_diff($plain($form), $snapshot)), 'a field of the form the journal does not compare');
         $this->assertSame([], array_values(array_diff($snapshot, $form)), 'a compared key the form has no label for');
-        // P-655 added «Комплектація», one per language: twelve texts became fourteen.
-        $this->assertCount(28, $plain($form), 'ten columns, fourteen texts and four tariff fields');
+        // P-655 added «Комплектація», one per language: twelve texts became fourteen. P-674 opened two
+        // more languages (de, en), and seven text fields each is what turned fourteen into twenty-eight.
+        // Counted, not spelled: the languages are `config('locales.content')` and the next one added
+        // there must move this number, which is the whole point of its being here.
+        $texts = 7 * count((array) config('locales.content'));
+        $this->assertSame(28, $texts, 'seven text fields in each of the four languages');
+        $this->assertCount(10 + $texts + 4, $plain($form), 'ten columns, the texts of every language and four tariff fields');
         $this->assertSame(['tariff_tiers.1', 'tariff_tiers.2', 'tariff_tiers.3'], $tiers($form), 'and the days of the tariff the screen shows');
     }
 

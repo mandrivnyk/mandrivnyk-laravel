@@ -7,6 +7,7 @@ use App\Modules\Rental\Models\RentalShopSetting;
 use App\Modules\Rental\Settings\ClosedDatesEditor;
 use App\Modules\Rental\Settings\ShopSettingsJournal;
 use App\Modules\Rental\ShopTime;
+use App\Support\LanguageNames;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Checkbox;
@@ -85,7 +86,7 @@ class ShopSettings extends Page
         $this->form->fill($row->only([
             'phone', 'sender_email', 'brand_mark', 'hours_mode', 'hours_days', 'hours_from', 'hours_to', 'order_number_format',
             'deposit_document_percent', 'deposit_documents', 'deposit_forms', 'term_format', 'term_days_place', 'list_grid', 'term_tones', 'term_repeat', 'weekend_enabled',
-        ]) + ['name_uk' => $row->nameIn('uk'), 'name_ru' => $row->nameIn('ru'), 'blocked_dates' => ClosedDatesEditor::forForm()] + ShopSettingsJournal::termsOf($row));
+        ]) + self::namesOf($row) + ['blocked_dates' => ClosedDatesEditor::forForm()] + ShopSettingsJournal::termsOf($row));
 
         if ($this->markIsShipped) {
             $this->data['brand_mark'] = null;
@@ -112,18 +113,27 @@ class ShopSettings extends Page
         return $schema->components([
             Tabs::make('settings')->tabs([
                 Tab::make('Назва й контакти')->schema([
-                    Section::make('Назва')->compact()->columns(2)->schema([
-                        TextInput::make('name_uk')->label(fn () => __('Назва (українською)'))->maxLength(255)
-                            ->helperText('Порожня, доки не введена: з російської не підставляється.'),
-                        TextInput::make('name_ru')->label(fn () => __('Назва (російською)'))->required()->maxLength(255),
-                    ]),
+                    // P-674: one field per language of `config('locales.content')`. Russian stays REQUIRED
+                    // and the others do not: the storefront's Russian pages are the ones that exist today,
+                    // and a shop with no name there would have a hole in its header. An empty language is
+                    // the normal state of a language nobody has written yet (ADR 0009).
+                    Section::make('Назва')->compact()->columns(2)->schema(array_values(array_map(
+                        fn (string $locale, string $endonym) => TextInput::make('name_'.$locale)
+                            // «Назва · Українська», not «Українська»: the journal quotes this label into
+                            // a line of its own (P-277), where a bare endonym would not say what changed.
+                            ->label('Назва · '.$endonym)
+                            ->required($locale === 'ru')
+                            ->maxLength(255)
+                            ->helperText($locale === 'ru' ? null : 'Порожня, доки не введена: з іншої мови не підставляється.'),
+                        array_keys(LanguageNames::content()),
+                        array_values(LanguageNames::content()),
+                    ))),
                     // P-549: two of the three lines of the storefront header (the third, where to pick up, is the location's address: Локації), one field per language; an empty one leaves no place in the header and is never filled from the other language.
                     Section::make('Умови в шапці вітрини')->compact()->columns(2)->schema([
-                        TextInput::make('terms_delivery_uk')->label(fn () => __('Доставка (українською)'))->maxLength(255),
-                        TextInput::make('terms_delivery_ru')->label(fn () => __('Доставка (російською)'))->maxLength(255),
-                        TextInput::make('terms_payment_uk')->label(fn () => __('Оплата (українською)'))->maxLength(255),
-                        TextInput::make('terms_payment_ru')->label(fn () => __('Оплата (російською)'))->maxLength(255)
-                            ->helperText('Стоять у шапці кожної сторінки вітрини під рядком про самовивіз, який береться з адреси локації «shop» (екран «Локації»). Порожній рядок у шапці не показується; з іншої мови він не підставляється.'),
+                        // P-674: delivery and payment, one field per language, grouped by TERM and not by
+                        // language - the way they are read, one line of the header under the other.
+                        ...self::termFields('terms_delivery', 'Доставка'),
+                        ...self::termFields('terms_payment', 'Оплата', 'Стоять у шапці кожної сторінки вітрини під рядком про самовивіз, який береться з адреси локації «shop» (екран «Локації»). Порожній рядок у шапці не показується; з іншої мови він не підставляється.'),
                     ]),
                     Section::make('Контакти')->compact()->columns(2)->schema([
                         TextInput::make('phone')->label(fn () => __('Телефон'))->required()->maxLength(64)
@@ -309,6 +319,48 @@ class ShopSettings extends Page
     }
 
     /**
+     * P-674: one field per language for a line of the header's terms, labelled «Доставка · Українська».
+     *
+     * The label names BOTH the line and the language, because the fields of two terms stand in one
+     * block: a column of bare endonyms would not say which term it belongs to.
+     *
+     * @return list<TextInput>
+     */
+    private static function termFields(string $term, string $word, ?string $note = null): array
+    {
+        $fields = [];
+        $last = array_key_last(LanguageNames::content());
+
+        foreach (LanguageNames::content() as $locale => $endonym) {
+            // The note hangs under the LAST field of the block, where it reads as a word about the whole
+            // of it - and it is a field's helper text, not a component of its own, because the guard of
+            // this screen walks the form asking every component its name (`ShopSettingsLayoutTest`).
+            $fields[] = TextInput::make($term.'_'.$locale)
+                ->label($word.' · '.$endonym)
+                ->maxLength(255)
+                ->helperText($locale === $last ? $note : null);
+        }
+
+        return $fields;
+    }
+
+    /**
+     * The name of the shop as the form fills it, one key per language.
+     *
+     * @return array<string, ?string>
+     */
+    private static function namesOf(RentalShopSetting $row): array
+    {
+        $names = [];
+
+        foreach (array_keys(LanguageNames::content()) as $locale) {
+            $names['name_'.$locale] = $row->nameIn($locale);
+        }
+
+        return $names;
+    }
+
+    /**
      * P-277: the words of the journal are the ones on the screen: label and options are read from
      * the form itself, hidden fields included (the days are hidden while the mode is "always").
      *
@@ -386,14 +438,15 @@ class ShopSettings extends Page
         $before = ShopSettingsJournal::snapshot($row);
         $gridChanged = isset($data['list_grid']) && $data['list_grid'] !== $row->list_grid;
 
-        // The name is two translations, not a column: the rest is one value each.
-        $row->setNameIn('uk', $data['name_uk'] ?? null);
-        $row->setNameIn('ru', $data['name_ru'] ?? null);
-        unset($data['name_uk'], $data['name_ru']);
+        // The name is a translation per language, not a column: the rest is one value each (P-674).
+        foreach (array_keys(LanguageNames::content()) as $locale) {
+            $row->setNameIn($locale, $data['name_'.$locale] ?? null);
+            unset($data['name_'.$locale]);
+        }
 
         // P-549: the four lines of the header's terms are translations too, not columns of the row. A payload without one leaves what is stored.
         foreach (RentalShopSetting::TERMS as $term) {
-            foreach (['uk', 'ru'] as $locale) {
+            foreach (array_keys(LanguageNames::content()) as $locale) {
                 if (array_key_exists("{$term}_{$locale}", $data)) {
                     $row->setTermIn($locale, $term, $data["{$term}_{$locale}"]);
                 }

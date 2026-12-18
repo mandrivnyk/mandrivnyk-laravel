@@ -5,6 +5,7 @@ namespace App\Modules\Rental\Catalogue;
 use App\Modules\Rental\Enums\VariantCondition;
 use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\CatalogueProductVariant;
+use App\Support\LanguageNames;
 use Illuminate\Support\Facades\DB;
 use LogicException;
 
@@ -25,7 +26,16 @@ use LogicException;
  */
 class VariantEditor
 {
-    public const LOCALES = ['uk', 'ru'];
+    /**
+     * P-674: the languages the content is kept in - `config('locales.content')`, uk/ru/de/en. It was a
+     * literal pair here, so a German name reaching this class was dropped without a word.
+     *
+     * @return list<string>
+     */
+    public static function locales(): array
+    {
+        return array_keys(LanguageNames::content());
+    }
 
     /**
      * @param  array{condition: string|VariantCondition, names?: array<string, ?string>, article?: ?string, barcode?: ?string, price?: mixed, sort?: mixed}  $data
@@ -91,7 +101,7 @@ class VariantEditor
      */
     private function syncNames(CatalogueProductVariant $variant, array $names): void
     {
-        foreach (self::LOCALES as $locale) {
+        foreach (self::locales() as $locale) {
             $name = $this->blankToNull($names[$locale] ?? null);
 
             if ($name === null) {

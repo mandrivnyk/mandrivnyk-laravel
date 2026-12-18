@@ -7,7 +7,7 @@ use App\Modules\Rental\Deletion\DeletionGuard;
 use App\Modules\Rental\Filament\Resources\CatalogueCategories\CatalogueCategoryResource;
 use App\Modules\Rental\Filament\Support\JournalsCatalogueChanges;
 use App\Modules\Rental\Filament\Support\ManagesCategoryImage;
-use App\Modules\Rental\Filament\Support\SyncsBilingualTranslations;
+use App\Modules\Rental\Filament\Support\SyncsTranslations;
 use App\Modules\Rental\Models\CatalogueCategory;
 use App\Modules\Rental\Models\CatalogueEvent;
 use Filament\Actions\DeleteAction;
@@ -20,7 +20,7 @@ class EditCatalogueCategory extends EditRecord
 {
     use JournalsCatalogueChanges;
     use ManagesCategoryImage;
-    use SyncsBilingualTranslations;
+    use SyncsTranslations;
 
     protected static string $resource = CatalogueCategoryResource::class;
 

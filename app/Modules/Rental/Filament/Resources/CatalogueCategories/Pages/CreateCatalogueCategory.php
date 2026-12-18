@@ -4,7 +4,7 @@ namespace App\Modules\Rental\Filament\Resources\CatalogueCategories\Pages;
 
 use App\Modules\Rental\Filament\Resources\CatalogueCategories\CatalogueCategoryResource;
 use App\Modules\Rental\Filament\Support\JournalsCatalogueChanges;
-use App\Modules\Rental\Filament\Support\SyncsBilingualTranslations;
+use App\Modules\Rental\Filament\Support\SyncsTranslations;
 use App\Modules\Rental\Models\CatalogueEvent;
 use Filament\Resources\Pages\CreateRecord;
 use Illuminate\Contracts\Support\Htmlable;
@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Model;
 class CreateCatalogueCategory extends CreateRecord
 {
     use JournalsCatalogueChanges;
-    use SyncsBilingualTranslations;
+    use SyncsTranslations;
 
     protected static string $resource = CatalogueCategoryResource::class;
 

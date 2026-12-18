@@ -47,7 +47,7 @@ class ShopSettingsHeaderTermsTest extends TestCase
         }
         $this->assertStringNotContainsString('terms_pickup', $html, 'the pickup town is the location\'s, not a field here');
         $this->assertStringContainsString('Умови в шапці вітрини', $html);
-        foreach (['Доставка (українською)', 'Доставка (російською)', 'Оплата (українською)', 'Оплата (російською)'] as $label) {
+        foreach (['Доставка · Українська', 'Доставка · Русский', 'Доставка · Deutsch', 'Оплата · Українська', 'Оплата · Русский', 'Оплата · English'] as $label) {
             $this->assertStringContainsString($label, $html, $label);
         }
 
@@ -70,7 +70,7 @@ class ShopSettingsHeaderTermsTest extends TestCase
 
         $notes = RentalShopSettingEvent::query()->pluck('note', 'field');
         $this->assertSame(['terms_delivery_uk'], $notes->keys()->all(), 'one line of the journal, for the one line changed');
-        $this->assertSame('Доставка (українською): «Доставка Новою Поштою» → «Доставка Новою Поштою або кур’єром»', $notes['terms_delivery_uk']);
+        $this->assertSame('Доставка · Українська: «Доставка Новою Поштою» → «Доставка Новою Поштою або кур’єром»', $notes['terms_delivery_uk']);
     }
 
     public function test_emptying_a_line_removes_it_from_the_header_and_emptying_all_of_a_language_leaves_its_header_empty(): void

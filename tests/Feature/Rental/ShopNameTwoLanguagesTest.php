@@ -5,6 +5,7 @@ namespace Tests\Feature\Rental;
 use App\Models\User;
 use App\Modules\Rental\Filament\Pages\ShopSettings;
 use App\Modules\Rental\Models\RentalShopSetting;
+use App\Support\LanguageNames;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -75,10 +76,24 @@ class ShopNameTwoLanguagesTest extends TestCase
         $this->actingAs(User::factory()->fullAccess()->create());
         $keys = array_keys(Livewire::test(ShopSettings::class)->get('data'));
         sort($keys);
+        // P-674: the per-language keys are built from `config('locales.content')` - the point of this
+        // assertion is that EVERYTHING ELSE is one value, not a pair, and that stands whatever the
+        // languages are. Spelling them out here would make the guard say «uk and ru» for ever.
+        $perLanguage = [];
+        foreach (array_keys(LanguageNames::content()) as $locale) {
+            $perLanguage[] = 'name_'.$locale;
+            $perLanguage[] = 'terms_delivery_'.$locale;
+            $perLanguage[] = 'terms_payment_'.$locale;
+        }
+        $expected = array_merge(
+            ['blocked_dates', 'brand_mark', 'deposit_document_percent', 'deposit_documents', 'deposit_forms', 'hours_days', 'hours_from', 'hours_mode', 'hours_to', 'list_grid', 'order_number_format', 'phone', 'sender_email', 'term_days_place', 'term_format', 'term_repeat', 'term_tones', 'weekend_enabled'],
+            $perLanguage,
+        );
+        sort($expected);
         $this->assertSame(
-            ['blocked_dates', 'brand_mark', 'deposit_document_percent', 'deposit_documents', 'deposit_forms', 'hours_days', 'hours_from', 'hours_mode', 'hours_to', 'list_grid', 'name_ru', 'name_uk', 'order_number_format', 'phone', 'sender_email', 'term_days_place', 'term_format', 'term_repeat', 'term_tones', 'terms_delivery_ru', 'terms_delivery_uk', 'terms_payment_ru', 'terms_payment_uk', 'weekend_enabled'],
+            $expected,
             $keys,
-            'only the name has two fields on the screen (P-149 adds the three deposit settings, P-285 the two of the term, P-286 the lines of the lists, P-287 the tick and the choice of the term, one value each, P-404 the closed days, P-548 the mark of the header, P-549 the four lines of the terms of the header, a line per language)'
+            'only the name and the terms of the header stand per language (P-149 adds the three deposit settings, P-285 the two of the term, P-286 the lines of the lists, P-287 the tick and the choice of the term, one value each, P-404 the closed days, P-548 the mark of the header, P-549 the lines of the terms of the header, P-674 the languages themselves)'
         );
         $this->assertSame(2, DB::table('rental_shop_setting_translations')->count());
     }

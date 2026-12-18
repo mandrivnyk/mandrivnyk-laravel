@@ -89,12 +89,12 @@ class ShopSettingsJournalTest extends TestCase
     {
         $this->save(['name_uk' => 'Прокат Мандрівник', 'name_ru' => 'Прокат']);
         $this->assertSame([
-            'Назва (українською): порожньо → «Прокат Мандрівник»',
-            'Назва (російською): «Туристический прокат Mandrivnyk» → «Прокат»',
+            'Назва · Українська: порожньо → «Прокат Мандрівник»',
+            'Назва · Русский: «Туристический прокат Mandrivnyk» → «Прокат»',
         ], $this->notes());
 
         $this->save(['name_uk' => '']);
-        $this->assertSame('Назва (українською): «Прокат Мандрівник» → порожньо', $this->notes()[2]);
+        $this->assertSame('Назва · Українська: «Прокат Мандрівник» → порожньо', $this->notes()[2]);
         $this->assertCount(3, $this->notes());
     }
 
@@ -108,8 +108,8 @@ class ShopSettingsJournalTest extends TestCase
         ]);
 
         $this->assertSame([
-            'Назва (українською): порожньо → «Н»',
-            'Назва (російською): «Туристический прокат Mandrivnyk» → «Р»',
+            'Назва · Українська: порожньо → «Н»',
+            'Назва · Русский: «Туристический прокат Mandrivnyk» → «Р»',
             'Телефон: «тел. 093 662 49 36» → «T»',
             'Пошта відправника: «shop@mandrivnyk.kiev.ua» → «a@b.co»',
             'Години роботи, дні: «Пн», «Вт», «Ср», «Чт», «Пт» → «Пн», «Сб»',
@@ -131,7 +131,7 @@ class ShopSettingsJournalTest extends TestCase
         $page = html_entity_decode($this->get(ShopSettings::getUrl())->assertOk()->getContent());
         $fields = Livewire::test(ShopSettings::class)->instance()->journalFields();
 
-        $this->assertSame(ShopSettingsJournal::FIELDS, array_keys($fields), 'the journal knows exactly the fields of the form');
+        $this->assertSame(ShopSettingsJournal::fields(), array_keys($fields), 'the journal knows exactly the fields of the form');
         foreach ($fields as $key => $field) {
             $this->assertNotSame('', $field['label'], $key);
             $this->assertStringContainsString($field['label'], $page, "«{$field['label']}» ({$key}) is not on the screen");

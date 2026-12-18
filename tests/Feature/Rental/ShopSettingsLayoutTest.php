@@ -23,8 +23,12 @@ class ShopSettingsLayoutTest extends TestCase
 
     /** Every field with the label and the note it had before P-151 (copied from the P-149 version of the page). */
     private const FIELDS = [
-        'name_uk' => ['Назва (українською)', 'Порожня, доки не введена: з російської не підставляється.'],
-        'name_ru' => ['Назва (російською)', null],
+        // P-674: one field per language of `config('locales.content')`, labelled «Назва · <мова>» -
+        // the journal quotes the label, so it has to stand alone. Russian is the one that is required.
+        'name_uk' => ['Назва · Українська', 'Порожня, доки не введена: з іншої мови не підставляється.'],
+        'name_ru' => ['Назва · Русский', null],
+        'name_de' => ['Назва · Deutsch', 'Порожня, доки не введена: з іншої мови не підставляється.'],
+        'name_en' => ['Назва · English', 'Порожня, доки не введена: з іншої мови не підставляється.'],
         'phone' => ['Телефон', 'Показується на вітрині і в тексті листів так, як записано.'],
         'sender_email' => ['Пошта відправника', 'Лише налаштування: самі по собі листи від цього не розсилаються.'],
         'hours_mode' => ['Години роботи', null],
@@ -75,8 +79,12 @@ class ShopSettingsLayoutTest extends TestCase
 
         $this->assertSame(['Назва', 'Умови в шапці вітрини', 'Контакти', 'Знак', 'Години роботи', 'Замовлення', 'Застава', 'Вигляд строку', 'Вигляд списків', 'Акція', 'Закриті дні'], array_keys($blocks)); // P-393: the eighth block is the tab "Акція", alone; P-285/P-286: the sixth and the seventh blocks are the tabs "Вигляд строку" and "Вигляд списків", alone
         $this->assertSame([
-            'Назва' => ['name_uk', 'name_ru'],
-            'Умови в шапці вітрини' => ['terms_delivery_uk', 'terms_delivery_ru', 'terms_payment_uk', 'terms_payment_ru'], // P-549
+            // P-674: a field per content language, and the terms grouped by TERM, each term in every language.
+            'Назва' => ['name_uk', 'name_ru', 'name_de', 'name_en'],
+            'Умови в шапці вітрини' => [
+                'terms_delivery_uk', 'terms_delivery_ru', 'terms_delivery_de', 'terms_delivery_en',
+                'terms_payment_uk', 'terms_payment_ru', 'terms_payment_de', 'terms_payment_en',
+            ], // P-549, P-674
             'Контакти' => ['phone', 'sender_email'],
             'Знак' => ['brand_mark'], // P-548
             'Години роботи' => ['hours_mode', 'hours_days', 'hours_from', 'hours_to'],
@@ -93,7 +101,7 @@ class ShopSettingsLayoutTest extends TestCase
     {
         $blocks = $this->blocks();
 
-        $this->assertSame(2, $blocks['Назва']->getColumns('lg'), 'the two names in one row');
+        $this->assertSame(2, $blocks['Назва']->getColumns('lg'), 'the names two in a row');
         $this->assertSame(2, $blocks['Контакти']->getColumns('lg'), 'phone and e-mail in one row');
 
         $grids = collect($blocks['Години роботи']->getChildComponents())->filter(fn ($c) => $c instanceof Grid);
@@ -102,12 +110,14 @@ class ShopSettingsLayoutTest extends TestCase
         $this->assertSame(['hours_from', 'hours_to'], $this->fieldNames($grids->first()), 'З and До are the pair');
     }
 
-    public function test_the_page_opens_over_http_with_the_blocks_and_all_twelve_fields_as_before(): void
+    public function test_the_page_opens_over_http_with_the_blocks_and_every_field_as_before(): void
     {
         $html = $this->actingAs(User::factory()->fullAccess()->create())
             ->get(ShopSettings::getUrl())->assertOk()->getContent();
 
-        $this->assertCount(12, self::FIELDS); // P-152: thirteen minus the base of the deposit, which is not a setting
+        // P-152: thirteen minus the base of the deposit, which is not a setting. P-674: the name is one
+        // field per content language, so ten plus however many languages there are.
+        $this->assertCount(10 + count((array) config('locales.content')), self::FIELDS);
         $this->assertStringNotContainsString('deposit_base', $html);
         foreach (['Назва', 'Контакти'] as $heading) {
             $this->assertMatchesRegularExpression('/<h2[^>]*>\s*'.preg_quote($heading, '/').'\s*<\/h2>/u', $html, "block heading {$heading}");

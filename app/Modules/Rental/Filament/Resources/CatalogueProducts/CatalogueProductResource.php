@@ -24,6 +24,7 @@ use App\Modules\Rental\Models\CatalogueCategory;
 use App\Modules\Rental\Models\CatalogueEvent;
 use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\ShopTime;
+use App\Support\LanguageNames;
 use App\Support\LocalizedName;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -297,19 +298,21 @@ class CatalogueProductResource extends SentenceCaseResource
                     ])
                     ->columns(2),
 
+                // P-674 (ADR 0041): one tab per language of `config('locales.content')`, in its order.
+                // Two of them were written out here, and a third would have had to be written out too.
                 Tabs::make('Переклади')
-                    ->tabs([
-                        Tab::make('uk')
-                            ->label(fn () => __('Українська'))
-                            ->badge(fn (?CatalogueProduct $record) => ($record && ! $record->translations->firstWhere('locale', 'uk')) ? 'немає' : null)
+                    ->tabs(array_values(array_map(
+                        fn (string $locale, string $endonym) => Tab::make($locale)
+                            ->label($endonym)
+                            // The badge says «немає» for a language this record has no row in - the
+                            // normal state of a new language, not a fault (ADR 0009: a missing
+                            // translation is never invented from another).
+                            ->badge(fn (?CatalogueProduct $record) => ($record && ! $record->translations->firstWhere('locale', $locale)) ? 'немає' : null)
                             ->badgeColor('warning')
-                            ->schema(static::translationFieldset('uk')),
-                        Tab::make('ru')
-                            ->label(fn () => __('Русский'))
-                            ->badge(fn (?CatalogueProduct $record) => ($record && ! $record->translations->firstWhere('locale', 'ru')) ? 'немає' : null)
-                            ->badgeColor('warning')
-                            ->schema(static::translationFieldset('ru')),
-                    ]),
+                            ->schema(static::translationFieldset($locale)),
+                        array_keys(LanguageNames::content()),
+                        array_values(LanguageNames::content()),
+                    ))),
 
                 Section::make('Тариф')
                     ->schema([

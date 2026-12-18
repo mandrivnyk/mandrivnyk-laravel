@@ -7,6 +7,7 @@ use App\Modules\Rental\Filament\Support\JournalsCatalogueChanges;
 use App\Modules\Rental\Models\CatalogueCategory;
 use App\Modules\Rental\Models\CatalogueEvent;
 use App\Modules\Rental\Models\CatalogueProduct;
+use App\Support\LanguageNames;
 use App\Support\LocalizedName;
 use Illuminate\Database\Eloquent\Collection;
 use LogicException;
@@ -187,7 +188,10 @@ final class CatalogueJournal
     private static function texts($row, array $fields): array
     {
         $out = [];
-        foreach (['uk', 'ru'] as $locale) {
+        // P-674: every language the content is kept in, not the two this line used to name - otherwise a
+        // German name typed into the form would change nothing visible in the journal, and a field the
+        // journal does not compare is a field whose change nobody can see afterwards.
+        foreach (array_keys(LanguageNames::content()) as $locale) {
             $translation = $row->translations->firstWhere('locale', $locale);
             foreach ($fields as $field) {
                 $value = $translation?->getAttribute($field);

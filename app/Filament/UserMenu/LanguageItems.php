@@ -3,6 +3,7 @@
 namespace App\Filament\UserMenu;
 
 use App\Models\User;
+use App\Support\LanguageNames;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Support\Icons\Heroicon;
@@ -26,8 +27,19 @@ use Filament\Support\Icons\Heroicon;
  */
 final class LanguageItems
 {
-    /** The endonym of each language the panel offers. Keys must be `config('locales.admin')`. */
-    public const NAMES = ['uk' => 'Українська', 'en' => 'English', 'de' => 'Deutsch'];
+    /**
+     * The endonym of each language the panel offers, keyed by `config('locales.admin')` and in its order.
+     *
+     * P-674 moved the words themselves to {@see LanguageNames}, where the content forms read them too:
+     * Russian was spelled «Русский» on one screen and «Російська» on another, and two files is how that
+     * happens. This stays a constant because `AdminLanguageSwitchTest` holds its keys to the config.
+     *
+     * @return array<string, string>
+     */
+    public static function names(): array
+    {
+        return LanguageNames::admin();
+    }
 
     /** @return array<string, Action> */
     public static function all(): array
@@ -44,7 +56,7 @@ final class LanguageItems
     private static function item(string $locale): Action
     {
         return Action::make('language_'.$locale)
-            ->label(self::NAMES[$locale] ?? $locale)
+            ->label(self::names()[$locale] ?? $locale)
             ->icon(fn (): Heroicon => self::current() === $locale ? Heroicon::OutlinedCheckCircle : Heroicon::OutlinedLanguage)
             ->color(fn (): string => self::current() === $locale ? 'primary' : 'gray')
             // The browser test clicks this, not the label: Filament draws a grouped action as a

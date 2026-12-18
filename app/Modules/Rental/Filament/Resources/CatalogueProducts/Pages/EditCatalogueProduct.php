@@ -9,7 +9,7 @@ use App\Modules\Rental\Filament\Support\JournalsCatalogueChanges;
 use App\Modules\Rental\Filament\Support\KeepsCanonicalCategoryLinked;
 use App\Modules\Rental\Filament\Support\ManagesProductGallery;
 use App\Modules\Rental\Filament\Support\ManagesProductVariants;
-use App\Modules\Rental\Filament\Support\SyncsBilingualTranslations;
+use App\Modules\Rental\Filament\Support\SyncsTranslations;
 use App\Modules\Rental\Filament\Support\SyncsExtraCategories;
 use App\Modules\Rental\Filament\Support\SyncsTariffAndTiers;
 use App\Modules\Rental\Models\CatalogueEvent;
@@ -25,7 +25,7 @@ class EditCatalogueProduct extends EditRecord
     use KeepsCanonicalCategoryLinked;
     use ManagesProductGallery;
     use ManagesProductVariants;
-    use SyncsBilingualTranslations;
+    use SyncsTranslations;
     use SyncsExtraCategories;
     use SyncsTariffAndTiers;
 

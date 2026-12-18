@@ -80,7 +80,7 @@ class ListGridIsASettingTest extends TestCase
 
         $this->assertSame(['Лінії в списках: «Між рядками» → «Між рядками й стовпцями»'], RentalShopSettingEvent::query()->pluck('note')->all());
         $this->assertSame('both', RentalShopSetting::fetch()->list_grid);
-        $this->assertContains('list_grid', ShopSettingsJournal::FIELDS);
+        $this->assertContains('list_grid', ShopSettingsJournal::fields());
     }
 
     public function test_a_save_that_leaves_the_lines_alone_does_not_reload_and_writes_no_line(): void
