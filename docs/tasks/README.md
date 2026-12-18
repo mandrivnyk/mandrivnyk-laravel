@@ -732,6 +732,7 @@
 | P-676 | [Маршрути /de/ /en/](P-676-storefront-routes-de-en.md) | porter | done |
 | P-677 | [SEO 4 мови](P-677-seo-four-languages.md) | porter | done |
 | P-678 | [Переклад de/en — пілот](P-678-translate-de-en-pilot.md) | основна сесія | done |
+| P-679 | [«Додаткові категорії» під «Категорія»](P-679-rename-and-reposition-extra-categories.md) | porter | todo |
 
 ## Порядок роботи
 
