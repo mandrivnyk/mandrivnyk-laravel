@@ -1,0 +1,32 @@
+<?php
+
+namespace App\Modules\Suppliers\Enrichment;
+
+/**
+ * P-682: what a supplier's source holds about one row.
+ *
+ * `attributes` are the supplier's OWN names and values, exactly as the source spells them - no mapping to
+ * the catalogue's attributes happens here (that dictionary is content, the owner's, see the card's report).
+ */
+final class EnrichedRow
+{
+    /**
+     * @param  list<string>  $images  absolute http(s) urls, in the source's order, without repeats
+     * @param  list<array{name: string, value: string}>  $attributes
+     */
+    public function __construct(public readonly array $images, public readonly array $attributes) {}
+
+    /** The window's lines about this row, HTML with every word escaped (the page does not count anything itself). */
+    public function windowHtml(): string
+    {
+        $html = '<br><br><strong>'.e(__('Буде прикріплено')).':</strong> '.e(__('фото')).': '.count($this->images);
+        if ($this->attributes !== []) {
+            $html .= '<br>'.e(__('Характеристики з джерела (лише для перегляду, у товар не записуються)')).':';
+            foreach ($this->attributes as $pair) {
+                $html .= '<br>· '.e($pair['name']).': '.e($pair['value']);
+            }
+        }
+
+        return $html;
+    }
+}

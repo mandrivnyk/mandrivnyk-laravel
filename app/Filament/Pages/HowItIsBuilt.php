@@ -109,6 +109,7 @@ class HowItIsBuilt extends Page
         'app/Modules/Seo/Baseline/PageCrawler.php' => 'Читає сторінки вітрини для знімка SEO.',
         'app/Modules/Seo/Baseline/SitemapFetcher.php' => 'Читає карту сайту, з якої починається обхід.',
         'app/Modules/Seo/Console/Commands/SeoBaselineCommand.php' => 'Команда обходу знімка SEO: читає robots.txt і користується попередніми.',
+        'app/Modules/Suppliers/Enrichment/ProductPhotos.php' => 'Завантажує фото товару Tramp у власну медіатеку за посиланнями з прайса постачальника (хост фото лише той, що названий в оферах); у тестах мережі не торкається.',
         'app/Modules/Suppliers/PriceList/Source/PriceListFetcher.php' => 'Качає прайс постачальника за посиланням — за потреби через вхід на його сайті. Говорить лише з адресами, названими в профілі постачальника; у тестах мережі не торкається.',
     ];
 

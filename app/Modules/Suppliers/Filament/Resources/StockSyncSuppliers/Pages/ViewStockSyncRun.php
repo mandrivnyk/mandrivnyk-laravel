@@ -5,7 +5,12 @@ namespace App\Modules\Suppliers\Filament\Resources\StockSyncSuppliers\Pages;
 use App\Modules\Rental\Filament\Resources\CatalogueCategories\CatalogueCategoryResource;
 use App\Modules\Rental\Filament\Resources\CatalogueProducts\CatalogueProductResource;
 use App\Modules\Rental\Models\CatalogueCategory;
+use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Suppliers\Catalogue\ProductFromSupplierRow;
+use App\Modules\Suppliers\Enrichment\EnrichedRow;
+use App\Modules\Suppliers\Enrichment\EnrichmentFailed;
+use App\Modules\Suppliers\Enrichment\ProductPhotos;
+use App\Modules\Suppliers\Enrichment\SupplierEnrichers;
 use App\Modules\Suppliers\Enums\StockSyncItemStatus;
 use App\Modules\Suppliers\Filament\Resources\StockSyncSuppliers\StockSyncSupplierResource;
 use App\Modules\Suppliers\Models\StockSyncItem;
@@ -13,6 +18,7 @@ use App\Modules\Suppliers\Models\StockSyncRun;
 use App\Support\LocalizedName;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\Page;
 use Filament\Support\Icons\Heroicon;
@@ -21,6 +27,7 @@ use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\HtmlString;
 use Livewire\Attributes\Locked;
 
 /**
@@ -158,7 +165,7 @@ class ViewStockSyncRun extends Page implements HasTable
             ->icon(Heroicon::OutlinedPlusCircle)->color('gray')
             ->visible(fn (StockSyncItem $item): bool => $item->status === StockSyncItemStatus::Unmatched)
             ->modalHeading(__('Створити товар із рядка прайса'))
-            ->modalDescription(fn (StockSyncItem $item): string => ProductFromSupplierRow::summary($item))
+            ->modalDescription(fn (StockSyncItem $item): HtmlString => self::windowText($item))
             ->modalSubmitActionLabel(__('Створити чернетку'))
             ->schema([
                 Select::make('categoryId')
@@ -175,6 +182,11 @@ class ViewStockSyncRun extends Page implements HasTable
                     ->searchable()
                     ->native(false)
                     ->required(),
+                // P-682: the confirmation of what the window lists above. Only where a source has something.
+                Toggle::make('withEnrichment')
+                    ->label(fn () => __('Прикріпити фото з прайса'))
+                    ->default(true)
+                    ->visible(fn (StockSyncItem $item): bool => self::enrichment($item) instanceof EnrichedRow),
             ])
             ->action(function (StockSyncItem $item, array $data) {
                 $maker = app(ProductFromSupplierRow::class);
@@ -192,7 +204,66 @@ class ViewStockSyncRun extends Page implements HasTable
 
                 Notification::make()->title(__('Створено чернетку товару з рядка прайса'))->success()->send();
 
+                // The toggle is absent from $data when the source had nothing to confirm (hidden fields are not
+                // sent) - and that is the case that must be SAID, not skipped: attachEnrichment() asks again and
+                // notifies. Only a toggle switched OFF by the operator means «no photos, and nothing to say».
+                if (SupplierEnrichers::for($item->supplier) !== null && ($data['withEnrichment'] ?? null) !== false) {
+                    $this->attachEnrichment($item, $product);
+                }
+
                 return redirect(CatalogueProductResource::getUrl('edit', ['record' => $product]));
             });
+    }
+
+    /**
+     * P-682: what the supplier's source holds for the row - the answer, or the sentence why not, or null
+     * when this supplier has no driver at all (then the window is P-667's, unchanged).
+     */
+    private static function enrichment(StockSyncItem $item): EnrichedRow|string|null
+    {
+        $enricher = SupplierEnrichers::for($item->supplier);
+        if ($enricher === null) {
+            return null;
+        }
+
+        try {
+            return $enricher->enrich($item);
+        } catch (EnrichmentFailed $failure) {
+            return $failure->getMessage();
+        }
+    }
+
+    /** The row in the supplier's words and, under it, what would be attached - every word escaped. */
+    private static function windowText(StockSyncItem $item): HtmlString
+    {
+        $html = e(ProductFromSupplierRow::summary($item));
+        $found = self::enrichment($item);
+
+        if ($found instanceof EnrichedRow) {
+            $html .= $found->windowHtml();
+        } elseif (is_string($found)) {
+            $html .= '<br><br>'.e(__('Фото й характеристики не підтягнуто')).': '.e($found);
+        }
+
+        return new HtmlString($html);
+    }
+
+    /** P-682: after the draft exists. A failure here never takes the draft back - it is said, and the draft stays. */
+    private function attachEnrichment(StockSyncItem $item, CatalogueProduct $product): void
+    {
+        $found = self::enrichment($item);
+        if (! $found instanceof EnrichedRow) {
+            Notification::make()->title(__('Фото не прикріплено'))->body(is_string($found) ? $found : null)->warning()->send();
+
+            return;
+        }
+
+        $result = app(ProductPhotos::class)->attach($product, $found->images);
+        if ($result['failed'] > 0 || $result['saved'] === 0) {
+            Notification::make()->title(__('Фото прикріплено не всі'))
+                ->body(__('Збережено :saved, не вдалося :failed.', $result))->warning()->send();
+        } else {
+            Notification::make()->title(__('Прикріплено фото: :saved', $result))->success()->send();
+        }
     }
 }

@@ -2241,5 +2241,14 @@
     "— у старій адмінці (Webasyst) прокату: значення приїде сюди наступним імпортом. Варіанти, створені тут вручну, змінюються тут.": "— in the rental's old admin (Webasyst): the value will arrive here with the next import. Variants created here by hand are changed here.",
     "— це товар у каталозі: «Прокат трьохмісного намету Terra Incognita Alfa 3+1». Клієнт бронює": "is a product in the catalogue: \"Rental of the three-person tent Terra Incognita Alfa 3+1\". The customer books a",
     "— і лише тоді в картці зʼявиться блок «Варіанти».": "— and only then does the \"Variants\" block appear on the card.",
-    "→ обрати вільну одиницю.": "→ choose a free unit."
+    "→ обрати вільну одиницю.": "→ choose a free unit.",
+    "Прикріпити фото з прайса": "Attach the photos from the price list",
+    "Буде прикріплено": "Will be attached",
+    "фото": "photos",
+    "Характеристики з джерела (лише для перегляду, у товар не записуються)": "Characteristics from the source (view only, not written to the product)",
+    "Фото й характеристики не підтягнуто": "Photos and characteristics were not fetched",
+    "Фото не прикріплено": "Photos not attached",
+    "Фото прикріплено не всі": "Not all photos were attached",
+    "Збережено :saved, не вдалося :failed.": "Saved :saved, failed :failed.",
+    "Прикріплено фото: :saved": "Photos attached: :saved"
 }
