@@ -6,6 +6,7 @@ use App\Modules\Orders\Sale\NewForSale;
 use App\Modules\Rental\Models\CatalogueCategory;
 use App\Modules\Rental\Models\CatalogueCollection;
 use App\Modules\Rental\Models\CatalogueProduct;
+use App\Modules\Sites\Support\ContentLocale;
 use App\Modules\Sites\Support\StorefrontUrl;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Lang;
@@ -204,7 +205,7 @@ final class HomePage
     /** The name in the page's language, else any other one (as the other pages do). */
     private function name(Collection $translations): ?string
     {
-        return ($translations->firstWhere('locale', $this->locale) ?? $translations->first())?->name;
+        return ContentLocale::row($translations, $this->locale)?->name;
     }
 
     /**

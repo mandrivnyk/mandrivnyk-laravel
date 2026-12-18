@@ -2,6 +2,7 @@
 
 namespace App\Modules\Sites\Http\Controllers\Prokat;
 
+use App\Modules\Sites\Support\ContentLocale;
 use App\Modules\Sites\Support\Hreflang;
 use App\Modules\Sites\Support\SocialCard;
 use App\Modules\Sites\Support\StorefrontUrl;
@@ -45,9 +46,16 @@ abstract class StorefrontController extends Controller
         $picture = $data['socialPicture'] ?? null;
         unset($data['socialPicture']);
 
+        // P-676: a borrowing language (de, en) is not among `$paths` - it is not advertised - so its
+        // canonical is the page in the language it actually serves, the default one. This is the
+        // «canonical на uk» the card of P-677 expects to inherit; P-677 may change what these pages
+        // say to an index, and nothing else here depends on the choice.
+        $canonicalOf = ContentLocale::borrows($locale) ? ContentLocale::default() : $locale;
+        $canonical = $paths[$canonicalOf] ?? $paths[$locale] ?? reset($paths);
+
         return response()->view($view, $data + [
             'socialImage' => SocialCard::imageUrl($picture, $root),
-            'canonical' => $root.$paths[$locale],
+            'canonical' => $root.$canonical,
             'alternates' => $hreflang ? Hreflang::for($paths, $root) : null,
             'switch' => array_map(static fn (string $path) => $root.$path, $paths),
         ]);
@@ -62,7 +70,7 @@ abstract class StorefrontController extends Controller
      */
     protected function translated(Collection $translations, string $field): ?string
     {
-        $row = $translations->firstWhere('locale', app()->getLocale()) ?? $translations->first();
+        $row = ContentLocale::row($translations);
 
         return $row?->{$field};
     }

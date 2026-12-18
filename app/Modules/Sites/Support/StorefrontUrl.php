@@ -51,12 +51,18 @@ final class StorefrontUrl
     }
 
     /**
+     * P-676: every language with pages of ITS OWN - which after that card is not every served
+     * language. de and en answer, and are not listed here: this is what hreflang, the language
+     * switcher and the sitemap are built from, and a borrowing language advertised as a German
+     * version of a page it serves in Ukrainian would be a lie in machine-readable form (P-677
+     * decides what they advertise).
+     *
      * @return array<string, string> language => path, for the page whose tail is `$tail`
      */
     public static function inEveryLocale(string $tail = ''): array
     {
         $paths = [];
-        foreach (array_keys((array) config('sites.locales')) as $locale) {
+        foreach (ContentLocale::withOwnPages() as $locale) {
             $paths[$locale] = self::path($locale, $tail);
         }
 

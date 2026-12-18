@@ -24,6 +24,7 @@ use App\Modules\Sites\Http\Controllers\Prokat\StaticPageController;
 use App\Modules\Sites\Http\Controllers\Prokat\TagController;
 use App\Modules\Sites\Http\Middleware\EnsureCustomerAccount;
 use App\Modules\Sites\Http\Middleware\SetStorefrontLocale;
+use App\Modules\Sites\Support\ContentLocale;
 use App\Modules\Sites\Support\RetiredBlogAddresses;
 use App\Modules\Sites\Support\RetiredLandingAddresses;
 use App\Modules\Sites\Support\RetiredPageAddresses;
@@ -172,7 +173,11 @@ foreach ((array) config('sites.locales') as $locale => $prefix) {
         ->name("prokat.{$locale}.")
         ->group(function () use ($locale) {
             foreach ((array) config('sites.landings.pages') as $kind => $page) {
-                Route::get($page['slug'][$locale], IntentLandingController::class)->defaults('kind', $kind)->name("landing.{$kind}");
+                // P-676: a borrowing language (de, en) has no slug of its own in the config, so it
+                // takes the default language's - the address exists, the page answers, and the
+                // slug becomes its own the day somebody writes one.
+                $slug = $page['slug'][$locale] ?? $page['slug'][ContentLocale::default()];
+                Route::get($slug, IntentLandingController::class)->defaults('kind', $kind)->name("landing.{$kind}");
             }
         });
 }

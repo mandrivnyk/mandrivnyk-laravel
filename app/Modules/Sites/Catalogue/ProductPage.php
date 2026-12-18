@@ -9,6 +9,7 @@ use App\Modules\Rental\Models\CatalogueImage;
 use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\CatalogueProductVariant;
 use App\Modules\Rental\Settings\ClosedDates;
+use App\Modules\Sites\Support\ContentLocale;
 use App\Modules\Sites\Support\StorefrontUrl;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -71,10 +72,14 @@ final class ProductPage
      * P-334: the product's own short text, plain text as stored, in the page's language only. Unlike the name, no
      * fallback to another language (ADR 0009: a text in the wrong language is worse than none, as on a category);
      * `null` when the language has none or it is blank - the view then prints nothing.
+     *
+     * P-676: «the page's language» now means the chain of {@see ContentLocale} - which for uk and ru is the
+     * language itself and nothing else, exactly as above, and for a borrowing language (de, en) is itself and
+     * then Ukrainian. The exception is the owner's, 18.12, and it lives in `config('locales.borrow_default')`.
      */
     public function summary(): ?string
     {
-        $text = trim((string) $this->product->translations->firstWhere('locale', $this->locale)?->summary);
+        $text = trim((string) ContentLocale::text($this->product->translations, 'summary', $this->locale));
 
         return $text === '' ? null : $text;
     }
@@ -85,7 +90,7 @@ final class ProductPage
      */
     public function description(): ?string
     {
-        $html = trim((string) $this->product->translations->firstWhere('locale', $this->locale)?->description);
+        $html = trim((string) ContentLocale::text($this->product->translations, 'description', $this->locale));
 
         return $html === '' ? null : preg_replace(['~<h1([^>]*)>~i', '~</h1>~i'], ['<h2$1>', '</h2>'], $html);
     }
@@ -94,13 +99,14 @@ final class ProductPage
      * P-655 (the owner, 04.12): what the thing comes with - «2 дуги у чохлі, 18 кілочків…» - as plain text in
      * the page's own language, `null` when this product has none.
      *
-     * The same rule as {@see summary()} and {@see description()}: no fallback to the other language (ADR 0009).
+     * The same rule as {@see summary()} and {@see description()}: no fallback to the other language (ADR 0009),
+     * save the borrowing languages of P-676.
      * `null` is the ordinary answer, not a gap - the page then shows no «Комплектація» tab at all, which is
      * what the owner asked for: he fills the field where there is something to say, and nothing invents it.
      */
     public function kit(): ?string
     {
-        $text = trim((string) $this->product->translations->firstWhere('locale', $this->locale)?->kit);
+        $text = trim((string) ContentLocale::text($this->product->translations, 'kit', $this->locale));
 
         return $text === '' ? null : $text;
     }
@@ -360,7 +366,7 @@ final class ProductPage
      */
     private function translated(Collection $translations, string $field): ?string
     {
-        $row = $translations->firstWhere('locale', $this->locale) ?? $translations->first();
+        $row = ContentLocale::row($translations, $this->locale);
 
         return $row?->{$field};
     }

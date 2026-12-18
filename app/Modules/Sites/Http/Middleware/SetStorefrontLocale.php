@@ -2,6 +2,7 @@
 
 namespace App\Modules\Sites\Http\Middleware;
 
+use App\Modules\Sites\Support\ContentLocale;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -20,12 +21,23 @@ class SetStorefrontLocale
         // whole process and it makes no difference; where one process serves several (tests, a
         // worker) a storefront page must not leave the admin or the next request in its language.
         $previous = app()->getLocale();
+        $previousFallback = app()->getFallbackLocale();
+
         app()->setLocale($locale);
+
+        // P-676: and the words of the INTERFACE fall back to the default language, not to the
+        // framework's `en`. Measured 18.12: under `de`, `__('sites.menu.home')` returned the key
+        // itself - `lang/de` does not exist and `app.fallback_locale` is `en`, which has no
+        // directory either - so a German page would have printed «sites.menu.home» in its menu.
+        // Here and not in `config/app.php`: the admin's own words are JSON files that do not fall
+        // back at all (P-673), and `.env` sets the application's fallback on every machine.
+        app()->setFallbackLocale(ContentLocale::default());
 
         try {
             return $next($request);
         } finally {
             app()->setLocale($previous);
+            app()->setFallbackLocale($previousFallback);
         }
     }
 }

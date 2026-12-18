@@ -941,11 +941,17 @@ class AvailabilityStaysBehindTheBackendTest extends TestCase
                 $response = $this->withHeaders($headers)->get($this->at($path));
                 // `/ua/...` and the retired landing address (P-319) are redirects and print no page.
                 // P-345: ONLY the brand walk may be a 404 (no brand page); a tag page must stay a 200 (P-344).
-                $expected = str_starts_with($path, '/ua/') || $path === '/ru/prokat-na-vykhidni/' ? 301 : (preg_match('~^(/ru)?/brand/~', $path) === 1 ? 404 : 200);
+                // P-676: the language prefix of a path is whatever `config('sites.locales')` says, not
+                // `/ru` written out - the walk covers de and en now, and will cover whatever comes next.
+                $prefix = '(?:'.implode('|', array_map(
+                    static fn (string $p) => '/'.preg_quote($p, '~'),
+                    array_filter((array) config('sites.locales')),
+                )).')?';
+                $expected = str_starts_with($path, '/ua/') || $path === '/ru/prokat-na-vykhidni/' ? 301 : (preg_match('~^'.$prefix.'/brand/~', $path) === 1 ? 404 : 200);
                 // P-423 / P-424 / P-426: the pages behind the sign-in (the cabinet, one of its orders and the claim form) send a stranger to the sign-in form; an unsigned letter link is refused.
-                if (preg_match('~^(/ru)?/account/(orders/\d+/|claim/)?$~', $path) === 1) {
+                if (preg_match('~^'.$prefix.'/account/(orders/\d+/|claim/)?$~', $path) === 1) {
                     $expected = 303;
-                } elseif (preg_match('~^(/ru)?/account/verify/\d+/~', $path) === 1) {
+                } elseif (preg_match('~^'.$prefix.'/account/verify/\d+/~', $path) === 1) {
                     $expected = 403;
                 }
                 $this->assertSame($expected, $response->getStatusCode(), "{$path} answered {$response->getStatusCode()}");
@@ -955,7 +961,7 @@ class AvailabilityStaysBehindTheBackendTest extends TestCase
                 $lower = strtolower($body);
 
                 // P-341: the cart pages must have been met FULL - 200 and a body that holds the line and the suggestions.
-                if (in_array($path, ['/cart/', '/ru/cart/'], true)) {
+                if (preg_match('~^'.$prefix.'/cart/$~', $path) === 1) {
                     $this->assertStringContainsString('cart__line', $body, "{$path} was walked with an empty cart");
                     $this->assertStringContainsString('guard-tracked', $body);
                     $this->assertStringContainsString('cart__suggestions', $body);
@@ -997,10 +1003,15 @@ class AvailabilityStaysBehindTheBackendTest extends TestCase
             }
         }
 
+        // P-676: counted per served language, not «both» - the storefront has four of them now
+        // ({@see config('sites.locales')}), and a number written out here would have to be edited by
+        // every card that adds one, which is exactly what this walk is meant to catch for other people.
+        $languages = count((array) config('sites.locales'));
+
         // P-326: production prints `WebSite` on exactly one page of 454 - the Ukrainian home page.
-        $this->assertSame(4, $cartPages, 'the cart was walked in both languages, as HTML and as JSON');
-        $this->assertSame(2, $tagPages, 'the tag page was walked in both languages');
-        $this->assertSame(10, count($checkoutPages), 'five checkout addresses in each language');
+        $this->assertSame(2 * $languages, $cartPages, 'the cart was walked in every language, as HTML and as JSON');
+        $this->assertSame($languages, $tagPages, 'the tag page was walked in every language');
+        $this->assertSame(5 * $languages, count($checkoutPages), 'five checkout addresses in each language');
         $this->assertSame([2], array_values(array_unique($checkoutPages)), 'each as HTML and as JSON');
         $this->assertSame(['/'], $withWebSite, 'WebSite is on one page of the storefront, the Ukrainian home page');
 

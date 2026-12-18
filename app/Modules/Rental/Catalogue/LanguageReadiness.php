@@ -6,6 +6,7 @@ use App\Modules\Rental\Models\CatalogueCategory;
 use App\Modules\Rental\Models\CatalogueCategoryTranslation;
 use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\CatalogueProductTranslation;
+use App\Modules\Sites\Support\ContentLocale;
 use App\Support\LanguageNames;
 use App\Support\LocalizedName;
 use Illuminate\Database\Eloquent\Model;
@@ -47,15 +48,19 @@ final class LanguageReadiness
      *
      * A guard over all four would go red the moment German was declared, on every record at once,
      * and would stay red for months - a guard nobody can get to green is noise. What must not
-     * happen is a page the storefront SERVES with no title, so the guard watches exactly the
-     * languages the storefront has addresses for: `config('sites.locales')` (ADR 0009, P-671's
-     * subset guard keeps that inside `locales.content`).
+     * happen is a page the storefront serves IN ITS OWN WORDS with no title.
+     *
+     * P-676 made that distinction load-bearing rather than theoretical: `/de/` is now served, and
+     * for one commit this method read `config('sites.locales')` - so the guard took in German and
+     * would have failed on every record in the catalogue. The right set is the languages with
+     * pages of their own ({@see ContentLocale::withOwnPages()}): a
+     * borrowing language shows the default language's name, so it cannot be nameless.
      *
      * @return list<string>
      */
     public static function guardLocales(): array
     {
-        return array_keys((array) config('sites.locales', []));
+        return ContentLocale::withOwnPages();
     }
 
     public const FIELDS = ['name' => 'Назва', 'summary' => 'Короткий опис', 'description' => 'Опис'];

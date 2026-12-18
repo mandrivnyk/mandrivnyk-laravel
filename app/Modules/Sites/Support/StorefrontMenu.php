@@ -75,7 +75,7 @@ final class StorefrontMenu
         $byParent = $active->groupBy(fn (CatalogueCategory $category) => $category->parent_id ?? 0);
 
         $node = function (CatalogueCategory $category) use (&$node, $byParent, $locale, $currentCategory): array {
-            $translation = $category->translations->firstWhere('locale', $locale) ?? $category->translations->first();
+            $translation = ContentLocale::row($category->translations, $locale);
 
             $children = ($byParent->get($category->id) ?? collect())->map($node)->values()->all();
             $current = $currentCategory !== null && $category->slug === $currentCategory;

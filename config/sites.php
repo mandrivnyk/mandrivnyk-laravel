@@ -201,8 +201,16 @@ return [
      */
     'reserved_prefixes' => ['admin', 'livewire', 'filament', 'up', 'dev-login', 'storage', 'build', 'vendor'],
 
+    /*
+     * The language => URL prefix map of the storefront (ADR 0009); `routes/prokat.php` registers
+     * one copy of every route per entry. P-676 added de and en: the root and `/ru/` are untouched,
+     * and the two new ones borrow the default language's text until P-678 writes their own
+     * ({@see \App\Modules\Sites\Support\ContentLocale}).
+     */
     'locales' => [
         'uk' => '',
         'ru' => 'ru',
+        'de' => 'de',
+        'en' => 'en',
     ],
 ];

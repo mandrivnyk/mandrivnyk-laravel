@@ -6,6 +6,7 @@ use App\Modules\Sites\Catalogue\ProductCards;
 use App\Modules\Sites\Catalogue\TagListing;
 use App\Modules\Sites\Seo\NoindexRule;
 use App\Modules\Sites\Seo\PageMeta;
+use App\Modules\Sites\Support\ContentLocale;
 use App\Modules\Sites\Support\PageLinks;
 use App\Modules\Sites\Support\StorefrontUrl;
 use Illuminate\Http\RedirectResponse;
@@ -53,7 +54,9 @@ class TagController extends StorefrontController
         }
 
         $names = TagListing::names($record);
-        $name = $names[$locale];
+        // P-676: a borrowing language has no name of its own for this tag, and the name IS the address -
+        // so the page keeps the one it was found by, the default language's.
+        $name = $names[$locale] ?? $names[ContentLocale::default()] ?? reset($names);
         if ($name !== $tag) {
             $query = $request->getQueryString();
 
@@ -88,7 +91,7 @@ class TagController extends StorefrontController
             $paths[$language] = StorefrontUrl::catalogue($language, 'tag', $names[$language]);
         }
         // Both languages or none: `x-default` is the Ukrainian address, which the tag without a Ukrainian name lacks.
-        $bothLanguages = count($paths) === count((array) config('sites.locales'));
+        $bothLanguages = count($paths) === count(ContentLocale::withOwnPages());
 
         return $this->pageAt($request, 'sites.prokat.tag', $paths, [
             'name' => $name,

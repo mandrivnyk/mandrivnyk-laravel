@@ -3,6 +3,7 @@
 namespace App\Modules\Sites\Http\Controllers\Prokat;
 
 use App\Modules\Sites\Catalogue\IntentLandingKits;
+use App\Modules\Sites\Support\ContentLocale;
 use App\Modules\Sites\Support\StorefrontUrl;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -35,8 +36,11 @@ class IntentLandingController extends StorefrontController
         $page = (array) config("sites.landings.pages.{$kind}");
         $texts = (array) __('landings.pages.'.$kind);
 
+        // P-676: the alternates are the languages with pages of their own. A borrowing language (de,
+        // en) has no slug of its own here - it answers at the default language's address - and is
+        // not advertised as a version of this page.
         $paths = [];
-        foreach (array_keys((array) config('sites.locales')) as $other) {
+        foreach (ContentLocale::withOwnPages() as $other) {
             $paths[$other] = StorefrontUrl::path($other, (string) $page['slug'][$other]);
         }
 
@@ -69,23 +73,30 @@ class IntentLandingController extends StorefrontController
         return $this->pageAt($request, 'sites.prokat.landing', $paths, $data);
     }
 
-    /** @return array<string, string> the addresses the body links to, in the page's language */
+    /**
+     * P-676: the slugs the body links to belong to a language, and a borrowing one (de, en) has
+     * none - it links to the default language's addresses, under its OWN prefix, which is where
+     * those pages answer for it ({@see ContentLocale}).
+     *
+     * @return array<string, string> the addresses the body links to, in the page's language
+     */
     private function links(string $locale): array
     {
-        $own = (array) config("sites.landings.links.{$locale}");
+        $slugsOf = ContentLocale::borrows($locale) ? ContentLocale::default() : $locale;
+        $own = (array) config("sites.landings.links.{$slugsOf}");
         $categories = (array) config('sites.landings.categories');
         $links = [
             'rules' => StorefrontUrl::path($locale, $own['rules']),
             'delivery' => StorefrontUrl::path($locale, $own['delivery']),
             'faq' => StorefrontUrl::path($locale, $own['faq']),
-            'autumn' => StorefrontUrl::blog($locale, $own['autumn']),
-            'winter' => StorefrontUrl::blog($locale, $own['winter']),
+            'autumn' => StorefrontUrl::blog($slugsOf, $own['autumn']),
+            'winter' => StorefrontUrl::blog($slugsOf, $own['winter']),
             'bags' => StorefrontUrl::catalogue($locale, 'category', $categories['sleeping_bags']),
             'backpacks' => StorefrontUrl::catalogue($locale, 'category', $categories['backpacks']),
             'catalogue' => StorefrontUrl::catalogue($locale, 'category', $categories['catalogue']),
         ];
         foreach (array_keys((array) config('sites.landings.pages')) as $kind) {
-            $links[$kind] = StorefrontUrl::path($locale, (string) config("sites.landings.pages.{$kind}.slug.{$locale}"));
+            $links[$kind] = StorefrontUrl::path($locale, (string) config("sites.landings.pages.{$kind}.slug.{$slugsOf}"));
         }
 
         return $links;

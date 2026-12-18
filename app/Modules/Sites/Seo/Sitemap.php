@@ -8,6 +8,7 @@ use App\Modules\Content\Models\StaticPage;
 use App\Modules\Rental\Models\CatalogueCategory;
 use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Sites\Catalogue\CategoryListing;
+use App\Modules\Sites\Support\ContentLocale;
 use App\Modules\Sites\Support\Hreflang;
 use App\Modules\Sites\Support\StorefrontUrl;
 
@@ -46,7 +47,7 @@ final class Sitemap
 
         foreach ((array) config('sites.landings.pages') as $page) {
             $paths = [];
-            foreach (array_keys((array) config('sites.locales')) as $locale) {
+            foreach (ContentLocale::withOwnPages() as $locale) {
                 $paths[$locale] = StorefrontUrl::path($locale, (string) $page['slug'][$locale]);
             }
             $add($paths);
@@ -62,7 +63,7 @@ final class Sitemap
 
         foreach (StaticPage::query()->where('is_published', true)->orderBy('id')->with('translations')->get() as $page) {
             $paths = [];
-            foreach (array_keys((array) config('sites.locales')) as $locale) {
+            foreach (ContentLocale::withOwnPages() as $locale) {
                 $own = $page->translations->firstWhere('locale', $locale);
                 if ($own !== null) {
                     $paths[$locale] = StorefrontUrl::path($locale, rtrim($own->slug, '/'));

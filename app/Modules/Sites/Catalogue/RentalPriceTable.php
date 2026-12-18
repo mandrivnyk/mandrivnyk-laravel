@@ -6,6 +6,7 @@ use App\Modules\Rental\Models\CatalogueCategory;
 use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\RentalTariffTier;
 use App\Modules\Rental\Pricing\Tariff;
+use App\Modules\Sites\Support\ContentLocale;
 use App\Modules\Sites\Support\StorefrontUrl;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Model;
@@ -175,7 +176,7 @@ final class RentalPriceTable
     /** @param Collection<int, Model> $translations */
     private function translated(Collection $translations, string $field): ?string
     {
-        $row = $translations->firstWhere('locale', $this->locale) ?? $translations->first();
+        $row = ContentLocale::row($translations, $this->locale);
 
         return $row?->{$field};
     }

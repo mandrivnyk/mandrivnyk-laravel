@@ -4,6 +4,7 @@ namespace App\Modules\Sites\Catalogue;
 
 use App\Modules\Rental\Models\CatalogueTag;
 use App\Modules\Rental\Models\CatalogueTagTranslation;
+use App\Modules\Sites\Support\ContentLocale;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -31,14 +32,26 @@ final class TagListing
     /** The tag whose name in `$locale` is `$name`, as the column compares (case and accents ignored). */
     public static function find(string $locale, string $name): ?CatalogueTag
     {
-        $own = CatalogueTagTranslation::query()
-            ->with('tag.translations')
-            ->where('locale', $locale)
-            ->where('name', $name)
-            ->orderBy('id')
-            ->first()?->tag;
-        if ($own !== null || $locale !== self::FALLBACK_FROM) {
-            return $own;
+        // P-676: a borrowing language (de, en) has no tag names of its own, and the NAME is the
+        // address here - so its chain is walked, which means the Ukrainian name answers under
+        // `/de/tag/<ukrainian name>/`. Without this the German tag page is the one storefront
+        // address that 404s, which is what the sweep of AvailabilityStaysBehindTheBackendTest
+        // found the hour de was declared.
+        foreach (ContentLocale::chain($locale) as $candidate) {
+            $own = CatalogueTagTranslation::query()
+                ->with('tag.translations')
+                ->where('locale', $candidate)
+                ->where('name', $name)
+                ->orderBy('id')
+                ->first()?->tag;
+
+            if ($own !== null) {
+                return $own;
+            }
+        }
+
+        if ($locale !== self::FALLBACK_FROM) {
+            return null;
         }
 
         // P-356: the Ukrainian address of a tag that has no Ukrainian name is its Russian name. Only such a tag:

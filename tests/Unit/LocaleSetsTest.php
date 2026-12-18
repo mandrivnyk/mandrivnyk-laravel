@@ -4,6 +4,7 @@ namespace Tests\Unit;
 
 use App\Http\Middleware\SetAdminLocale;
 use App\Modules\Rental\Catalogue\LanguageReadiness;
+use App\Modules\Sites\Support\ContentLocale;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\App;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -44,23 +45,38 @@ class LocaleSetsTest extends TestCase
     {
         $served = array_keys((array) config('sites.locales'));
 
-        $this->assertSame(['uk', 'ru'], $served, 'P-676 is the card that changes this');
+        // P-676 added de and en. The subset rule is the part that matters and it still holds: a
+        // prefix for a language nobody declared cannot appear.
+        $this->assertSame(['uk', 'ru', 'de', 'en'], $served);
         $this->assertSame([], array_diff($served, (array) config('locales.content')));
+
+        // And the two that borrow are served, declared, and not the default - the three things
+        // `ContentLocale::borrows()` relies on.
+        $borrowing = (array) config('locales.borrow_default');
+        $this->assertSame(['de', 'en'], $borrowing);
+        $this->assertSame([], array_diff($borrowing, $served));
+        $this->assertNotContains((string) config('locales.default'), $borrowing);
     }
 
     /**
-     * P-675 widened this, and split it in two: the queue COUNTS every declared language, while the
-     * guard that refuses a nameless record watches only the languages the storefront SERVES.
+     * P-675 widened this and split it in two: the queue COUNTS every declared language, while the
+     * guard that refuses a nameless record watches a smaller set.
      *
      * The split is the load-bearing part. A guard over a language nobody has written yet is red on
      * every record from the day the language is declared, and a guard that cannot be got to green
      * stops being read - whereas a count of what is missing is exactly what the screen is for.
+     *
+     * P-676 is why the guarded set is «with pages of their own» and not «served»: de and en are
+     * served now, and for one commit this read the served set - which would have failed the guard
+     * on all 151 products. A borrowing language shows the default language's name, so it cannot be
+     * nameless; there is nothing there for a guard to find.
      */
-    public function test_the_translation_queue_counts_every_language_and_guards_the_served_ones(): void
+    public function test_the_translation_queue_counts_every_language_and_guards_the_ones_with_their_own_pages(): void
     {
         $this->assertSame((array) config('locales.content'), LanguageReadiness::locales());
-        $this->assertSame(array_keys((array) config('sites.locales')), LanguageReadiness::guardLocales());
+        $this->assertSame(ContentLocale::withOwnPages(), LanguageReadiness::guardLocales());
         $this->assertSame([], array_diff(LanguageReadiness::guardLocales(), LanguageReadiness::locales()));
+        $this->assertNotContains('de', LanguageReadiness::guardLocales(), 'served, counted, and not guarded');
     }
 
     /** The panel pins the declared default on every request - the same Ukrainian P-97 pinned. */

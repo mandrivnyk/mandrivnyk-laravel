@@ -29,4 +29,17 @@ return [
     'content' => ['uk', 'ru', 'de', 'en'],
 
     'admin' => ['uk', 'en', 'de'],
+
+    /*
+     * P-676: the served languages that READ the default language's text where they have none of
+     * their own - the owner's decision of 18.12. `/de/<slug>` answers 200 with Ukrainian words
+     * rather than 404 with nothing.
+     *
+     * It is a named exception to ADR 0009 («a missing translation is never invented from another
+     * language»), scoped to these two and to the storefront. It is NOT a licence to advertise
+     * them: hreflang, the language switcher and the sitemap list only the languages with their
+     * own pages ({@see \App\Modules\Sites\Support\ContentLocale}). It ends by itself when
+     * P-678 writes the texts - no code changes, the rows simply start being found.
+     */
+    'borrow_default' => ['de', 'en'],
 ];

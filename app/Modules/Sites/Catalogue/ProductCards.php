@@ -5,6 +5,7 @@ namespace App\Modules\Sites\Catalogue;
 use App\Modules\Rental\Deposit\DepositRule;
 use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\RentalShopSetting;
+use App\Modules\Sites\Support\ContentLocale;
 use App\Modules\Sites\Support\StorefrontUrl;
 use Illuminate\Support\Collection;
 
@@ -46,7 +47,7 @@ final class ProductCards
 
         return $ids->map(function (int $id) use ($loaded, $locale, $rule) {
             $product = $loaded[$id];
-            $row = $product->translations->firstWhere('locale', $locale) ?? $product->translations->first();
+            $row = ContentLocale::row($product->translations, $locale);
 
             return [
                 // P-590/591/592: the guest lists name a product by its id, as legacy does (`data-product=ID`), so a

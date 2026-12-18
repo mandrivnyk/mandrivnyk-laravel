@@ -5,6 +5,7 @@ namespace App\Modules\Sites\Http\Controllers\Prokat;
 use App\Modules\Content\Models\StaticPageTranslation;
 use App\Modules\Sites\Seo\PageMeta;
 use App\Modules\Sites\Seo\StaticPageJsonLd;
+use App\Modules\Sites\Support\ContentLocale;
 use App\Modules\Sites\Support\StorefrontUrl;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -44,11 +45,23 @@ class StaticPageController extends StorefrontController
         $locale = app()->getLocale();
 
         // Stored with the trailing slash (`contact/`); the router hands over the slug without it.
-        $translation = StaticPageTranslation::query()
-            ->where('locale', $locale)
-            ->where('slug', $slug.'/')
-            ->whereHas('page', fn ($page) => $page->where('is_published', true))
-            ->first();
+        //
+        // P-676: a borrowing language (de, en) has no page of its own, and the ADDRESS of a static
+        // page belongs to its language (P-312: `kontakti/` and `contact/` are one page), so it is
+        // looked up in the chain - its own slug first, then the default language's. That is what
+        // makes `/de/kontakti` answer at all, with Ukrainian words, instead of 404.
+        $translation = null;
+        foreach (ContentLocale::chain($locale) as $candidate) {
+            $translation = StaticPageTranslation::query()
+                ->where('locale', $candidate)
+                ->where('slug', $slug.'/')
+                ->whereHas('page', fn ($page) => $page->where('is_published', true))
+                ->first();
+
+            if ($translation !== null) {
+                break;
+            }
+        }
 
         if ($translation === null) {
             return NotFoundController::response($request);
@@ -65,7 +78,7 @@ class StaticPageController extends StorefrontController
         }
 
         $paths = [];
-        foreach (array_keys((array) config('sites.locales')) as $other) {
+        foreach (ContentLocale::withOwnPages() as $other) {
             $own = $other === $locale ? $translation : $translation->page->translations()->where('locale', $other)->first();
             if ($own !== null) {
                 $paths[$other] = StorefrontUrl::path($other, rtrim($own->slug, '/'));

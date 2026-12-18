@@ -8,6 +8,7 @@ use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\RentalShopSetting;
 use App\Modules\Rental\Pricing\PriceCalculator;
 use App\Modules\Rental\Pricing\Tariff;
+use App\Modules\Sites\Support\ContentLocale;
 use App\Modules\Sites\Support\StorefrontUrl;
 use Illuminate\Support\Facades\Log;
 
@@ -112,7 +113,7 @@ final class IntentLandingKits
 
     private function name(CatalogueProduct $product): string
     {
-        $row = $product->translations->firstWhere('locale', $this->locale) ?? $product->translations->first();
+        $row = ContentLocale::row($product->translations, $this->locale);
 
         return $row?->name ?? $product->slug;
     }

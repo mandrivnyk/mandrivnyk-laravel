@@ -150,8 +150,16 @@ class LanguageReadinessTest extends TestCase
         $this->assertSame(2, $r['active']['counts']['summary']['de']);
     }
 
+    /**
+     * P-676 made this the sharp edge it was written for: German is now a SERVED language, and for
+     * one commit `guardLocales()` read the served set - which would have failed the guard on every
+     * record in the catalogue. The guard watches the languages with pages of their own.
+     */
     public function test_a_missing_german_name_is_counted_but_is_not_a_guard_failure(): void
     {
+        $this->assertContains('de', (array) config('sites.locales') === [] ? [] : array_keys((array) config('sites.locales')), 'German is served');
+        $this->assertNotContains('de', LanguageReadiness::guardLocales(), 'and still not guarded');
+
         $this->product('no-german', true, ['name' => 'А'], ['name' => 'Б']);
         $this->category('c', true, ['name' => 'А'], ['name' => 'Б']);
 

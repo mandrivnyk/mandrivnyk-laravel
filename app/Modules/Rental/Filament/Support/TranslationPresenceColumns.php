@@ -3,6 +3,7 @@
 namespace App\Modules\Rental\Filament\Support;
 
 use App\Modules\Rental\Catalogue\LanguageReadiness;
+use App\Modules\Sites\Support\ContentLocale;
 use App\Support\LanguageNames;
 use Filament\Tables\Columns\IconColumn;
 use Illuminate\Database\Eloquent\Model;
@@ -35,7 +36,10 @@ final class TranslationPresenceColumns
     /** @return list<IconColumn> */
     public static function make(): array
     {
-        $served = LanguageReadiness::guardLocales();
+        // The ones shown by default are the languages with pages of their own; a borrowing language
+        // (P-676) is served but shows the default language's text, so its tick is work-in-progress
+        // information and lives under «Стовпці».
+        $onScreen = ContentLocale::withOwnPages();
 
         return array_values(array_map(
             fn (string $locale) => IconColumn::make(self::name($locale))
@@ -43,7 +47,7 @@ final class TranslationPresenceColumns
                 ->tooltip(LanguageNames::content()[$locale] ?? $locale)
                 ->state(fn (Model $record) => (bool) $record->translations->firstWhere('locale', $locale))
                 ->boolean()
-                ->toggleable(isToggledHiddenByDefault: ! in_array($locale, $served, true)),
+                ->toggleable(isToggledHiddenByDefault: ! in_array($locale, $onScreen, true)),
             LanguageReadiness::locales(),
         ));
     }

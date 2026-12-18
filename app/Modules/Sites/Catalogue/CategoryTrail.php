@@ -3,6 +3,7 @@
 namespace App\Modules\Sites\Catalogue;
 
 use App\Modules\Rental\Models\CatalogueCategory;
+use App\Modules\Sites\Support\ContentLocale;
 use App\Modules\Sites\Support\StorefrontUrl;
 
 /**
@@ -26,7 +27,7 @@ final class CategoryTrail
         for ($depth = 0; $node !== null && $depth < 20; $depth++) {
             $translations = $node->translations;
             $trail[] = [
-                'name' => (string) (($translations->firstWhere('locale', $locale) ?? $translations->first())?->name ?? $node->slug),
+                'name' => (string) (ContentLocale::row($translations, $locale)?->name ?? $node->slug),
                 'url' => StorefrontUrl::catalogue($locale, 'category', $node->slug),
             ];
             $node = self::parent($node);
