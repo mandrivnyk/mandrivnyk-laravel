@@ -18,3 +18,21 @@ Artisan::command('inspire', function () {
 // here - it is set on the WHOLE schedule in AppServiceProvider from config/shop.php, so a task added below gets it too.
 Schedule::command('nova-poshta:load')->dailyAt('03:30')->withoutOverlapping()
     ->skip(fn (): bool => ! NovaPoshtaLoadCommand::keyIsSet());
+
+// P-685: the daily numbers stood still from 01.11 because the instrument of P-510 existed and nobody ran it. The
+// graph on «Розробка» then looked FRESH while it was frozen, which is worse than an empty graph. Now the skeleton
+// is written by the schedule, and the human part («Що сталося») stays an optional note a person adds.
+//
+// `--backfill` and not a bare run on purpose: without it `docs:day` only PRINTS, and `--backfill` writes a file
+// for every day that has commits and none yet - so a day the machine was off is picked up on the next run instead
+// of being lost. It never rewrites a report that exists, so a human's words are never overwritten. `--index`
+// rewrites docs/daily/README.md after them.
+//
+// 03:50, after the directory of Nova Poshta at 03:30: both are night work on the shop's clock (the zone is set on
+// the whole schedule, see above), and they do not have to share the minute.
+//
+// What this costs, named here because it bit before (P-529): the files land in the TRACKED tree, so they appear as
+// untracked until a publication commits them - and a file written in the middle of `tools/verify.sh` makes its
+// `tree` row red on a tree that moved. That is a loud, explained failure, not a silent one, and the alternative -
+// a graph that lies about being fresh - is the thing this card was opened to end.
+Schedule::command('docs:day --backfill --index')->dailyAt('03:50')->withoutOverlapping();

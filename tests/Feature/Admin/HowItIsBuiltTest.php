@@ -292,14 +292,28 @@ class HowItIsBuiltTest extends TestCase
         $this->assertStringNotContainsString('data-outbound-known="no"', $this->html());
     }
 
-    public function test_the_schedule_time_is_the_one_written_in_routes_console_and_the_zone_the_shops(): void
+    /**
+     * P-685: the number is READ from `routes/console.php`, not written here. It used to be the literal '1', and
+     * the second task the schedule ever got - the daily report - turned the guard red without anything being
+     * wrong: the screen had already listed both. A number typed into a test ages silently; a number counted
+     * from the file cannot.
+     */
+    public function test_every_scheduled_task_is_on_the_page_with_the_time_written_in_routes_console_and_the_shops_zone(): void
     {
-        preg_match("/dailyAt\('(\d\d:\d\d)'\)/", $this->read('routes/console.php'), $m);
+        $console = $this->read('routes/console.php');
+        preg_match_all("/Schedule::command\('([^']+)'\)->dailyAt\('(\d\d:\d\d)'\)/", $console, $m, PREG_SET_ORDER);
         $html = $this->html();
 
-        $this->assertNotEmpty($m, 'the night load is scheduled once a day');
-        $this->assertSame('1', $this->fact($html, 'scheduled'));
-        $this->assertSame($m[1].' · '.config('shop.timezone'), $this->fact($html, 'schedule_nova-poshta_load'));
+        $this->assertNotEmpty($m, 'the schedule holds at least one task, named with its hour');
+        $this->assertSame((string) count($m), $this->fact($html, 'scheduled'));
+
+        foreach ($m as [, $command, $time]) {
+            $this->assertSame(
+                $time.' · '.config('shop.timezone'),
+                $this->fact($html, 'schedule_'.str_replace(':', '_', $command)),
+                $command.' is on the page at the hour the file gives it',
+            );
+        }
     }
 
     public function test_the_number_of_agents_is_the_number_of_agent_files_and_each_agents_tools_are_its_own(): void
