@@ -7,6 +7,8 @@ use App\Modules\Rental\Filament\Resources\CatalogueProducts\Pages\CreateCatalogu
 use App\Modules\Rental\Filament\Resources\CatalogueProducts\Pages\EditCatalogueProduct;
 use App\Modules\Rental\Models\CatalogueCategory;
 use App\Modules\Rental\Models\CatalogueProduct;
+use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Section;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
@@ -24,6 +26,11 @@ class ProductExtraCategoriesTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+
+        // P-673/P-679: the labels are `__()` now, and a Livewire test builds the screen without a
+        // request, so no middleware pins the language and `app.locale` - `en`, the state nobody is
+        // ever in - would answer instead. Over HTTP the panel pins it itself (SetAdminLocale).
+        app()->setLocale((string) config('locales.default'));
 
         $this->actingAs(User::factory()->create());
     }
@@ -175,5 +182,52 @@ class ProductExtraCategoriesTest extends TestCase
         $this->assertStringNotContainsString('categories()->sync', $sources);
         $this->assertStringContainsString('CategoryMembership::add', $sources);
         $this->assertStringContainsString('CategoryMembership::remove', $sources);
+    }
+
+    /**
+     * P-679 (the owner, 17.12). The two fields were next to each other in the CODE and diagonal on
+     * the SCREEN: the section lays its children out two per row, so the canonical category fell into
+     * the right-hand cell of one row and the extra ones into the left-hand cell of the next.
+     *
+     * So what this holds is not «the code has them adjacent» - it already had - but the three facts
+     * the eye checks: the field is called «Додаткові категорії»; the two of them are in a container
+     * of their own, one column wide, so they stack; and that container occupies ONE cell of the
+     * section, which is what keeps `is_published` from being left alone in its row with a hole
+     * beside it.
+     */
+    public function test_the_extra_categories_stand_directly_under_the_canonical_one(): void
+    {
+        $canonical = $this->category('p679-tents', 'Прокат наметів');
+        $product = $this->tent($canonical);
+
+        $components = Livewire::test(EditCatalogueProduct::class, ['record' => $product->getKey()])
+            ->assertSeeInOrder(['Категорія', 'Додаткові категорії'])
+            ->instance()->getSchema('form')->getComponents();
+
+        $main = collect($components)->first(fn ($c) => $c instanceof Section && $c->getHeading() === 'Основне');
+        $this->assertNotNull($main);
+        $this->assertSame(2, $main->getColumns('lg'), 'the section is still two columns wide');
+
+        $pair = collect($main->getChildSchema()->getComponents())
+            ->first(fn ($c) => $c instanceof Grid);
+        $this->assertNotNull($pair, 'the two category fields live in a container of their own');
+
+        $this->assertSame(
+            ['catalogue_category_id', 'categories'],
+            collect($pair->getChildSchema()->getComponents())->map(fn ($c) => $c->getName())->all(),
+            'the extra categories come straight after the canonical one, with nothing between them'
+        );
+
+        $this->assertSame(1, $pair->getColumns('lg'), 'one column, so they stack instead of sitting side by side');
+        $this->assertSame(1, $pair->getColumnSpan('default'), 'and the pair takes one cell of the section, leaving no hole beside it');
+    }
+
+    public function test_the_field_is_named_the_additional_categories(): void
+    {
+        $canonical = $this->category('p679-name', 'Прокат наметів');
+        $product = $this->tent($canonical);
+
+        Livewire::test(EditCatalogueProduct::class, ['record' => $product->getKey()])
+            ->assertSee('Додаткові категорії');
     }
 }

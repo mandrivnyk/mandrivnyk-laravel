@@ -39,6 +39,7 @@ use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Actions;
 use Filament\Schemas\Components\Component;
+use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
@@ -185,45 +186,54 @@ class CatalogueProductResource extends SentenceCaseResource
                         Toggle::make('is_published')
                             ->label(fn () => __('Опублікований на сайті'))
                             ->default(false),
-                        Select::make('catalogue_category_id')
-                            ->label(fn () => __('Категорія'))
-                            ->helperText('Може бути порожньою — у легасі так само є товари без категорії')
-                            ->options(
-                                fn () => CatalogueCategory::query()
-                                    ->with('translations')
-                                    ->get()
-                                    ->mapWithKeys(fn (CatalogueCategory $category) => [
-                                        $category->id => CatalogueCategoryResource::categoryLabel($category),
-                                    ])
-                            )
-                            ->searchable()
-                            ->native(false),
-                        // P-668: the OTHER categories the product is shown in - the pivot
-                        // (`catalogue_category_product`), not the canonical column above. Written
-                        // through `CategoryMembership`, never `sync()`: see
-                        // `SyncsExtraCategories` and the helper's own docblock.
-                        Select::make('categories')
-                            ->label(fn () => __('Категорії'))
-                            ->helperText('Додаткові категорії: де товар показується, крім власної категорії. Категорія з поля «Категорія» лишається тут завжди — зняти її можна, лише змінивши саму категорію (ADR 0016).')
-                            ->multiple()
-                            ->options(
-                                fn () => CatalogueCategory::query()
-                                    ->with('translations')
-                                    ->orderBy('sort')
-                                    ->orderBy('id')
-                                    ->get()
-                                    ->mapWithKeys(fn (CatalogueCategory $category) => [
-                                        $category->id => CatalogueCategoryResource::categoryLabel($category),
-                                    ])
-                            )
-                            ->searchable()
-                            ->native(false)
-                            // Not a column and not a relationship field: Filament's own relationship
-                            // saving goes through `sync()`, which deletes every pivot row of the product
-                            // - the canonical one included - with no `saving` event to catch it. Left
-                            // undehydrated, the field reaches neither the row nor the journal's column
-                            // set, and the pages read its state and write through `CategoryMembership`.
-                            ->dehydrated(false),
+                        // P-679 (the owner, 17.12): the canonical category and the extra ones are read
+                        // as one thing, so they stand one under the other - a one-column grid inside
+                        // the section's two. Giving each of them `columnSpanFull()` stacks them too,
+                        // but it leaves `is_published` alone in its row with an empty cell beside it,
+                        // and the card asked for no such holes. Nothing else in the section moved.
+                        Grid::make(1)
+                            ->columnSpan(1)
+                            ->schema([
+                                Select::make('catalogue_category_id')
+                                    ->label(fn () => __('Категорія'))
+                                    ->helperText('Може бути порожньою — у легасі так само є товари без категорії')
+                                    ->options(
+                                        fn () => CatalogueCategory::query()
+                                            ->with('translations')
+                                            ->get()
+                                            ->mapWithKeys(fn (CatalogueCategory $category) => [
+                                                $category->id => CatalogueCategoryResource::categoryLabel($category),
+                                            ])
+                                    )
+                                    ->searchable()
+                                    ->native(false),
+                                // P-668: the OTHER categories the product is shown in - the pivot
+                                // (`catalogue_category_product`), not the canonical column above. Written
+                                // through `CategoryMembership`, never `sync()`: see
+                                // `SyncsExtraCategories` and the helper's own docblock.
+                                Select::make('categories')
+                                    ->label(fn () => __('Додаткові категорії'))
+                                    ->helperText('Де товар показується, крім власної категорії. Категорія з поля «Категорія» лишається тут завжди — зняти її можна, лише змінивши саму категорію (ADR 0016).')
+                                    ->multiple()
+                                    ->options(
+                                        fn () => CatalogueCategory::query()
+                                            ->with('translations')
+                                            ->orderBy('sort')
+                                            ->orderBy('id')
+                                            ->get()
+                                            ->mapWithKeys(fn (CatalogueCategory $category) => [
+                                                $category->id => CatalogueCategoryResource::categoryLabel($category),
+                                            ])
+                                    )
+                                    ->searchable()
+                                    ->native(false)
+                                    // Not a column and not a relationship field: Filament's own relationship
+                                    // saving goes through `sync()`, which deletes every pivot row of the product
+                                    // - the canonical one included - with no `saving` event to catch it. Left
+                                    // undehydrated, the field reaches neither the row nor the journal's column
+                                    // set, and the pages read its state and write through `CategoryMembership`.
+                                    ->dehydrated(false),
+                            ]),
                         TextInput::make('min_rental_days')
                             ->label(fn () => __('Мін. днів оренди (перевизначення)'))
                             ->helperText('Порожньо — діє загальне налаштування')
