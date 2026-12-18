@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<yml_catalog date="2026-12-18 12:22">
+	<shop>
+		<currencies>
+			<currency id="UAH" rate="1"/>
+		</currencies>
+		<categories>
+			<category id="158" parentId="152">Універсальні Tramp</category>
+			<category id="167">Посуд</category>
+			<category id="170" parentId="167">Кружки та стакани (з характ.)</category>
+		</categories>
+		<offers>
+			<offer id="TRC-022" available="" selling_type="r" group_id="946">
+				<name>Набір 4 стопки TRAMP, 25 мл</name>
+				<categoryId>170</categoryId>
+				<price>314</price>
+				<prices/>
+				<oldprice/>
+				<currencyId>UAH</currencyId>
+				<picture>https://24.ecomm.plus:8080/TrampOpt/cf360114-4076-11eb-80d5-da642b340251.jpg</picture>
+				<picture>https://24.ecomm.plus:8080/TrampOpt/cf360111-4076-11eb-80d5-da642b340251.jpg</picture>
+				<picture>https://24.ecomm.plus:8080/TrampOpt/cf360112-4076-11eb-80d5-da642b340251.jpg</picture>
+				<picture>https://24.ecomm.plus:8080/TrampOpt/cf360113-4076-11eb-80d5-da642b340251.jpg</picture>
+				<picture>https://24.ecomm.plus:8080/TrampOpt/19108c87-2f2b-11eb-80d4-c41c3484a91f.jpg</picture>
+				<vendor>Tramp</vendor>
+				<vendorCode>TRC-022</vendorCode>
+				<country/>
+				<quantity_in_stock>0</quantity_in_stock>
+				<description>
+					<![CDATA[Набір 4 стопки Tramp
+Всі 4 стопки вкладаються одна в одну — набір займає мало місця.
+Шкіряний чохол забезпечує захист від пошкодження.
+Оптимальний розмір стопок.
+Можуть стати чудовим подарунком.
+Характеристики:
+Варіанти об'ємів: 25мл, 80 мл, 125 мл
+Матеріал: Нержавіюча сталь.]]></description>
+				<keywords/>
+				<param name="Розмір в упаковці">0,001 м3</param>
+				<param name="Код Розетка">97509</param>
+				<param name="material">сталь</param>
+				<param name="rozmir">25 мл</param>
+				<param name="materialPosudy">сталь</param>
+				<param name="tip">набір рюмок</param>
+				<param name="osobennosti">
+					<![CDATA[можут вставлятись один в одний]]></param>
+			</offer>
+			<offer id="TRT-036" available="" selling_type="r">
+				<name>Намет Tramp Grot v2</name>
+				<categoryId>158</categoryId>
+				<price>8137</price>
+				<prices/>
+				<oldprice/>
+				<currencyId>UAH</currencyId>
+				
+				
+				
+				
+				
+				
+				
+				
+				
+				
+				
+				
+				
+				
+				
+				
+				
+				
+				
+				
+				
+				
+				
+				
+				
+				
+				
+				<vendor>Tramp</vendor>
+				<vendorCode>TRT-036</vendorCode>
+				<country/>
+				<quantity_in_stock>0</quantity_in_stock>
+				<description>
+					<![CDATA[Універсальний намет Tramp Grot.
+
+Универсальний туристичний намет з 3-ма входами (2 через тамбур - боковий і торцевий, і один зтильноїсторони), а також
+великим вантажним переднім тамбуром. Всі входи в спальне відділення продубльовані москітними сітками.
+Місткість намета 3 + 1 особи.
+
+Площатамбура дозволяє зручно розмістити наплічники, готовити їжу на пальника в негодуі навіть, за необхідності прийняти, кількох гостей. 
+Намет має 2 вентиляційних клапана у верхній частині купола зовнішнього тента , зістійкою що регулюється по висоті.
+Всі швинамету проклеєні.
+
+Призначення: туризм , риболовля, полювання , кемпінг.
+Час використання: весна-літо-осінь
+
+Характеристики.
+Тент: 100% поліестер 75D190T RipStop, PU 5000 мм в. ст.
+Внутр. намет: 100% дихаючий поліестер
+Дно: 100% поліестер 75D190T 7000 мм в. ст.
+Каркас: ламінований фіберглас, 8.5 мм
+Вага: 5.3 кг
+Розмір: 220 x 490 x 130 см.]]></description>
+				<keywords/>
+				<param name="Вага в упаковці">5,5 кг</param>
+				<param name="Розмір в упаковці">0,026 м3</param>
+				<param name="Код Розетка">213781</param>
+				<param name="ves">5,3 кг</param>
+				<param name="vmestimost">2+1</param>
+				<param name="vodonepronicaemostTenta">6000 мм в ст</param>
+				<param name="Кратність в коробці">4</param>
+				<param name="vodonepronicaemostDna">8000 мм в ст</param>
+				<param name="karkas">Дюрапол 8,5 мм</param>
+				<param name="kolichestvoMest">3-местная</param>
+				<param name="vesPalatki">5-6 кг</param>
+				<param name="materialKarkasu">Дюрапол</param>
+				<param name="raspolozhenieKarkasa">Внутрішнє</param>
+				<param name="sezonnost">весна - лето - осень</param>
+				<param name="naznachenie">
+					<![CDATA[Универсальная|Универсальная|Универсальная|Универсальная]]></param>
+				<param name="osobennosti">
+					<![CDATA[Большой тамбур]]></param>
+			<picture>https://24.ecomm.plus:8080/TrampOpt/806b2758-0985-11ed-9215-000c29769620.jpg</picture><picture>https://24.ecomm.plus:8080/TrampOpt/806b2759-0985-11ed-9215-000c29769620.jpg</picture><picture>https://24.ecomm.plus:8080/TrampOpt/806b275a-0985-11ed-9215-000c29769620.jpg</picture></offer>
+		</offers>
+	</shop>
+</yml_catalog>
