@@ -259,8 +259,27 @@ final class PageMeta
         return trim($text);
     }
 
+    /**
+     * Which set of masks a page uses. Until P-678 this read «uk, or else ru», which was true while
+     * there were two languages and quietly wrong the moment there were four: the German category
+     * page came out titled «Zelte mieten — аренда в Киеве | Mandrivnyk». Found by running the pilot
+     * and looking at the page, not by a test - every test passed, because every test asked about uk
+     * or ru.
+     *
+     * The rule now: a language with masks of its own uses them; anything else falls to the DEFAULT
+     * language, which is what the rest of a borrowed page already does (ADR 0041, P-676). de and en
+     * get Ukrainian masks until somebody writes theirs - the same deal as the rest of their words.
+     */
     private static function language(string $locale): string
     {
-        return str_starts_with(strtolower($locale), 'uk') ? 'uk' : 'ru';
+        $locale = strtolower($locale);
+
+        foreach (array_keys(self::MASKS) as $known) {
+            if (str_starts_with($locale, $known)) {
+                return $known;
+            }
+        }
+
+        return (string) config('locales.default');
     }
 }

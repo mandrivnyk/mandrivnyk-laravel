@@ -1173,6 +1173,7 @@ docker compose exec app php artisan orders:import --verify
 docker compose exec app php artisan db:seed --class=ProductShortNamesSeeder
 docker compose exec app php artisan db:seed --class=CatalogueUkrainianTextSeeder
 docker compose exec app php artisan db:seed --class=ProductKitSeeder
+docker compose exec app php artisan db:seed --class=CatalogueDeEnPilotSeeder
 docker compose exec app php artisan suppliers:presets:import --apply --verify
 docker compose --profile legacy stop legacy-db
 ```
@@ -1224,6 +1225,13 @@ unchanged 1707`. Власних замовлень (без `legacy_id`) вона
 лише частина розділів, тож меню читалося як суміш («Намети» поряд із «Прокат тентів…»), а однослівний анкор
 гірший для пошуку, ніж ключова фраза, якою повна назва вже є. Меню, бар і бічний каталог тепер скрізь
 показують «Прокат …». Коротка назва **товарів** (`ProductShortNamesSeeder`, нижче) — інша фіча, вона жива.
+
+`CatalogueDeEnPilotSeeder` (`P-678`) привозить **чернетку** німецьких і англійських назв: 55 активних розділів
+і 12 перших товарів, 134 рядки. Це пілот процесу (`docs/translations/de-en.md`), і слово «чернетка» тут не
+ввічливість: тексти написала сесія, носій їх **не звіряв**, а місця, де це позначити, у схемі немає — розвилка
+названа в тому ж файлі. Сідер ідемпотентний і **чужого слова не чіпає**: пише лише там, де рядка немає або він
+порожній, тож виправлення носія в адмінці переживає будь-який наступний запуск. Без нього відновлений dev
+показує `/de/` і `/en/` українською (так і задумано, `P-676`), лише без жодної німецької назви.
 
 `ProductKitSeeder` (`P-655`) переносить комплектацію намета Alfa 3+1 (`prokat-alfa3`, товар 32 на dev) з поля
 `description` у нове поле `kit`: це **демонстратор** нової вкладки «Комплектація», а не масове заповнення — решту

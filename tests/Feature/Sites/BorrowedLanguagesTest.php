@@ -238,4 +238,22 @@ class BorrowedLanguagesTest extends TestCase
         $other->translations()->create(['locale' => 'uk', 'slug' => 'dostavka/', 'name' => 'Доставка', 'content' => '<p>Нова пошта</p>']);
         $this->assertStringNotContainsString('/de/dostavka/', $this->get($this->at('/sitemap.xml'))->getContent());
     }
+
+    public function test_the_title_mask_of_a_borrowed_page_is_the_default_languages_and_not_the_russian_one(): void
+    {
+        $category = $this->category('zelte-titel');
+        $category->translations()->create(['locale' => 'de', 'name' => 'Zelte mieten']);
+
+        $german = $this->get($this->at('/de/category/zelte-titel/'))->assertOk()->getContent();
+
+        // P-678 found this by looking at a page the pilot had filled: `PageMeta` read «uk, or else
+        // ru», so the German page came out «Zelte mieten — аренда в Киеве | Mandrivnyk». Every test
+        // passed, because every test asked about uk or ru.
+        $this->assertStringContainsString('Zelte mieten — оренда у Києві | Mandrivnyk', $german);
+        $this->assertStringNotContainsString('аренда в Киеве', $german);
+
+        // And the Russian page still gets the Russian mask.
+        $russian = $this->get($this->at('/ru/category/zelte-titel/'))->assertOk()->getContent();
+        $this->assertStringContainsString('аренда в Киеве', $russian);
+    }
 }
