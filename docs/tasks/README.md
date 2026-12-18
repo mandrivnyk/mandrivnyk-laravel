@@ -726,8 +726,8 @@
 | P-670 | [Адмінка — назви українською](P-670-admin-labels-uk-first.md) | porter | review |
 | P-671 | [Конфіг локалей](P-671-locale-set-config.md) | porter | review |
 | P-672 | [Мова адмінки — вибір](P-672-admin-ui-language-switch.md) | porter | review |
-| P-673 | [Підписи адмінки en/de](P-673-admin-labels-en-de.md) | porter | todo |
-| P-674 | [Редагування контенту de/en](P-674-content-editing-de-en.md) | porter | todo |
+| P-673 | [Підписи адмінки en/de](P-673-admin-labels-en-de.md) | porter | review |
+| P-674 | [Редагування контенту de/en](P-674-content-editing-de-en.md) | porter | review |
 | P-675 | [Що не перекладено de/en](P-675-untranslated-screen-de-en.md) | porter | todo |
 | P-676 | [Маршрути /de/ /en/](P-676-storefront-routes-de-en.md) | porter | todo |
 | P-677 | [SEO 4 мови](P-677-seo-four-languages.md) | porter | todo |
