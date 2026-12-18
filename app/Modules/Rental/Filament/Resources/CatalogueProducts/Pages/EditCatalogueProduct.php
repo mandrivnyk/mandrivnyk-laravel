@@ -9,9 +9,9 @@ use App\Modules\Rental\Filament\Support\JournalsCatalogueChanges;
 use App\Modules\Rental\Filament\Support\KeepsCanonicalCategoryLinked;
 use App\Modules\Rental\Filament\Support\ManagesProductGallery;
 use App\Modules\Rental\Filament\Support\ManagesProductVariants;
-use App\Modules\Rental\Filament\Support\SyncsTranslations;
 use App\Modules\Rental\Filament\Support\SyncsExtraCategories;
 use App\Modules\Rental\Filament\Support\SyncsTariffAndTiers;
+use App\Modules\Rental\Filament\Support\SyncsTranslations;
 use App\Modules\Rental\Models\CatalogueEvent;
 use App\Modules\Rental\Models\CatalogueProduct;
 use Filament\Actions\DeleteAction;
@@ -25,9 +25,9 @@ class EditCatalogueProduct extends EditRecord
     use KeepsCanonicalCategoryLinked;
     use ManagesProductGallery;
     use ManagesProductVariants;
-    use SyncsTranslations;
     use SyncsExtraCategories;
     use SyncsTariffAndTiers;
+    use SyncsTranslations;
 
     protected static string $resource = CatalogueProductResource::class;
 
