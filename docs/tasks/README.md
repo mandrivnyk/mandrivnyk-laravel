@@ -734,10 +734,12 @@
 | P-678 | [Переклад de/en — пілот](P-678-translate-de-en-pilot.md) | основна сесія | done |
 | P-679 | [«Додаткові категорії» під «Категорія»](P-679-rename-and-reposition-extra-categories.md) | porter | done |
 | P-680 | [i18n адмінки — решта рядків](P-680-admin-i18n-remaining-strings.md) | porter | done |
-| P-681 | [Збагачення Tramp — джерело даних](P-681-tramp-enrich-source-research.md) | porter | review |
-| P-682 | [Збагачення чернетки Tramp](P-682-tramp-enrich-draft-photos-attrs.md) | porter | review |
+| P-681 | [Збагачення Tramp — джерело даних](P-681-tramp-enrich-source-research.md) | porter | done |
+| P-682 | [Збагачення чернетки Tramp](P-682-tramp-enrich-draft-photos-attrs.md) | porter | done |
 | P-683 | [i18n адмінки — залишки журналів і винятків](P-683-admin-i18n-journal-and-exception-leftovers.md) | porter | review |
 | P-684 | [Пошук у прогоні постачальника](P-684-stocksync-run-rows-search.md) | porter | review |
+| P-685 | [Денні числа завмерли](P-685-daily-numbers-stale.md) | porter | todo |
+| P-686 | [Характеристики Tramp у атрибути](P-686-tramp-write-attributes.md) | porter | todo |
 
 ## Порядок роботи
 
