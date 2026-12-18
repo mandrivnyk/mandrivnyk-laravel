@@ -739,7 +739,7 @@
 | P-683 | [i18n адмінки — залишки журналів і винятків](P-683-admin-i18n-journal-and-exception-leftovers.md) | porter | done |
 | P-684 | [Пошук у прогоні постачальника](P-684-stocksync-run-rows-search.md) | porter | done |
 | P-685 | [Денні числа завмерли](P-685-daily-numbers-stale.md) | porter | done |
-| P-686 | [Мапінг характеристик постачальника](P-686-tramp-write-attributes.md) | porter | review |
+| P-686 | [Мапінг характеристик постачальника](P-686-tramp-write-attributes.md) | porter | done |
 | P-687 | [Унікальний опис товару постачальника](P-687-supplier-product-unique-description.md) | основна сесія | done |
 | P-688 | [Характеристики постачальника у товар](P-688-supplier-attribute-values-into-product.md) | porter | review |
 
