@@ -24,7 +24,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'code', 'name', 'is_enabled', 'sort',
     'source_type', 'source_path', 'source_url', 'media_url',
     'auth_type', 'auth_login', 'auth_password', 'auth_url', 'auth_extra',
-    'sheet_index', 'skip_rows', 'column_map', 'brands', 'variant_rules',
+    'sheet_index', 'skip_rows', 'column_map', 'brands', 'variant_rules', 'attribute_map',
     'price_multiplier', 'price_round', 'default_quantity', 'update_price', 'update_stock', 'zero_missing',
     'used_update', 'used_multiplier', 'used_round',
 ])]
@@ -75,6 +75,7 @@ class StockSyncSupplier extends Model
             'column_map' => 'array',
             'brands' => 'array',
             'variant_rules' => 'array',
+            'attribute_map' => 'array',
             'update_price' => 'boolean',
             'update_stock' => 'boolean',
             'zero_missing' => 'boolean',

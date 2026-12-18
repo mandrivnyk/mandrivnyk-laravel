@@ -22,14 +22,25 @@ final class EnrichedRow
         public readonly ?string $description = null,
     ) {}
 
-    /** The window's lines about this row, HTML with every word escaped (the page does not count anything itself). */
-    public function windowHtml(): string
+    /**
+     * The window's lines about this row, HTML with every word escaped (the page does not count anything itself).
+     *
+     * @param  ?array<string, string>  $targets  P-686: the supplier's attribute map as `param => our attribute's
+     *                                           label`. `null` - no map is shown (the lines are the source's own);
+     *                                           an array - every line says where it would go, or «пропускається».
+     */
+    public function windowHtml(?array $targets = null): string
     {
         $html = '<br><br><strong>'.e(__('Буде прикріплено')).':</strong> '.e(__('фото')).': '.count($this->images);
         if ($this->attributes !== []) {
             $html .= '<br>'.e(__('Характеристики з джерела (лише для перегляду, у товар не записуються)')).':';
             foreach ($this->attributes as $pair) {
                 $html .= '<br>· '.e($pair['name']).': '.e($pair['value']);
+                if ($targets !== null) {
+                    $html .= isset($targets[$pair['name']])
+                        ? ' → '.e($targets[$pair['name']])
+                        : ' → <em>'.e(__('пропускається')).'</em>';
+                }
             }
         }
 

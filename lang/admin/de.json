@@ -2265,5 +2265,12 @@
     "Скасування потребує причини словами.": "Eine Stornierung braucht eine Begründung in Worten.",
     "Бронь у статусі «:status» не скасовується: видана повертається поверненням, а повернена вже історія.": "Eine Buchung im Status «:status» wird nicht storniert: eine ausgegebene kommt per Rückgabe zurück, eine zurückgegebene ist Geschichte.",
     "Опис постачальника (довідка)": "Beschreibung des Lieferanten (Referenz)",
-    "Це слово постачальника. Воно не публікується й на сайті не показується — з нього пишуть власний опис.": "Das ist der Wortlaut des Lieferanten. Er wird nicht veröffentlicht und auf der Website nicht angezeigt - schreiben Sie daraus eine eigene Beschreibung."
+    "Це слово постачальника. Воно не публікується й на сайті не показується — з нього пишуть власний опис.": "Das ist der Wortlaut des Lieferanten. Er wird nicht veröffentlicht und auf der Website nicht angezeigt - schreiben Sie daraus eine eigene Beschreibung.",
+    "Мапінг характеристик": "Merkmals-Zuordnung",
+    "Яку нашу характеристику означає назва характеристики з файлу постачальника. Лише для показу у вікні «Створити товар»: значення в товар поки не записуються. Назви, яких тут немає, пропускаються.": "Welches unserer Merkmale ein Merkmalsname aus der Datei des Lieferanten bedeutet. Nur zur Anzeige im Fenster «Produkt erstellen»: Werte werden noch nicht ins Produkt geschrieben. Namen, die hier fehlen, werden übersprungen.",
+    "Додати відповідність": "Zuordnung hinzufügen",
+    "Назва в файлі постачальника": "Name in der Datei des Lieferanten",
+    "Наша характеристика": "Unser Merkmal",
+    "пропускається": "wird übersprungen",
+    "такого атрибута в каталозі немає": "dieses Merkmal gibt es im Katalog nicht"
 }

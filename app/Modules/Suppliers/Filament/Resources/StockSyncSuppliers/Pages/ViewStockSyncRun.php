@@ -15,6 +15,7 @@ use App\Modules\Suppliers\Enums\StockSyncItemStatus;
 use App\Modules\Suppliers\Filament\Resources\StockSyncSuppliers\StockSyncSupplierResource;
 use App\Modules\Suppliers\Models\StockSyncItem;
 use App\Modules\Suppliers\Models\StockSyncRun;
+use App\Modules\Suppliers\Profile\SupplierAttributeMap;
 use App\Support\LocalizedName;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
@@ -269,7 +270,7 @@ class ViewStockSyncRun extends Page implements HasTable
         $found = self::enrichment($item);
 
         if ($found instanceof EnrichedRow) {
-            $html .= $found->windowHtml();
+            $html .= $found->windowHtml(SupplierAttributeMap::targets($item->supplier));
         } elseif (is_string($found)) {
             $html .= '<br><br>'.e(__('Фото й характеристики не підтягнуто')).': '.e($found);
         }

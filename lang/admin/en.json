@@ -2265,5 +2265,12 @@
     "Скасування потребує причини словами.": "A cancellation needs a reason in words.",
     "Бронь у статусі «:status» не скасовується: видана повертається поверненням, а повернена вже історія.": "A booking in status «:status» is not cancelled: once issued it comes back by a return, and a returned one is history.",
     "Опис постачальника (довідка)": "Supplier's description (reference)",
-    "Це слово постачальника. Воно не публікується й на сайті не показується — з нього пишуть власний опис.": "This is the supplier's own wording. It is not published and is not shown on the site - write our own description from it."
+    "Це слово постачальника. Воно не публікується й на сайті не показується — з нього пишуть власний опис.": "This is the supplier's own wording. It is not published and is not shown on the site - write our own description from it.",
+    "Мапінг характеристик": "Attribute mapping",
+    "Яку нашу характеристику означає назва характеристики з файлу постачальника. Лише для показу у вікні «Створити товар»: значення в товар поки не записуються. Назви, яких тут немає, пропускаються.": "Which of our attributes a characteristic name from the supplier's file stands for. Used only for display in the «Create product» window: values are not written into the product yet. Names that are not listed here are skipped.",
+    "Додати відповідність": "Add a mapping",
+    "Назва в файлі постачальника": "Name in the supplier's file",
+    "Наша характеристика": "Our attribute",
+    "пропускається": "skipped",
+    "такого атрибута в каталозі немає": "no such attribute in the catalogue"
 }

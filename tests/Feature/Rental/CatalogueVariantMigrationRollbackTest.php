@@ -72,6 +72,8 @@ class CatalogueVariantMigrationRollbackTest extends TestCase
         // list row was matched to), so MariaDB will not let the variants table go while it stands. Its own two
         // parents go down with it, in the order a cascade needs: items, then runs, then the profile.
         // P-517: adds the was/became columns to `stock_sync_items`, so it goes down before the table does.
+        // P-686: adds `attribute_map` to `stock_sync_suppliers`, so it goes down before the table does.
+        '2026_12_18_000003_add_attribute_map_to_stock_sync_suppliers',
         '2026_10_27_000001_add_the_change_to_stock_sync_items',
         '2026_10_26_000004_create_stock_sync_items',
         '2026_10_26_000003_create_stock_sync_runs',

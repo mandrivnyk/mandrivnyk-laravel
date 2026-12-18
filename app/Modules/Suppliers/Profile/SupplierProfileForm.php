@@ -181,7 +181,7 @@ class SupplierProfileForm
             'auth_type' => StockSyncAuth::None->value, 'auth_login' => '', 'auth_url' => '',
             'auth_extra' => ['login_field' => 'login', 'password_field' => 'password', 'link_pattern' => '', 'extra_fields' => [], 'headers' => []],
             'sheet_index' => 0, 'skip_rows' => 0,
-            'column_map' => self::defaultColumnMap(), 'brands' => [], 'variant_rules' => self::defaultVariantRules(),
+            'column_map' => self::defaultColumnMap(), 'brands' => [], 'variant_rules' => self::defaultVariantRules(), 'attribute_map' => [],
             'price_multiplier' => 1, 'price_round' => 0, 'default_quantity' => 0,
             'update_price' => false, 'update_stock' => false, 'zero_missing' => false,
             'used_update' => false, 'used_multiplier' => self::DEFAULT_USED_MULTIPLIER, 'used_round' => self::DEFAULT_USED_ROUND,
@@ -238,6 +238,7 @@ class SupplierProfileForm
             'used_multiplier' => self::number($profile['used_multiplier']),
             'used_round' => (int) $profile['used_round'],
             'brands' => self::normalizeBrands(self::sanitizeBrands($profile['brands']), $catalogueBrands),
+            'attribute_map_rows' => self::attributeMapRows($profile['attribute_map']),
         ];
     }
 
@@ -271,6 +272,9 @@ class SupplierProfileForm
         }
         if (array_key_exists('brands', $answers)) {
             $draft['brands'] = $answers['brands'];
+        }
+        if (array_key_exists('attribute_map_rows', $answers)) {
+            $draft['attribute_map'] = $answers['attribute_map_rows'];
         }
         if (array_key_exists('color_aliases_text', $answers) || array_key_exists('short_side_mode', $answers) || array_key_exists('brand_overrides_text', $answers)) {
             $stored = self::sanitizeVariantRules($draft['variant_rules']);
@@ -335,8 +339,49 @@ class SupplierProfileForm
         $profile['column_map'] = self::sanitizeColumnMap($profile['column_map']);
         $profile['brands'] = self::sanitizeBrands($profile['brands']);
         $profile['variant_rules'] = self::sanitizeVariantRules($profile['variant_rules']);
+        $profile['attribute_map'] = self::sanitizeAttributeMap($profile['attribute_map'] ?? []);
 
         return $profile;
+    }
+
+    /**
+     * P-686: the supplier's characteristic names mapped to catalogue attribute codes. Takes either the stored
+     * object (`param => code`) or the form's rows (`[['param' => .., 'attribute' => ..], ..]`); a row with an
+     * empty name or no attribute is dropped, and when a name repeats the FIRST row wins.
+     *
+     * @return array<string, string>
+     */
+    public static function sanitizeAttributeMap(mixed $map): array
+    {
+        if (! is_array($map)) {
+            return [];
+        }
+        $clean = [];
+        foreach ($map as $key => $row) {
+            if (is_array($row)) {
+                [$param, $code] = [$row['param'] ?? '', $row['attribute'] ?? ''];
+            } else {
+                [$param, $code] = [$key, $row];
+            }
+            $param = is_string($param) || is_int($param) ? trim((string) $param) : '';
+            $code = is_string($code) ? trim($code) : '';
+            if ($param !== '' && $code !== '' && ! array_key_exists($param, $clean)) {
+                $clean[$param] = $code;
+            }
+        }
+
+        return $clean;
+    }
+
+    /** @return list<array{param: string, attribute: string}> */
+    private static function attributeMapRows(mixed $map): array
+    {
+        $rows = [];
+        foreach (self::sanitizeAttributeMap($map) as $param => $code) {
+            $rows[] = ['param' => (string) $param, 'attribute' => $code];
+        }
+
+        return $rows;
     }
 
     /** `sanitizeColumnMap()` of the legacy. A column may be a number or a letter: 3 and 'D' are the same column. */
@@ -624,6 +669,7 @@ class SupplierProfileForm
             'column_map' => is_array($record->column_map) ? $record->column_map : [],
             'brands' => is_array($record->brands) ? $record->brands : [],
             'variant_rules' => is_array($record->variant_rules) ? $record->variant_rules : [],
+            'attribute_map' => is_array($record->attribute_map) ? $record->attribute_map : [],
             'price_multiplier' => $record->price_multiplier, 'price_round' => (int) $record->price_round,
             'default_quantity' => (int) $record->default_quantity,
             'update_price' => (bool) $record->update_price, 'update_stock' => (bool) $record->update_stock,

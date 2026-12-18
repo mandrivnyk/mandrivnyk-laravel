@@ -15,6 +15,7 @@ use App\Modules\Suppliers\Filament\Resources\StockSyncSuppliers\Pages\ViewStockS
 use App\Modules\Suppliers\Models\StockSyncSupplier;
 use App\Modules\Suppliers\Profile\CatalogueBrands;
 use App\Modules\Suppliers\Profile\ColorDictionary;
+use App\Modules\Suppliers\Profile\SupplierAttributeMap;
 use App\Modules\Suppliers\Profile\SupplierProfileForm;
 use BackedEnum;
 use Closure;
@@ -22,6 +23,7 @@ use Filament\Actions\Action;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\Hidden;
+use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -290,6 +292,19 @@ class StockSyncSupplierResource extends SentenceCaseResource
                     ->helperText(__('Ціна б/в = РРЦ × цей коефіцієнт. Наявність вживаних товарів не змінюється.')),
                 $number(TextInput::make('used_round')->label(fn () => __('Округлення вгору кратно')))
                     ->helperText(__('100 — округлити до сотні вгору. 0 — до цілого.')),
+            ]),
+
+            // P-686: which of OUR attributes a supplier's characteristic name stands for. Folded: a profile of this
+            // length is read by its other blocks far more often, and the map only matters to a supplier with an enricher.
+            Section::make(__('Мапінг характеристик'))->collapsible()->collapsed()->columnSpanFull()->schema([
+                Text::make(__('Яку нашу характеристику означає назва характеристики з файлу постачальника. Лише для показу у вікні «Створити товар»: значення в товар поки не записуються. Назви, яких тут немає, пропускаються.')),
+                Repeater::make('attribute_map_rows')->label(fn () => __('Мапінг характеристик'))->hiddenLabel()
+                    ->compact()->addActionLabel(__('Додати відповідність'))->defaultItems(0)->reorderable(false)
+                    ->schema([
+                        TextInput::make('param')->label(fn () => __('Назва в файлі постачальника'))->required()->maxLength(190),
+                        Select::make('attribute')->label(fn () => __('Наша характеристика'))->required()
+                            ->options(fn (?StockSyncSupplier $record): array => SupplierAttributeMap::options($record))->searchable(),
+                    ])->columns(2),
             ]),
 
             // 125 px, but full width all the same: its picklist is two lists with the arrows between them,

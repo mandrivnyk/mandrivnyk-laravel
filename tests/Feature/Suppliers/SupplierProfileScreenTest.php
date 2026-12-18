@@ -55,12 +55,12 @@ class SupplierProfileScreenTest extends TestCase
 
     private const FAKE = 'not-a-real-password';
 
-    /** The 27 columns of the profile that carry its meaning (everything but id and the two timestamps). */
+    /** The 28 columns of the profile that carry its meaning (everything but id and the two timestamps). */
     private const COLUMNS = [
         'code', 'name', 'is_enabled', 'sort', 'source_type', 'source_path', 'source_url', 'media_url',
         'auth_type', 'auth_login', 'auth_password', 'auth_url', 'auth_extra', 'sheet_index', 'skip_rows',
         'column_map', 'brands', 'variant_rules', 'price_multiplier', 'price_round', 'default_quantity',
-        'update_price', 'update_stock', 'zero_missing', 'used_update', 'used_multiplier', 'used_round',
+        'update_price', 'update_stock', 'zero_missing', 'used_update', 'used_multiplier', 'used_round', 'attribute_map',
     ];
 
     private function admin(): User
@@ -89,10 +89,11 @@ class SupplierProfileScreenTest extends TestCase
             'price_multiplier' => 26.3, 'price_round' => 2, 'default_quantity' => 50,
             'update_price' => false, 'update_stock' => true, 'zero_missing' => false,
             'used_update' => true, 'used_multiplier' => 0.65, 'used_round' => 50,
+            'attribute_map' => ['kolr' => 'color', 'rozmir' => 'size'],
         ]);
     }
 
-    /** All 27 columns as the model reads them (enums as strings, the password decrypted), for comparing two states. */
+    /** All 28 columns as the model reads them (enums as strings, the password decrypted), for comparing two states. */
     private function columns(StockSyncSupplier $s): array
     {
         $s = StockSyncSupplier::findOrFail($s->id);
@@ -116,7 +117,7 @@ class SupplierProfileScreenTest extends TestCase
     {
         $table = array_values(array_diff(Schema::getColumnListing('stock_sync_suppliers'), ['id', 'created_at', 'updated_at']));
         $this->assertEqualsCanonicalizing($table, self::COLUMNS, 'a column added to the table must be added to the form AND to this list');
-        $this->assertCount(27, self::COLUMNS);
+        $this->assertCount(28, self::COLUMNS);
     }
 
     public function test_saving_a_full_profile_without_touching_it_changes_none_of_its_columns(): void
