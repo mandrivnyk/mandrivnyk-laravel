@@ -233,8 +233,8 @@ class AdminListsTest extends TestCase
      */
     private const COLUMN_RULES = [
         ListOrders::class => ['keeps' => 'number', 'visible' => 6],
-        ListCatalogueProducts::class => ['keeps' => 'name', 'visible' => 13],   // P-579 added «Без назви», shown by default on purpose
-        RentalCatalogue::class => ['keeps' => 'name', 'visible' => 7],
+        ListCatalogueProducts::class => ['keeps' => 'name', 'visible' => 14],   // P-579 added «Без назви», shown by default on purpose; P-675 the Russian tick (de and en come hidden)
+        RentalCatalogue::class => ['keeps' => 'name', 'visible' => 8],   // P-675: the Russian tick beside the Ukrainian one
         ListClients::class => ['keeps' => 'name', 'visible' => 5],
         ListCatalogueCategories::class => ['keeps' => 'name', 'visible' => 5],
         ListLocations::class => ['keeps' => 'name', 'visible' => 6],

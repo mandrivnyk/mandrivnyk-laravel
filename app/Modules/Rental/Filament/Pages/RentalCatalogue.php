@@ -9,6 +9,7 @@ use App\Modules\Rental\Filament\Resources\CatalogueCategories\CatalogueCategoryR
 use App\Modules\Rental\Filament\Resources\CatalogueProducts\CatalogueProductResource;
 use App\Modules\Rental\Filament\Support\ProductPriceColumn;
 use App\Modules\Rental\Filament\Support\ProductReadinessColumn;
+use App\Modules\Rental\Filament\Support\TranslationPresenceColumns;
 use App\Modules\Rental\Models\CatalogueCategory;
 use App\Modules\Rental\Models\CatalogueProduct;
 use App\Support\LocalizedName;
@@ -351,11 +352,8 @@ class RentalCatalogue extends Page implements HasTable
                     ->label(fn () => __('Опублікований'))
                     ->boolean()
                     ->toggleable(),
-                IconColumn::make('has_uk_translation')
-                    ->label('UK')
-                    ->state(fn (CatalogueProduct $record) => (bool) $record->translations->firstWhere('locale', 'uk'))
-                    ->boolean()
-                    ->toggleable(),
+                // P-675: a tick per language of `config('locales.content')`; de and en come hidden.
+                ...TranslationPresenceColumns::make(),
                 ProductPriceColumn::make(),
                 ProductReadinessColumn::make(),
                 TextColumn::make('slug')

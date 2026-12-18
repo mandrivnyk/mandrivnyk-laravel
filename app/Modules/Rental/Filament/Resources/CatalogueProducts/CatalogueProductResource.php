@@ -20,6 +20,7 @@ use App\Modules\Rental\Filament\Resources\CatalogueProducts\Pages\EditCatalogueP
 use App\Modules\Rental\Filament\Resources\CatalogueProducts\Pages\ListCatalogueProducts;
 use App\Modules\Rental\Filament\Support\ProductPriceColumn;
 use App\Modules\Rental\Filament\Support\ProductReadinessColumn;
+use App\Modules\Rental\Filament\Support\TranslationPresenceColumns;
 use App\Modules\Rental\Models\CatalogueCategory;
 use App\Modules\Rental\Models\CatalogueEvent;
 use App\Modules\Rental\Models\CatalogueProduct;
@@ -568,11 +569,8 @@ class CatalogueProductResource extends SentenceCaseResource
                     ->state(fn (CatalogueProduct $record) => $record->category ? CatalogueCategoryResource::categoryLabel($record->category) : null)
                     ->placeholder('— без категорії —')
                     ->toggleable(),
-                IconColumn::make('has_uk_translation')
-                    ->label('UK')
-                    ->state(fn (CatalogueProduct $record) => (bool) $record->translations->firstWhere('locale', 'uk'))
-                    ->boolean()
-                    ->toggleable(),
+                // P-675: a tick per language of `config('locales.content')`; de and en come hidden.
+                ...TranslationPresenceColumns::make(),
                 ProductPriceColumn::make(),
                 ProductReadinessColumn::make(),
                 TextColumn::make('article')
@@ -652,6 +650,16 @@ class CatalogueProductResource extends SentenceCaseResource
                         true: fn (Builder $query) => $query->whereHas('translations', fn (Builder $q) => $q->where('locale', 'uk')),
                         false: fn (Builder $query) => $query->whereDoesntHave('translations', fn (Builder $q) => $q->where('locale', 'uk')),
                     ),
+                // P-675: the same question for any language, and the one above stays because the
+                // Ukrainian version is asked about daily while German is asked about per batch of
+                // work. Only the lack is filterable here: «which are still missing en» is the
+                // question somebody dividing up P-678 asks, and «which already have en» is not.
+                SelectFilter::make('missing_translation')
+                    ->label(fn () => __('Немає перекладу мовою'))
+                    ->options(fn () => LanguageNames::content())
+                    ->query(fn (Builder $query, array $data) => blank($data['value'] ?? null)
+                        ? $query
+                        : $query->whereDoesntHave('translations', fn (Builder $q) => $q->where('locale', $data['value']))),
             ])
             ->recordActions([
                 EditAction::make(),

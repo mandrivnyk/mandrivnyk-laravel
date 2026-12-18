@@ -48,11 +48,19 @@ class LocaleSetsTest extends TestCase
         $this->assertSame([], array_diff($served, (array) config('locales.content')));
     }
 
-    /** The same rule for the translation queue: it counts a subset, and P-675 is what widens it. */
-    public function test_the_translation_queue_counts_a_subset_of_the_declared_languages(): void
+    /**
+     * P-675 widened this, and split it in two: the queue COUNTS every declared language, while the
+     * guard that refuses a nameless record watches only the languages the storefront SERVES.
+     *
+     * The split is the load-bearing part. A guard over a language nobody has written yet is red on
+     * every record from the day the language is declared, and a guard that cannot be got to green
+     * stops being read - whereas a count of what is missing is exactly what the screen is for.
+     */
+    public function test_the_translation_queue_counts_every_language_and_guards_the_served_ones(): void
     {
-        $this->assertSame(['uk', 'ru'], LanguageReadiness::LOCALES, 'P-675 is the card that changes this');
-        $this->assertSame([], array_diff(LanguageReadiness::LOCALES, (array) config('locales.content')));
+        $this->assertSame((array) config('locales.content'), LanguageReadiness::locales());
+        $this->assertSame(array_keys((array) config('sites.locales')), LanguageReadiness::guardLocales());
+        $this->assertSame([], array_diff(LanguageReadiness::guardLocales(), LanguageReadiness::locales()));
     }
 
     /** The panel pins the declared default on every request - the same Ukrainian P-97 pinned. */

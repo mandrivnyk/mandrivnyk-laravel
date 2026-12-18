@@ -6,6 +6,8 @@ use App\Modules\Rental\Models\CatalogueCategory;
 use App\Modules\Rental\Models\CatalogueCategoryTranslation;
 use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\CatalogueProductTranslation;
+use App\Support\LanguageNames;
+use App\Support\LocalizedName;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 
@@ -28,12 +30,38 @@ use Illuminate\Support\Collection;
  */
 final class LanguageReadiness
 {
-    public const LOCALES = ['uk', 'ru'];
+    /**
+     * The languages a gap is COUNTED in: every language the content is kept in
+     * (`config('locales.content')`, P-671). P-675 opened de and en here - the whole point of the
+     * screen is to show how much of them is still missing, which is the size of P-678.
+     *
+     * @return list<string>
+     */
+    public static function locales(): array
+    {
+        return array_keys(LanguageNames::content());
+    }
+
+    /**
+     * The languages a missing name is a FAILURE in, and they are not the same thing.
+     *
+     * A guard over all four would go red the moment German was declared, on every record at once,
+     * and would stay red for months - a guard nobody can get to green is noise. What must not
+     * happen is a page the storefront SERVES with no title, so the guard watches exactly the
+     * languages the storefront has addresses for: `config('sites.locales')` (ADR 0009, P-671's
+     * subset guard keeps that inside `locales.content`).
+     *
+     * @return list<string>
+     */
+    public static function guardLocales(): array
+    {
+        return array_keys((array) config('sites.locales', []));
+    }
 
     public const FIELDS = ['name' => 'Назва', 'summary' => 'Короткий опис', 'description' => 'Опис'];
 
     /**
-     * @return array{products: array<string, mixed>, categories: array<string, mixed>}
+     * @return array{products: array<string, mixed>, categories: array<string, mixed>, byCategory: list<array{id: int|null, label: string, total: int, named: array<string, int>}>}
      */
     public static function report(): array
     {
@@ -43,7 +71,55 @@ final class LanguageReadiness
         return [
             'products' => self::group($products, 'is_published'),
             'categories' => self::group($categories, 'is_active'),
+            'byCategory' => self::byCategory($products, $categories),
         ];
+    }
+
+    /**
+     * P-675: where to START - how many PUBLISHED products of each category have a name in each
+     * language, «3 з 14». A total of 1 200 missing names says nothing about which evening's work
+     * finishes something; a category that is 11 of 14 does.
+     *
+     * Categories with no published product are left out: a row of «0 з 0» in every language is a
+     * line to scroll past, not a thing to do. Products with no category are gathered under one
+     * row with a null id, because they are work too and would otherwise be invisible.
+     *
+     * @param  Collection<int, CatalogueProduct>  $products
+     * @param  Collection<int, CatalogueCategory>  $categories
+     * @return list<array{id: int|null, label: string, total: int, named: array<string, int>}>
+     */
+    private static function byCategory(Collection $products, Collection $categories): array
+    {
+        $titles = $categories->mapWithKeys(fn (CatalogueCategory $c) => [
+            $c->id => LocalizedName::of($c->translations) ?? $c->slug ?? ('#'.$c->id),
+        ]);
+
+        $rows = [];
+
+        foreach ($products->where('is_published', true)->groupBy('catalogue_category_id') as $categoryId => $set) {
+            $id = $categoryId === '' || $categoryId === null ? null : (int) $categoryId;
+            $named = [];
+
+            foreach (self::locales() as $locale) {
+                $named[$locale] = $set->reject(fn (CatalogueProduct $p) => self::lacks($p, $locale, 'name'))->count();
+            }
+
+            $rows[] = [
+                'id' => $id,
+                'label' => $id === null ? '— без категорії —' : (string) ($titles[$id] ?? ('#'.$id)),
+                'total' => $set->count(),
+                'named' => $named,
+            ];
+        }
+
+        // The ones with most left to do first: that is the order a person reads this in.
+        usort($rows, function (array $a, array $b): int {
+            $left = fn (array $r) => array_sum(array_map(fn (int $n) => $r['total'] - $n, $r['named']));
+
+            return [$left($b), $a['label']] <=> [$left($a), $b['label']];
+        });
+
+        return $rows;
     }
 
     /**
@@ -58,7 +134,7 @@ final class LanguageReadiness
             'legacy_id' => $r->legacy_id,
             'slug' => (string) $r->slug,
             'active' => (bool) $r->{$activeColumn},
-            'locales' => array_values(array_filter(self::LOCALES, fn (string $l) => self::lacks($r, $l, 'name'))),
+            'locales' => array_values(array_filter(self::guardLocales(), fn (string $l) => self::lacks($r, $l, 'name'))),
         ])->filter(fn (array $row) => $row['locales'] !== [])->values();
     }
 
@@ -100,7 +176,7 @@ final class LanguageReadiness
             $set = $records->filter(fn (Model $r) => (bool) $r->{$activeColumn} === $isActive);
             $counts = [];
             foreach (self::FIELDS as $field => $label) {
-                foreach (self::LOCALES as $locale) {
+                foreach (self::locales() as $locale) {
                     $counts[$field][$locale] = $set->filter(fn (Model $r) => self::lacks($r, $locale, $field))->count();
                 }
             }

@@ -6,10 +6,13 @@ use App\Models\User;
 use App\Modules\Rental\Catalogue\LanguageReadiness;
 use App\Modules\Rental\Filament\Resources\CatalogueProducts\CatalogueProductResource;
 use App\Modules\Rental\Filament\Resources\CatalogueProducts\Pages\ListCatalogueProducts;
+use App\Modules\Rental\Filament\Support\TranslationPresenceColumns;
 use App\Modules\Rental\Models\CatalogueCategory;
 use App\Modules\Rental\Models\CatalogueCategoryTranslation;
 use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\CatalogueProductTranslation;
+use App\Support\LanguageNames;
+use Filament\Tables\Table;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -17,6 +20,11 @@ use Tests\TestCase;
 /**
  * docs/tasks/P-302: the language gaps as numbers on the product list, and the guard that
  * fails on a nameless ACTIVE record but not on a missing summary or description.
+ *
+ * P-675 (ADR 0041) widened the counting to every language of `config('locales.content')` and
+ * kept the guard on the languages the storefront serves. The two are tested apart on purpose:
+ * the one case that would have gone unnoticed is a guard that follows the counting and goes red
+ * on all 151 products the day German is declared.
  */
 class LanguageReadinessTest extends TestCase
 {
@@ -24,10 +32,11 @@ class LanguageReadinessTest extends TestCase
 
     private int $legacy = 100;
 
-    private function product(string $slug, bool $published, array $uk = [], array $ru = []): CatalogueProduct
+    /** @param  array<string, array<string, string|null>>  $more  further languages, keyed by locale (P-675) */
+    private function product(string $slug, bool $published, array $uk = [], array $ru = [], array $more = [], ?int $categoryId = null): CatalogueProduct
     {
-        $p = CatalogueProduct::create(['slug' => $slug, 'is_rentable' => true, 'servicing_days' => 1, 'is_published' => $published, 'legacy_id' => $this->legacy++]);
-        foreach (['uk' => $uk, 'ru' => $ru] as $locale => $fields) {
+        $p = CatalogueProduct::create(['slug' => $slug, 'is_rentable' => true, 'servicing_days' => 1, 'is_published' => $published, 'legacy_id' => $this->legacy++, 'catalogue_category_id' => $categoryId]);
+        foreach (['uk' => $uk, 'ru' => $ru] + $more as $locale => $fields) {
             if ($fields !== null && $fields !== []) {
                 CatalogueProductTranslation::create(['catalogue_product_id' => $p->id, 'locale' => $locale] + $fields);
             }
@@ -96,6 +105,9 @@ class LanguageReadinessTest extends TestCase
         $this->assertStringContainsString('data-language-readiness', $html);
         $this->assertStringContainsString("товар {$p->legacy_id}", $html);
         $this->assertStringContainsString('ballon-test', $html);
+        // P-675: the name of the language is not declined into the sentence (a screenshot caught
+        // «без Русский назви» the day the word started coming from the list of languages).
+        $this->assertStringContainsString('немає назви — Українська', $html);
         $this->assertStringContainsString('Неопубліковані товари', $html);
         $this->assertStringNotContainsString('seo_title', $html);
     }
@@ -123,5 +135,117 @@ class LanguageReadinessTest extends TestCase
         $this->category('c-off', false, [], []);
 
         $this->artisan('rental:catalogue:language-guard')->assertSuccessful();
+    }
+
+    public function test_the_counts_cover_every_declared_language_and_german_starts_entirely_missing(): void
+    {
+        $this->product('full', true, ['name' => 'А', 'summary' => 'к', 'description' => 'о'], ['name' => 'Б', 'summary' => 'к', 'description' => 'о']);
+        $this->product('with-german', true, ['name' => 'А'], ['name' => 'Б'], ['de' => ['name' => 'Zelt']]);
+
+        $r = LanguageReadiness::report()['products'];
+
+        $this->assertSame((array) config('locales.content'), array_keys($r['active']['counts']['name']));
+        $this->assertSame(1, $r['active']['counts']['name']['de'], 'one of the two has a German name');
+        $this->assertSame(2, $r['active']['counts']['name']['en'], 'nothing has an English one yet');
+        $this->assertSame(2, $r['active']['counts']['summary']['de']);
+    }
+
+    public function test_a_missing_german_name_is_counted_but_is_not_a_guard_failure(): void
+    {
+        $this->product('no-german', true, ['name' => 'А'], ['name' => 'Б']);
+        $this->category('c', true, ['name' => 'А'], ['name' => 'Б']);
+
+        $this->assertSame(1, LanguageReadiness::report()['products']['active']['counts']['name']['de']);
+        $this->assertSame([], LanguageReadiness::namelessActive()->all(), 'the queue of the guard stays empty');
+        $this->artisan('rental:catalogue:language-guard')->assertSuccessful();
+    }
+
+    public function test_the_progress_by_category_says_how_many_of_how_many_and_puts_the_most_left_on_top(): void
+    {
+        $easy = $this->category('easy', true, ['name' => 'Легкий'], ['name' => 'Лёгкий']);
+        $hard = $this->category('hard', true, ['name' => 'Важкий'], ['name' => 'Тяжёлый']);
+
+        // Two products, one of them German, in the category that is nearly done.
+        $this->product('e1', true, ['name' => 'А'], ['name' => 'Б'], ['de' => ['name' => 'Zelt'], 'en' => ['name' => 'Tent']], $easy->id);
+        $this->product('e2', true, ['name' => 'А'], ['name' => 'Б'], ['de' => ['name' => 'Zelt'], 'en' => ['name' => 'Tent']], $easy->id);
+        // Three with nothing but the two older languages.
+        foreach (['h1', 'h2', 'h3'] as $slug) {
+            $this->product($slug, true, ['name' => 'А'], ['name' => 'Б'], [], $hard->id);
+        }
+        // One unpublished: the screen is about what the storefront shows.
+        $this->product('h-hidden', false, ['name' => 'А'], ['name' => 'Б'], [], $hard->id);
+
+        $rows = collect(LanguageReadiness::report()['byCategory'])->keyBy('label');
+
+        $this->assertSame(['Важкий', 'Легкий'], array_column(LanguageReadiness::report()['byCategory'], 'label'), 'the most left to do comes first');
+        $this->assertSame(3, $rows['Важкий']['total'], 'the unpublished one is not in it');
+        $this->assertSame(0, $rows['Важкий']['named']['de']);
+        $this->assertSame(3, $rows['Важкий']['named']['uk']);
+        $this->assertSame(2, $rows['Легкий']['named']['de']);
+        $this->assertSame(2, $rows['Легкий']['named']['en']);
+    }
+
+    public function test_products_without_a_category_are_a_row_of_their_own_and_empty_categories_are_not_rows(): void
+    {
+        $this->category('empty', true, ['name' => 'Порожній'], ['name' => 'Пустой']);
+        $this->product('loose', true, ['name' => 'А'], ['name' => 'Б']);
+
+        $labels = array_column(LanguageReadiness::report()['byCategory'], 'label');
+
+        $this->assertSame(['— без категорії —'], $labels);
+    }
+
+    public function test_the_window_shows_a_column_per_language_and_the_progress_by_category(): void
+    {
+        $this->actingAs(User::factory()->staff()->create());
+        $c = $this->category('tents', true, ['name' => 'Намети'], ['name' => 'Палатки']);
+        $this->product('alfa', true, ['name' => 'Альфа'], ['name' => 'Альфа'], ['de' => ['name' => 'Alfa']], $c->id);
+
+        $html = Livewire::test(ListCatalogueProducts::class)
+            ->mountAction('languageReadiness')
+            ->instance()->getMountedAction()->getModalContent()->render();
+
+        foreach (LanguageNames::content() as $locale => $endonym) {
+            $this->assertStringContainsString('data-locale="'.$locale.'"', $html, $endonym.' has no column');
+            $this->assertStringContainsString($endonym, $html);
+        }
+        $this->assertStringContainsString('data-readiness-by-category', $html);
+        $this->assertStringContainsString('Намети', $html);
+        $this->assertStringContainsString('1 з 1', $html, 'the German name of the one product');
+        $this->assertStringContainsString('0 з 1', $html, 'and nothing in English');
+    }
+
+    public function test_the_list_has_a_tick_per_language_and_hides_the_ones_the_storefront_does_not_serve(): void
+    {
+        $this->actingAs(User::factory()->staff()->create());
+        $this->product('alfa', true, ['name' => 'Альфа'], ['name' => 'Альфа'], ['de' => ['name' => 'Alfa']]);
+
+        $table = Livewire::test(ListCatalogueProducts::class);
+
+        // Only what stands on the screen can be asserted as rendered; the hidden ones are checked
+        // below by their own flag, which is the thing that hides them.
+        foreach (LanguageReadiness::guardLocales() as $locale) {
+            $table->assertCanRenderTableColumn(TranslationPresenceColumns::name($locale));
+        }
+
+        $columns = CatalogueProductResource::table(app(Table::class, ['livewire' => $table->instance()]))->getColumns();
+
+        // Served languages stand on the screen; the rest are a click away, so the list keeps its width.
+        $this->assertFalse($columns[TranslationPresenceColumns::name('uk')]->isToggledHiddenByDefault());
+        $this->assertFalse($columns[TranslationPresenceColumns::name('ru')]->isToggledHiddenByDefault());
+        $this->assertTrue($columns[TranslationPresenceColumns::name('de')]->isToggledHiddenByDefault());
+        $this->assertTrue($columns[TranslationPresenceColumns::name('en')]->isToggledHiddenByDefault());
+    }
+
+    public function test_the_filter_finds_what_is_missing_in_a_named_language(): void
+    {
+        $this->actingAs(User::factory()->staff()->create());
+        $german = $this->product('with-german', true, ['name' => 'А'], ['name' => 'Б'], ['de' => ['name' => 'Zelt']]);
+        $without = $this->product('without-german', true, ['name' => 'А'], ['name' => 'Б']);
+
+        Livewire::test(ListCatalogueProducts::class)
+            ->filterTable('missing_translation', 'de')
+            ->assertCanSeeTableRecords([$without])
+            ->assertCanNotSeeTableRecords([$german]);
     }
 }
