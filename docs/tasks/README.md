@@ -733,7 +733,7 @@
 | P-677 | [SEO 4 мови](P-677-seo-four-languages.md) | porter | done |
 | P-678 | [Переклад de/en — пілот](P-678-translate-de-en-pilot.md) | основна сесія | done |
 | P-679 | [«Додаткові категорії» під «Категорія»](P-679-rename-and-reposition-extra-categories.md) | porter | done |
-| P-680 | [i18n адмінки — решта рядків](P-680-admin-i18n-remaining-strings.md) | porter | review |
+| P-680 | [i18n адмінки — решта рядків](P-680-admin-i18n-remaining-strings.md) | porter | done |
 | P-681 | [Збагачення Tramp — джерело даних](P-681-tramp-enrich-source-research.md) | porter | todo |
 | P-682 | [Збагачення чернетки Tramp](P-682-tramp-enrich-draft-photos-attrs.md) | porter | todo |
 
