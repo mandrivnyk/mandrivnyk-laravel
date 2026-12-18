@@ -10,6 +10,7 @@ use App\Modules\Rental\Models\CatalogueAttributeValue;
 use App\Modules\Rental\Models\CatalogueAttributeValueOption;
 use App\Modules\Rental\Models\CatalogueProduct;
 use App\Modules\Rental\Models\CatalogueProductVariant;
+use App\Modules\Suppliers\Enums\StockSyncItemStatus;
 use App\Modules\Suppliers\Enums\StockSyncRunMode;
 use App\Modules\Suppliers\Enums\StockSyncRunStatus;
 use App\Modules\Suppliers\Filament\Resources\StockSyncSuppliers\Pages\ListStockSyncRuns;
@@ -201,6 +202,68 @@ class StockSyncRunsScreenTest extends TestCase
         Livewire::test(ViewStockSyncRun::class, ['record' => $preview->id])->assertCanSeeTableRecords([$read])
             ->assertTableColumnStateSet('stock_change', null, $read)
             ->assertTableColumnStateSet('price_change', null, $read);
+    }
+
+    /**
+     * P-684: the search field over the list. The two columns it searches show a COMPUTED value - the article is
+     * the row's own or the variant's, the name is the row's own or the product's translation - so a plain
+     * `searchable()` on the column name would find only the rows that carry the words themselves, and miss
+     * exactly the old runs that hold ids and nothing else. Both halves are asserted here, in one run, so that a
+     * search narrowing to the wrong half cannot pass.
+     */
+    public function test_the_search_finds_a_row_by_the_variants_article_and_by_the_products_translated_name(): void
+    {
+        [$supplier] = $this->world();
+        $run = StockSyncRun::create(['stock_sync_supplier_id' => $supplier->id, 'mode' => StockSyncRunMode::Import, 'source_type' => 'upload', 'status' => StockSyncRunStatus::Done, 'started_at' => now()]);
+
+        // The row of an old run: no words of its own, only the two ids.
+        $product = $this->product('old-row', uk: 'Намет старого прогону', ru: 'Палатка старого прогона');
+        $variant = $this->variant($product, '4743131000777', 5, 100);
+        $variant->update(['article' => 'TE-0777']);
+        $silent = StockSyncItem::create($this->item($run, 1, [
+            'vendor_code' => '', 'name' => '', 'catalogue_product_id' => $product->id, 'catalogue_product_variant_id' => $variant->id,
+        ]));
+
+        // And a row that speaks for itself, to be the one the search must EXCLUDE.
+        $spoken = StockSyncItem::create($this->item($run, 2, ['vendor_code' => 'ZZ-0001', 'name' => 'Зовсім інша позиція']));
+
+        // By the article that lives on the variant.
+        Livewire::test(ViewStockSyncRun::class, ['record' => $run->id])
+            ->searchTable('TE-0777')
+            ->assertCanSeeTableRecords([$silent])
+            ->assertCanNotSeeTableRecords([$spoken]);
+
+        // By a part of the product's translated name.
+        Livewire::test(ViewStockSyncRun::class, ['record' => $run->id])
+            ->searchTable('старого прогону')
+            ->assertCanSeeTableRecords([$silent])
+            ->assertCanNotSeeTableRecords([$spoken]);
+
+        // The row's own column still answers, and an empty search shows the list as it was.
+        Livewire::test(ViewStockSyncRun::class, ['record' => $run->id])
+            ->searchTable('ZZ-0001')
+            ->assertCanSeeTableRecords([$spoken])
+            ->assertCanNotSeeTableRecords([$silent]);
+
+        Livewire::test(ViewStockSyncRun::class, ['record' => $run->id])
+            ->searchTable('')
+            ->assertCanSeeTableRecords([$silent, $spoken]);
+    }
+
+    /** P-684: the state the owner asks for by name. The filter's words are the column's own, so they cannot drift. */
+    public function test_the_state_filter_narrows_the_list_and_resets(): void
+    {
+        [$supplier] = $this->world();
+        $run = StockSyncRun::create(['stock_sync_supplier_id' => $supplier->id, 'mode' => StockSyncRunMode::Import, 'source_type' => 'upload', 'status' => StockSyncRunStatus::Done, 'started_at' => now()]);
+        $matched = StockSyncItem::create($this->item($run, 1));
+        $unmatched = StockSyncItem::create($this->item($run, 2, ['status' => 'unmatched', 'vendor_code' => 'NEW-1']));
+
+        Livewire::test(ViewStockSyncRun::class, ['record' => $run->id])
+            ->filterTable('status', StockSyncItemStatus::Unmatched->value)
+            ->assertCanSeeTableRecords([$unmatched])
+            ->assertCanNotSeeTableRecords([$matched])
+            ->filterTable('status', null)
+            ->assertCanSeeTableRecords([$matched, $unmatched]);
     }
 
     public function test_an_application_shows_the_zeroed_one_with_its_pair(): void

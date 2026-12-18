@@ -25,6 +25,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
+use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\HtmlString;
@@ -103,6 +104,18 @@ class ViewStockSyncRun extends Page implements HasTable
         return $translations === null ? null : self::words(LocalizedName::of($translations));
     }
 
+    /** P-684: the one spelling of a state, read by the column and by the filter alike. */
+    private static function statusLabel(StockSyncItemStatus $state): string
+    {
+        return match ($state) {
+            StockSyncItemStatus::Matched => __('Зіставлено'),
+            StockSyncItemStatus::Unmatched => __('Немає в каталозі'),
+            StockSyncItemStatus::Ambiguous => __('Неоднозначно'),
+            StockSyncItemStatus::Invalid => __('Непридатний'),
+            StockSyncItemStatus::Zeroed => __('Обнулено'),
+        };
+    }
+
     /** "3 -> 7"; empty when the row did not touch the field. Whole hryvnias, as everywhere on the screens. */
     private static function pair(mixed $from, mixed $to, bool $money): ?string
     {
@@ -126,17 +139,17 @@ class ViewStockSyncRun extends Page implements HasTable
                         ? null
                         : (string) $item->row_number),
                 TextColumn::make('status')->label(fn () => __('Стан'))->badge()
-                    ->formatStateUsing(fn (StockSyncItemStatus $state): string => match ($state) {
-                        StockSyncItemStatus::Matched => __('Зіставлено'),
-                        StockSyncItemStatus::Unmatched => __('Немає в каталозі'),
-                        StockSyncItemStatus::Ambiguous => __('Неоднозначно'),
-                        StockSyncItemStatus::Invalid => __('Непридатний'),
-                        StockSyncItemStatus::Zeroed => __('Обнулено'),
-                    }),
+                    ->formatStateUsing(self::statusLabel(...)),
                 TextColumn::make('vendor_code')->label(fn () => __('Артикул'))->placeholder('—')->toggleable()
-                    ->state(fn (StockSyncItem $item): ?string => self::words($item->vendor_code) ?? self::words($item->variant?->article)),
+                    ->state(fn (StockSyncItem $item): ?string => self::words($item->vendor_code) ?? self::words($item->variant?->article))
+                    ->searchable(query: fn (Builder $query, string $search): Builder => $query
+                        ->where('vendor_code', 'like', '%'.$search.'%')
+                        ->orWhereHas('variant', fn (Builder $variant) => $variant->where('article', 'like', '%'.$search.'%'))),
                 TextColumn::make('name')->label(fn () => __('Назва'))->placeholder('—')->toggleable()
-                    ->state(fn (StockSyncItem $item): ?string => self::words($item->name) ?? self::productName($item)),
+                    ->state(fn (StockSyncItem $item): ?string => self::words($item->name) ?? self::productName($item))
+                    ->searchable(query: fn (Builder $query, string $search): Builder => $query
+                        ->where('name', 'like', '%'.$search.'%')
+                        ->orWhereHas('product.translations', fn (Builder $translation) => $translation->where('name', 'like', '%'.$search.'%'))),
                 TextColumn::make('stock_change')->label(fn () => __('Залишок: було → стало'))->toggleable()
                     ->state(fn (StockSyncItem $item): ?string => self::pair($item->stock_from, $item->stock_to, false)),
                 TextColumn::make('price_change')->label(fn () => __('Ціна: було → стало'))->toggleable()
@@ -144,6 +157,15 @@ class ViewStockSyncRun extends Page implements HasTable
                 TextColumn::make('used_price_change')->label(fn () => __('Ціна бв: було → стало'))->toggleable()
                     ->state(fn (StockSyncItem $item): ?string => self::pair($item->used_price_from, $item->used_price_to, true)),
                 TextColumn::make('message')->label(fn () => __('Примітка'))->placeholder('—')->toggleable(),
+            ])
+            ->filters([
+                // P-684: the state the owner asks for by name, "Немає в каталозі", is the reason this filter
+                // exists; the labels are the column's own, so the two cannot drift apart.
+                SelectFilter::make('status')->label(fn () => __('Стан'))
+                    ->options(fn (): array => array_combine(
+                        array_map(fn (StockSyncItemStatus $state): string => $state->value, StockSyncItemStatus::cases()),
+                        array_map(self::statusLabel(...), StockSyncItemStatus::cases()),
+                    )),
             ])
             ->recordActions([
                 $this->createProductAction(),
