@@ -736,8 +736,8 @@
 | P-680 | [i18n адмінки — решта рядків](P-680-admin-i18n-remaining-strings.md) | porter | done |
 | P-681 | [Збагачення Tramp — джерело даних](P-681-tramp-enrich-source-research.md) | porter | review |
 | P-682 | [Збагачення чернетки Tramp](P-682-tramp-enrich-draft-photos-attrs.md) | porter | review |
-| P-683 | [i18n адмінки — залишки журналів і винятків](P-683-admin-i18n-journal-and-exception-leftovers.md) | porter | todo |
-| P-684 | [Пошук у прогоні постачальника](P-684-stocksync-run-rows-search.md) | porter | todo |
+| P-683 | [i18n адмінки — залишки журналів і винятків](P-683-admin-i18n-journal-and-exception-leftovers.md) | porter | review |
+| P-684 | [Пошук у прогоні постачальника](P-684-stocksync-run-rows-search.md) | porter | review |
 
 ## Порядок роботи
 
